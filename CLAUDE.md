@@ -1,0 +1,54 @@
+# CLAUDE.md: Coverage (fal x e2vc hackathon, Istanbul, submit Sun 29 Nov 09:00)
+
+One product photo + a written brief -> a multi-shot ad where every shot comes from ONE metric 3D scene
+with an exact camera path. Claims we must be able to show on stage: (1) exact camera control,
+(2) consistency across shots. Everything below serves those two claims.
+
+Read `docs/ARCHITECTURE.md` before changing structure. The decisions there are settled; do not
+re-litigate them in code. If one seems wrong, stop and write the question down for the fal Agent chat.
+
+## Hard rules
+- FAL_KEY lives only in `server/` (.env, loaded with `import "dotenv/config"`). Never ship it to the browser.
+- Before calling or changing any fal endpoint, read its schema via the fal MCP. Never guess field names.
+- Endpoint IDs are exact. `microsoft/moge-3` (NOT fal-ai/moge-3). See table below.
+- Every fal call goes through `server/fal.ts` -> logs endpoint, input, requestId, seconds to `calls.jsonl`
+  and caches the response in `.cache/<sha256(endpoint+canonical input)>.json`. Demo mode replays the cache.
+- Budget: $20 total across this repo AND the fal Agent chat. Ask the user before any single call > $3.
+  The H3 Max finish at 1080P for 15 s is likely over $3. Dev finish runs use 480P or 768P.
+- Don't call the finish model in a loop or per shot. One call per ad (see ARCHITECTURE section 7).
+- Windows + PowerShell dev box: pass JSON to the CLI via files (`npm run stage -- moge "@inputs/x.json"`).
+
+## Endpoints (schemas verified 28 Nov 2026)
+| Stage | Endpoint | Key inputs | Pricing (public rules) |
+|---|---|---|---|
+| Subject | `fal-ai/sam-3/3d-objects` | image_url, prompt (DEFAULT "car", always set it), box_prompts/point_prompts, export_textured_glb, seed | $0.02 per unit |
+| Subject (candidate) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
+| Set plate (optional) | `google/nano-banana-2.1/edit` | image_urls, prompt | token based, 1K default |
+| Set geometry | `microsoft/moge-3` | image_url | $0.015/MP, rounded up, min 1 MP |
+| Director | `openrouter/router` | model, prompt/system prompt (check schema) | per token |
+| Finish | `minimax/h3-max/3d-to-video` | video_url (<=15 s, <=32 shots), reference_image_urls (<=8), prompt (<=2000), resolution 480P/768P/1080P (default 768P) | $0.05/$0.08/$0.16 per s at 480/768/1080, min 5 s, + reference tokens |
+| Finish plan B | `minimax/h3-max/reference-to-video` | prompt (REQUIRED), duration (DEFAULT 5, set to clip length), reference_video_urls (raw render), reference_image_urls, prompt_expansion_mode | $0.05 per s (unit price) |
+| Sound | `mirelo-ai/sfx2.0/video-to-video` | video_url, num_samples (DEFAULT 2, billed each, set 1), duration (default 10, set to clip length), preserve_speech=false, text_prompt, negative_prompt, seed | $0.010/s per sample until 13 Dec 2026 |
+
+## Measured so far
+- MoGe-3 on the loft test photo (1200x627): GLB 41 MB, 722k verts, 1.42M tris, glTF Y-up, camera at
+  origin looking -Z, metres. Floor plane n=(-0.0167,0.9942,0.1063), d=1.438 -> camera 1.44 m high, 6.2 deg down.
+  Mask was all white. PLY is a coloured point cloud, NOT gaussian splats. Logged wall clock 112 s (includes queue).
+  Response (cached in .cache): fov_x 55.06, fov_y 30.47, intrinsics fx 0.959 fy 1.836 cx cy 0.5 (normalised).
+- Set pipeline on that mesh (`npm run stage -- set "@inputs/set-loft.json"`, no fal spend): floor fit
+  n=(-0.0165,0.9936,0.1115) d=1.460, photo roll 0.95 deg; cull removed 1,958 edge-on tris (MoGe had already
+  cut long edges); simplified 1.42M -> 150k tris, 4.7 MB. Vertices reproject to their plate pixel within
+  0.6 px; texture drift inside triangles <= 0.6 px, so the stored UVs are fine. Outputs in scenes/loft/.
+  Visual check: `npm run web` -> http://localhost:5173/?scene=loft (overlay slider, difference blend).
+- No other fal model has run yet.
+
+## Schema notes (fal MCP, 28 Nov, not yet measured)
+- SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
+- `openrouter/router` has no JSON-mode / response_format input. Enforce JSON by prompt + validation + retry.
+- Sound `preserve_speech` defaults to TRUE; the pipeline sets false.
+
+## Who to ask
+Claude Code (you): all code, repo changes, debugging, typecheck, single fal calls/schemas via MCP.
+fal Agent chat (the user pastes URLs/logs there): visual judgement of outputs, model shootouts,
+architecture or model-choice changes, hero generation with cost approval, final endpoint/cost table,
+pitch visuals. See docs/HANDOFF.md.

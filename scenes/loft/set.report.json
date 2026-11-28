@@ -1,0 +1,68 @@
+{
+  "name": "loft",
+  "mogeRequestId": "01a220e5-93b5-73b3-86f5-3361f62925d2",
+  "plate": {
+    "width": 1200,
+    "height": 627,
+    "fovX": 55.06,
+    "fovY": 30.47
+  },
+  "source": {
+    "vertices": 722206,
+    "triangles": 1418570,
+    "bytes": 41347488
+  },
+  "floor": {
+    "normalCameraFrame": [
+      -0.0165,
+      0.9936,
+      0.1115
+    ],
+    "d": 1.4604,
+    "cameraHeightM": 1.46,
+    "cameraPitchDownDeg": 6.4,
+    "cameraRollDeg": 0.9496,
+    "inliers": 198270,
+    "candidates": 216749
+  },
+  "cull": {
+    "removedLongEdge": 0,
+    "removedEdgeOn": 1958,
+    "kept": 1416612
+  },
+  "output": {
+    "file": "scenes\\loft\\set.glb",
+    "bytes": 4693988,
+    "vertices": 84682,
+    "triangles": 149992,
+    "boundsMin": [
+      -3.87,
+      -0.02,
+      -5.89
+    ],
+    "boundsMax": [
+      3.44,
+      3.03,
+      0.59
+    ],
+    "trianglesWithin3cmOfFloor": 8206
+  },
+  "subjectAnchor": {
+    "plateUv": [
+      0.5,
+      0.92
+    ],
+    "distanceFromPhotoCameraM": 4.42
+  },
+  "checks": {
+    "vertexOverlayPx": {
+      "mean": 0.09,
+      "max": 0.597
+    },
+    "triangleTextureDriftPx": {
+      "median": 0.06,
+      "p95": 0.18,
+      "max": 0.56
+    }
+  }
+}

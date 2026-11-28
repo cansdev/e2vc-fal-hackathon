@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg",
+    "glbUrl": "set.glb",
+    "photoCamera": {
+      "position": [
+        0,
+        1.4604,
+        4.1731
+      ],
+      "target": [
+        0.0172,
+        0.9673,
+        -0.2205
+      ],
+      "fovY": 30.47,
+      "aspect": 1.913876,
+      "rollDeg": 0.9496
+    }
+  },
+  "safeVolume": {
+    "maxYawDeg": 30,
+    "maxPitchDeg": 15,
+    "minDistM": 0.5,
+    "maxDistM": 4.42
+  }
+}

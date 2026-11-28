@@ -1,0 +1,2 @@
+{"stage":"set_geometry","endpoint":"microsoft/moge-3","input":{"image_url":"https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"},"requestId":"","seconds":0.5823834000000001,"ok":false,"error":"ApiError: Unauthorized"}
+{"stage":"set_geometry","endpoint":"microsoft/moge-3","input":{"image_url":"https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"},"requestId":"01a220e5-93b5-73b3-86f5-3361f62925d2","seconds":111.9344543,"ok":true}
