@@ -14,7 +14,7 @@ export interface ShellOptions {
   outpaint?: { left?: number; right?: number; top?: number; bottom?: number } | false; // pixels; default 300/300/80/220
   eraser?: "bria" | "object-removal";   // default bria
   clearanceM?: number;                  // a surface this far in front of the shell is "furniture"; default 0.2
-  maskDilatePx?: number;                // default 12 (also swallows the furniture's contact shadows)
+  maskDilatePx?: number;                // default 16 (also swallows the furniture's contact shadows)
   gridCols?: number;                    // shell mesh resolution; default 240
 }
 
@@ -85,17 +85,18 @@ function fitWalls(pos: Float32Array, cam: Vec3, rand: () => number) {
   return walls;
 }
 
-/** Distance along dir (in units of |dir|) from o to where the ray leaves the room. Infinity if it never does. */
-function exitT(planes: Plane[], o: Vec3, dir: Vec3) {
-  let t = Infinity;
-  for (const p of planes) {
-    const nd = dot(p.n, dir);
+/** Where the ray o + t*dir leaves the room: t in units of |dir| (Infinity if never), and which plane it hits. */
+function exit(planes: Plane[], o: Vec3, dir: Vec3) {
+  let t = Infinity, plane = -1;
+  for (let i = 0; i < planes.length; i++) {
+    const nd = dot(planes[i].n, dir);
     if (nd > -1e-9) continue; // not heading toward this plane
-    const tp = -(dot(p.n, o) + p.c) / nd;
-    if (tp > 0 && tp < t) t = tp;
+    const tp = -(dot(planes[i].n, o) + planes[i].c) / nd;
+    if (tp > 0 && tp < t) { t = tp; plane = i; }
   }
-  return t;
+  return { t, plane };
 }
+const exitT = (planes: Plane[], o: Vec3, dir: Vec3) => exit(planes, o, dir).t;
 
 function dilate(mask: Uint8Array, W: number, H: number, r: number) {
   const tmp = new Uint8Array(mask.length), out = new Uint8Array(mask.length);
@@ -127,13 +128,16 @@ export async function buildShell(ctx: ShellContext, opt: ShellOptions = {}) {
   let mask = new Uint8Array(W * H);
   for (let i = 0; i < pos.length / 3; i++) {
     const d: Vec3 = [pos[i * 3] - cam[0], pos[i * 3 + 1] - cam[1], pos[i * 3 + 2] - cam[2]];
-    const len = Math.hypot(d[0], d[1], d[2]);
-    const t = exitT(planes, cam, d);
-    if (!Number.isFinite(t) || (t - 1) * len <= Math.max(clearance, 0.04 * len)) continue;
+    const { t, plane } = exit(planes, cam, d);
+    if (plane < 0) continue;
+    // Height above the surface the ray would hit: 6 cm over the floor (above its noise, below a chair foot),
+    // `clearance` off a wall (so a radiator or a sill stays part of the wall).
+    const off = (t - 1) * Math.abs(dot(planes[plane].n, d));
+    if (off <= (plane === 0 ? 0.06 : clearance)) continue;
     const px = Math.min(W - 1, Math.floor(uv[i * 2] * W)), py = Math.min(H - 1, Math.floor(uv[i * 2 + 1] * H));
     mask[py * W + px] = 255;
   }
-  mask = dilate(mask, W, H, opt.maskDilatePx ?? 12);
+  mask = dilate(mask, W, H, opt.maskDilatePx ?? 16);
   const maskShare = mask.reduce((a, v) => a + (v ? 1 : 0), 0) / mask.length;
   const maskFile = join(dir, "mask.png");
   await sharp(mask, { raw: { width: W, height: H, channels: 1 } }).png().toFile(maskFile);
@@ -145,10 +149,16 @@ export async function buildShell(ctx: ShellContext, opt: ShellOptions = {}) {
   const erasedUrl = eraser === "bria"
     ? (await run<{ image: { url: string } }>("set_clean", "fal-ai/bria/eraser", { image_url: ctx.plateUrl, mask_url: maskUrl, mask_type: "automatic" })).data.image.url
     : (await run<{ images: { url: string }[] }>("set_clean", "fal-ai/object-removal/mask", { image_url: ctx.plateUrl, mask_url: maskUrl, mask_expansion: 0, model: "best_quality" })).data.images[0].url;
-  const erasedRaw = await sharp(await ctx.fetchAsset(erasedUrl, ".png")).resize(W, H, { fit: "fill" }).removeAlpha().raw().toBuffer();
-  const feather = await sharp(mask, { raw: { width: W, height: H, channels: 1 } }).blur(2).raw().toBuffer();
-  const patch = await sharp(erasedRaw, { raw: { width: W, height: H, channels: 3 } }).joinChannel(feather, { raw: { width: W, height: H, channels: 1 } }).png().toBuffer();
-  const clean = await sharp(ctx.plateFile).resize(W, H, { fit: "fill" }).composite([{ input: patch }]).png().toBuffer();
+  const rgb = (file: string) => sharp(file).resize(W, H, { fit: "fill" }).removeAlpha().toColourspace("srgb").raw().toBuffer();
+  const [erasedRaw, origRaw] = [await rgb(await ctx.fetchAsset(erasedUrl, ".png")), await rgb(ctx.plateFile)];
+  const feather = await sharp(mask, { raw: { width: W, height: H, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
+  if (erasedRaw.length !== W * H * 3 || origRaw.length !== W * H * 3 || feather.length !== W * H) throw new Error("clean plate: unexpected image buffer sizes");
+  const blended = Buffer.alloc(W * H * 3);
+  for (let i = 0; i < W * H; i++) {
+    const a = feather[i] / 255;
+    for (let k = 0; k < 3; k++) blended[i * 3 + k] = Math.round(origRaw[i * 3 + k] * (1 - a) + erasedRaw[i * 3 + k] * a);
+  }
+  const clean = await sharp(blended, { raw: { width: W, height: H, channels: 3 } }).png().toBuffer();
   const cleanFile = join(dir, "clean.png");
   writeFileSync(cleanFile, clean);
 

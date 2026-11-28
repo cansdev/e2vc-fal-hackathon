@@ -165,7 +165,23 @@ objects reads as damage, and the extrapolated band where the set ends reads as a
 opt-in (`?fill=shade`). The default (`fill=gaps`) only closes hairline silhouette gaps and leaves real holes
 a flat neutral grey, which the Agent judged better for an audience than smudges. `?fill=0` shows raw holes.
 
-Agreed direction, not built yet: a ROOM SHELL behind the MoGe mesh.
+BUILT (28 Nov, server/shell.ts, enabled by `"shell"` in the set input; scenes/<name>/shell.glb + shell/):
+- Walls: RANSAC lines in the XZ plane over mesh vertices 0.25-2.8 m high; a wall must be >= 1.4 m tall and
+  >= 2 m wide and leave the subject >= 0.8 m of room. Loft: 4 planes found (each real wall twice, 0.3-0.4 m
+  apart; the nearer one wins).
+- Furniture mask needs NO segmentation model: a plate pixel is furniture when its mesh surface is more than
+  6 cm above the floor plane or more than 0.2 m off a wall plane, measured where its camera ray leaves the
+  room. Dilated 16 px. Loft: 35% of the plate.
+- Clean plate: `fal-ai/bria/eraser` (mask_type automatic), then only the masked area is blended back onto
+  the original. Erase FIRST, outpaint SECOND: outpainting an empty room continues floor and wall, whereas
+  outpainting the furnished photo extends the furniture past the mask.
+- Shell mesh: a 240-column grid over the outpainted plate, each vertex where its camera ray leaves the room,
+  pushed 8 cm farther so the real mesh wins wherever both exist. UVs are plate pixels, so it is exact from
+  the photo camera by construction.
+- Known flaws: the outpaint invents faint ghost shapes and a different view outside the new windows; walls
+  are flat, so there is no parallax through the windows; a radiator hidden behind a chair is not rebuilt.
+
+Original direction from the fal Agent: a ROOM SHELL behind the MoGe mesh.
 - Fit the floor (already y = 0) plus two or three wall planes from the existing mesh.
 - Make a clean plate: mask the furniture (dilate ~15 px, include its shadows), erase with a mask-based eraser
   (`fal-ai/bria/eraser` or `fal-ai/object-removal/mask`), and composite ONLY the masked area back onto the
@@ -176,6 +192,17 @@ Agreed direction, not built yet: a ROOM SHELL behind the MoGe mesh.
 - Project the clean plate onto the shell from the photo camera. Holes then show real floor and wall with
   nothing to align. A second MoGe run was rejected: two runs do not share scale or depth offset.
 - Until then, keep the live camera where its view stays inside the mesh, and delete stretched triangles.
+
+## 15. Render, inpaint, lift back: tried and REMOVED (28 Nov)
+A general way to fill hidden areas in 3D without per-scene rules: render the set from a new camera, inpaint
+only the empty pixels (`fal-ai/flux-pro/v1/fill`), run `microsoft/moge-3` on the result, align its depth
+hole by hole on the far side of each hole's rim, and lift only the formerly empty pixels as points.
+It worked: six views on the loft took the empty share from three unused cameras from 14-30% to about 0.4%
+(509k points, median rim error 0.8-3.5 cm per view; 6 of 75 holes needed a fallback fit).
+Removed at the owner's request because of cost: one inpaint call + one MoGe call per view, about $0.40 per
+scene and ~9 minutes, for a preview only. The product direction is now: the live orbit is an honest previs
+with gaps, no inpainting, and the finish model produces the final picture. The code is in git history
+(never merged to main); the fal Agent's review of the plan is in inputs/agent/07-render-inpaint-lift.md.
 
 ## 10. Build order (stop and show results at each line)
 1. server/fal.ts + cache + logging (done in starter, fix endpoint IDs).

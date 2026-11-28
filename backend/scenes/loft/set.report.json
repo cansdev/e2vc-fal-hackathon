@@ -101,22 +101,22 @@
         "inlierShare": 0.081
       }
     ],
-    "furnitureMaskShare": 0.307,
+    "furnitureMaskShare": 0.353,
     "eraser": "bria",
     "outpaintPx": {
-      "left": 300,
+      "left": 700,
       "right": 300,
-      "top": 80,
-      "bottom": 220
+      "top": 120,
+      "bottom": 300
     },
     "texture": {
-      "width": 1800,
-      "height": 927
+      "width": 2200,
+      "height": 1047
     },
     "mesh": {
-      "vertices": 30125,
-      "triangles": 59520,
-      "bytes": 1777992
+      "vertices": 27715,
+      "triangles": 54720,
+      "bytes": 1835120
     }
   },
   "checks": {

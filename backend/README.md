@@ -9,7 +9,7 @@ Everything lives in `backend/`; run all commands from there.
     npm i
     cp .env.example .env                              # add FAL_KEY (server side only)
     npm run stage -- moge "@inputs/moge-loft.json"    # stages: subject, plate, moge, finish, sound
-    npm run stage -- set "@inputs/set-loft.json"      # MoGe mesh -> scenes/loft/{set.glb,scene.json,set.report.json}
+    npm run stage -- set "@inputs/set-loft.json"      # MoGe mesh -> scenes/loft/{set.glb,shell.glb,scene.json,set.report.json}
     npm run web                                       # http://localhost:5173/?scene=loft  set vs photo overlay check
     # studio: shots, camera paths, export.  http://localhost:5173/studio.html?scene=loft&shots=test-orbit
     npm run export -- loft test-orbit                 # headless: renders/loft/test-orbit.mp4 + .json (exact cameras)

@@ -4,5 +4,5 @@
     "image_url": "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
   },
   "subjectUv": [0.26, 0.8],
-  "shell": { "outpaint": { "left": 300, "right": 300, "top": 80, "bottom": 220 } }
+  "shell": { "outpaint": { "left": 700, "right": 300, "top": 120, "bottom": 300 } }
 }

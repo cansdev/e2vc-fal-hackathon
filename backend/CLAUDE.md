@@ -49,7 +49,9 @@ re-litigate them in code. If one seems wrong, stop and write the question down f
 - Finish tests 2 and 3, grey-box render, 480P: with no references (122 s) and with [plate] (69 s) the camera
   IS followed. Grey-box + plate is the working recipe. Cuts land 8 and 14 frames late, so frame-exact cuts
   need one finish call per shot joined locally (ARCHITECTURE 13).
-- Holes in the set are filled as soft shading in the renderer (ARCHITECTURE 14).
+- Holes in the set show a ROOM SHELL behind the mesh: fitted floor + wall planes textured with a clean,
+  outpainted plate (ARCHITECTURE 14). Enabled by `"shell"` in inputs/set-*.json; costs one
+  `fal-ai/bria/eraser` call (13 s) and one `fal-ai/flux-2-pro/outpaint` call (20-34 s) per distinct mask, then cached.
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
