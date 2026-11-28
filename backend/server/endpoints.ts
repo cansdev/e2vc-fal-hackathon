@@ -106,7 +106,7 @@ export interface DirectorInput {
   system_prompt?: string;
   temperature?: number;            // 0-2, default 1
   max_tokens?: number;
-  reasoning?: boolean;             // default false
+  reasoning?: boolean;             // default false; MUST be true for google/gemini-3.8-flash (422 otherwise, measured 28 Nov)
 }
 export interface DirectorOutput { output: string; usage?: unknown; reasoning?: string | null; error?: string | null }
 

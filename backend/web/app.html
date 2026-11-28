@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coverage: pipeline</title>
+    <style>
+      :root {
+        --bg: #0d0f12; --panel: #14171c; --panel2: #1a1e24; --line: #262b33; --text: #e6e8eb; --dim: #8b93a0;
+        --accent: #f2b544; --ok: #4cc38a; --err: #ef5b5b; --run: #5aa9ff; --radius: 10px;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      a { color: var(--accent); }
+      header { height: 52px; display: flex; align-items: center; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--line); background: var(--panel); }
+      header h1 { font-size: 15px; margin: 0; letter-spacing: .02em; }
+      header h1 span { color: var(--accent); }
+      .grow { flex: 1; }
+      .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--dim); font-size: 12px; white-space: nowrap; }
+      .pill b { color: var(--text); font-weight: 600; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+      .dot.run { background: var(--run); animation: pulse 1s infinite; } .dot.ok { background: var(--ok); } .dot.err { background: var(--err); }
+      @keyframes pulse { 50% { opacity: .35; } }
+      main { display: grid; grid-template-columns: 440px 1fr; height: calc(100% - 52px); }
+      #steps { overflow-y: auto; border-right: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+      .step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+      .step > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; padding: 11px 14px; user-select: none; }
+      .step > summary::-webkit-details-marker { display: none; }
+      .step .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--panel2); border: 1px solid var(--line); font-size: 11px; color: var(--dim); flex: none; }
+      .step.done .n { background: var(--ok); color: #08140e; border-color: var(--ok); }
+      .step .t { font-weight: 600; flex: 1; }
+      .step .s { color: var(--dim); font-size: 12px; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 10px; }
+      .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .row > label { flex: 1; min-width: 120px; }
+      label { display: flex; flex-direction: column; gap: 4px; color: var(--dim); font-size: 12px; }
+      label.inline { flex-direction: row; align-items: center; gap: 6px; }
+      input[type=text], input[type=number], select, textarea { background: var(--bg); border: 1px solid var(--line); border-radius: 7px; padding: 7px 9px; color: var(--text); width: 100%; }
+      textarea { resize: vertical; min-height: 64px; }
+      input:focus, select:focus, textarea:focus { outline: 1px solid var(--accent); border-color: var(--accent); }
+      button { cursor: pointer; border-radius: 7px; border: 1px solid var(--line); background: var(--panel2); padding: 7px 12px; }
+      button:hover:not(:disabled) { border-color: #3a414c; }
+      button.primary { background: var(--accent); color: #1b1404; border-color: var(--accent); font-weight: 600; }
+      button.paid::after { content: " · paid"; font-weight: 400; opacity: .75; }
+      button:disabled { opacity: .45; cursor: not-allowed; }
+      .tabs { display: flex; gap: 4px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; }
+      .tabs button { flex: 1; border: 0; background: transparent; padding: 5px; color: var(--dim); }
+      .tabs button.on { background: var(--panel2); color: var(--text); }
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+      .card { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; cursor: pointer; background: var(--bg); text-align: left; padding: 0; }
+      .card.on { outline: 2px solid var(--accent); border-color: var(--accent); }
+      .card .img { aspect-ratio: 16/9; background: #222 center/cover no-repeat; display: grid; place-items: center; color: var(--dim); font-size: 11px; }
+      .card .img.sq { aspect-ratio: 4/3; background-size: contain; background-color: #fff; }
+      .card .cap { padding: 5px 7px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .hint { color: var(--dim); font-size: 12px; }
+      .warn { color: var(--accent); font-size: 12px; }
+      .err { color: var(--err); font-size: 12px; white-space: pre-wrap; }
+      .pick { position: relative; border-radius: 8px; overflow: hidden; cursor: crosshair; border: 1px solid var(--line); }
+      .pick img { display: block; width: 100%; }
+      .pick .mark { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border: 2px solid var(--accent); border-radius: 50%; box-shadow: 0 0 0 2px #0008; pointer-events: none; }
+      table { width: 100%; border-collapse: collapse; font-size: 12px; }
+      th { text-align: left; color: var(--dim); font-weight: 500; padding: 4px 3px; }
+      td { padding: 2px 3px; }
+      td select, td input { padding: 4px 5px; font-size: 12px; }
+      td.x button { padding: 3px 7px; }
+      .total { font-variant-numeric: tabular-nums; }
+      .total.bad { color: var(--err); }
+      #stage { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; }
+      #viewbar { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+      #view { position: relative; min-height: 0; overflow: auto; padding: 14px; }
+      #view iframe { width: 100%; height: 100%; border: 1px solid var(--line); border-radius: var(--radius); background: #111; }
+      .empty { height: 100%; display: grid; place-items: center; color: var(--dim); text-align: center; }
+      .vids { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+      .vids figure { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+      .vids figure.wide { grid-column: 1 / -1; }
+      .vids figcaption { padding: 7px 10px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; gap: 8px; }
+      .vids video, .vids img { width: 100%; display: block; background: #000; }
+      .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 12px; }
+      .kv span:nth-child(odd) { color: var(--dim); }
+      #job { border-top: 1px solid var(--line); background: var(--panel); max-height: 34vh; display: flex; flex-direction: column; }
+      #job.hidden { display: none; }
+      #jobhead { display: flex; gap: 10px; align-items: center; padding: 8px 14px; cursor: pointer; }
+      #jobsteps { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; }
+      .chip { font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--dim); }
+      .chip.running { color: var(--run); border-color: var(--run); } .chip.done { color: var(--ok); border-color: #2c6b4d; } .chip.error { color: var(--err); border-color: var(--err); } .chip.skipped { opacity: .5; }
+      #joblog { margin: 0; padding: 8px 14px 12px; overflow: auto; font: 11.5px/1.45 ui-monospace, Consolas, monospace; color: #aab3bf; white-space: pre-wrap; border-top: 1px solid var(--line); }
+      #job.folded #joblog { display: none; }
+      dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; max-width: 520px; }
+      dialog::backdrop { background: #000a; }
+      dialog h3 { margin: 0 0 8px; font-size: 15px; }
+      dialog .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+      .cost { font-size: 22px; font-weight: 700; color: var(--accent); }
+      .muted { color: var(--dim); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Coverage <span>pipeline</span></h1>
+      <span class="pill">project <b id="projname">none</b></span>
+      <div class="grow"></div>
+      <span class="pill" id="jobpill"><span class="dot" id="jobdot"></span><span id="jobtext">idle</span></span>
+      <span class="pill" title="Paid rows in calls.jsonl, and what finish jobs from this panel estimated. Exact cost: fal dashboard by requestId.">
+        paid calls <b id="spendcalls">0</b> · panel finish est. <b id="spendusd">$0</b> / $20
+      </span>
+    </header>
+    <main>
+      <section id="steps">
+        <details class="step" id="st-room" open>
+          <summary><span class="n">1</span><span class="t">Room</span><span class="s" id="s-room"></span></summary>
+          <div class="body">
+            <div class="tabs" data-tabs="room"><button data-tab="pick" class="on">Pick a built room</button><button data-tab="new">New from a photo</button></div>
+            <div data-pane="room:pick"><div class="cards" id="rooms"></div></div>
+            <div data-pane="room:new" hidden>
+              <label>Room photo (jpg/png, one wide shot of the room)<input type="file" id="roomfile" accept=".jpg,.jpeg,.png,.webp" /></label>
+              <div class="pick" id="roompick" hidden><img id="roomimg" alt="" /><div class="mark" id="roommark"></div></div>
+              <div class="hint" id="roomuvhint" hidden>Click where the product should stand on the floor.</div>
+              <div class="row">
+                <label>Room name<input type="text" id="roomname" placeholder="e.g. my-kitchen" /></label>
+                <label class="inline" style="flex:none"><input type="checkbox" id="roomshell" checked /> room shell</label>
+              </div>
+              <div class="hint">MoGe-3 builds a metric mesh (about $0.015/MP, min 1 MP). The shell adds one bria eraser + one flux-2-pro outpaint call; their prices are not verified here.</div>
+              <button class="primary paid" id="roombuild" disabled>Build room</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="step" id="st-product">
+          <summary><span class="n">2</span><span class="t">Product</span><span class="s" id="s-product"></span></summary>
+          <div class="body">
+            <div class="tabs" data-tabs="product"><button data-tab="pick" class="on">Pick a product</button><button data-tab="new">Add a product</button></div>
+            <div data-pane="product:pick"><div class="cards" id="products"></div>
+              <div class="hint" id="prodprep" hidden></div>
+            </div>
+            <div data-pane="product:new" hidden>
+              <div class="tabs" data-tabs="psrc"><button data-tab="glb" class="on">From a 3D model (GLB) · free</button><button data-tab="photo">From a photo · paid</button></div>
+              <label data-pane="psrc:glb">Product model (.glb, textured)<input type="file" id="prodglb" accept=".glb" /></label>
+              <label data-pane="psrc:photo" hidden>Product photo (clean background, one object, &gt; 50% of the frame)<input type="file" id="prodphoto" accept=".jpg,.jpeg,.png,.webp" /></label>
+              <div class="hint" data-pane="psrc:photo" hidden>Hunyuan 3D v3.1 Pro image-to-3D: $0.015 per unit; how many units one call bills is not verified.</div>
+              <div class="row">
+                <label>Name<input type="text" id="prodname" placeholder="e.g. gpu-poor-cap" /></label>
+                <label>What it is (for prompts)<input type="text" id="prodnoun" placeholder="black cotton baseball cap" /></label>
+              </div>
+              <div class="row">
+                <label>Real size, longest side (m)<input type="number" id="prodsize" value="0.3" min="0.02" max="5" step="0.01" /></label>
+                <label>Turn so the front faces camera (deg)<input type="number" id="prodrot" value="0" step="15" /></label>
+              </div>
+              <button class="primary" id="prodbuild" disabled>Prepare product</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="step" id="st-project">
+          <summary><span class="n">3</span><span class="t">Project</span><span class="s" id="s-project"></span></summary>
+          <div class="body">
+            <label>Open a project<select id="projsel"></select></label>
+            <div class="hint">or compose a new one from the room and product picked above (free):</div>
+            <div class="row">
+              <label>New project name<input type="text" id="projname-in" placeholder="e.g. cap-loft-ad" /></label>
+              <label>Start from shots<select id="projtpl"></select></label>
+            </div>
+            <div class="hint" id="projwhat"></div>
+            <button class="primary" id="projcompose" disabled>Compose scene</button>
+          </div>
+        </details>
+
+        <details class="step" id="st-shots">
+          <summary><span class="n">4</span><span class="t">Shots</span><span class="s" id="s-shots"></span></summary>
+          <div class="body">
+            <label>Brief<textarea id="brieftext" placeholder="Hero ad for a black cap: open on the room, travel around it, land low and close."></textarea></label>
+            <div class="row"><button class="paid" id="direct">Ask the director</button><span class="hint">one LLM call, a fraction of a cent</span></div>
+            <label>Mood (drives the sound prompt)<input type="text" id="briefmood" /></label>
+            <table><thead><tr><th>id</th><th>framing</th><th>anchor</th><th>move</th><th>s</th><th>orbit°</th><th></th></tr></thead><tbody id="shotrows"></tbody></table>
+            <div class="row"><button id="addshot">+ shot</button><span class="grow"></span><span class="total" id="shottotal"></span></div>
+            <button class="primary" id="saveshots" disabled>Save shots &amp; preview</button>
+          </div>
+        </details>
+
+        <details class="step" id="st-raw">
+          <summary><span class="n">5</span><span class="t">Raw render</span><span class="s" id="s-raw"></span></summary>
+          <div class="body">
+            <div class="hint">Exact cameras, rendered frame by frame in headless Chrome. The grey-box look is what the finish model follows (ARCHITECTURE 13). Free.</div>
+            <div class="row">
+              <button class="primary" id="rawgrey" disabled>Render grey mp4</button>
+              <button id="rawphoto" disabled>Render photo-look mp4</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="step" id="st-finish">
+          <summary><span class="n">6</span><span class="t">Finish</span><span class="s" id="s-finish"></span></summary>
+          <div class="body">
+            <div class="row">
+              <label>Resolution<select id="finres"><option>480P</option><option>768P</option><option>1080P</option></select></label>
+              <label class="inline" style="flex:none"><input type="checkbox" id="finsound" checked /> sound</label>
+            </div>
+            <label>Prompt (identical for every shot; names the product, pins light, materials, furniture)<textarea id="finprompt" rows="6"></textarea></label>
+            <label>Sound prompt (empty = the shots' mood line)<input type="text" id="finsoundprompt" /></label>
+            <div class="hint" id="finrefs"></div>
+            <div id="finest" class="hint"></div>
+            <button class="primary paid" id="finrun" disabled>Finish</button>
+          </div>
+        </details>
+      </section>
+
+      <section id="stage">
+        <div id="viewbar">
+          <div class="tabs" style="width:auto" data-tabs="view">
+            <button data-tab="preview" class="on">3D preview</button><button data-tab="raw">Raw render</button><button data-tab="final">Finished ad</button>
+          </div>
+          <span class="grow" style="flex:1"></span>
+          <label class="inline" id="looklabel">look <select id="look"><option value="grey">grey-box</option><option value="photo">photo</option></select></label>
+          <button id="reload" title="Reload the preview">↻</button>
+        </div>
+        <div id="view"></div>
+        <div id="job" class="hidden folded">
+          <div id="jobhead"><strong id="jobtitle"></strong><div id="jobsteps"></div><span class="muted" id="jobfold">log ▾</span></div>
+          <pre id="joblog"></pre>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="confirm">
+      <h3 id="cftitle"></h3>
+      <div id="cfbody"></div>
+      <label class="inline" id="cfover3" hidden style="margin-top:10px;color:var(--accent)"><input type="checkbox" id="cfover3box" /> I approve a job estimated above $3</label>
+      <div class="actions"><button id="cfno">Cancel</button><button class="primary" id="cfyes">Run</button></div>
+    </dialog>
+    <script type="module" src="./app.ts"></script>
+  </body>
+</html>

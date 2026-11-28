@@ -10,7 +10,8 @@ const [scene = "loft", shots = "test-orbit", look = "photo"] = process.argv.slic
 const chrome = process.env.CHROME_PATH ?? "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const name = look === "grey" ? `${shots}-grey` : shots;
 const out = join("renders", scene, `${name}.mp4`);
-const url = `http://localhost:5173/studio.html?scene=${scene}&shots=${shots}&look=${look}&export=1`;
+const port = process.env.STUDIO_PORT ?? "5173"; // override when 5173 is taken by another dev server
+const url = `http://localhost:${port}/studio.html?scene=${scene}&shots=${shots}&look=${look}&export=1`;
 
 if (!existsSync(chrome)) throw new Error(`Chrome not found at ${chrome}; set CHROME_PATH`);
 if (!(await fetch(url).then((r) => r.ok, () => false))) throw new Error("studio is not reachable: start it with `npm run web`");
