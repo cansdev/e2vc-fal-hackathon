@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
 
-type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { generated?: { prompt: string; stillUrl: string } };
+type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { generated?: { kind?: "panorama"; prompt: string; stillUrl: string } };
 interface SceneRow { name: string; prompt: string | null; hasSplat: boolean; building: boolean; stage: string | null; error: string | null }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -45,7 +45,46 @@ function resize() {
 }
 new ResizeObserver(resize).observe(main);
 resize();
-renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+// Look-around mode, for 360 degree scenes: the camera stands inside the room. Drag turns the head, the wheel
+// and W A S D walk, Q / E go down / up. Nothing stops it at the walls: walking through one is how you leave.
+const look = { on: false, yaw: 0, pitch: 0, keys: new Set<string>(), drag: null as null | { x: number; y: number } };
+const isLook = () => current?.manifest.generated?.kind === "panorama";
+function aimLook() {
+  camera.quaternion.setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, "YXZ"));
+}
+renderer.domElement.addEventListener("pointerdown", (e) => { if (look.on) { look.drag = { x: e.clientX, y: e.clientY }; renderer.domElement.setPointerCapture(e.pointerId); } });
+renderer.domElement.addEventListener("pointerup", () => (look.drag = null));
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!look.on || !look.drag) return;
+  const k = THREE.MathUtils.degToRad(camera.fov) / main.clientHeight; // a drag moves the picture with the pointer
+  look.yaw += (e.clientX - look.drag.x) * k;
+  look.pitch = THREE.MathUtils.clamp(look.pitch + (e.clientY - look.drag.y) * k, -1.5, 1.5);
+  look.drag = { x: e.clientX, y: e.clientY };
+  aimLook();
+});
+renderer.domElement.addEventListener("wheel", (e) => {
+  if (!look.on) return;
+  e.preventDefault();
+  camera.position.addScaledVector(camera.getWorldDirection(new THREE.Vector3()), -e.deltaY * 0.002);
+}, { passive: false });
+window.addEventListener("keydown", (e) => { if (look.on && !(e.target instanceof HTMLTextAreaElement)) look.keys.add(e.key.toLowerCase()); });
+window.addEventListener("keyup", (e) => look.keys.delete(e.key.toLowerCase()));
+let lastTick = performance.now();
+renderer.setAnimationLoop(() => {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastTick) / 1000);
+  lastTick = now;
+  if (look.on) {
+    const k = look.keys, step = (k.has("shift") ? 3 : 1.2) * dt;
+    const fwd = new THREE.Vector3(-Math.sin(look.yaw), 0, -Math.cos(look.yaw)), right = new THREE.Vector3(Math.cos(look.yaw), 0, -Math.sin(look.yaw));
+    if (k.has("w") || k.has("arrowup")) camera.position.addScaledVector(fwd, step);
+    if (k.has("s") || k.has("arrowdown")) camera.position.addScaledVector(fwd, -step);
+    if (k.has("d") || k.has("arrowright")) camera.position.addScaledVector(right, step);
+    if (k.has("a") || k.has("arrowleft")) camera.position.addScaledVector(right, -step);
+    if (k.has("e")) camera.position.y += step;
+    if (k.has("q")) camera.position.y -= step;
+  } else controls.update();
+  renderer.render(scene, camera);
+});
 
 /** The start view is the generated image's own camera: same position, same aim, and a lens no wider than
  *  the image, so the first thing on screen has no empty edges. The orbit pivot is the point on that camera's
@@ -61,6 +100,7 @@ function startView() {
 
 function fitLens() {
   if (!current) return;
+  if (isLook()) { camera.fov = 70; camera.updateProjectionMatrix(); return; } // inside the room: a normal wide lens
   const pc = current.manifest.set.photoCamera;
   const half = THREE.MathUtils.degToRad(pc.fovY) / 2;
   // As tall as the image allows, but never wider than the image.
@@ -85,6 +125,21 @@ function applyLimits() {
 
 function home() {
   if (!current) return;
+  look.on = isLook();
+  controls.enabled = !look.on;
+  $("limitBox").hidden = look.on;
+  $("lookHint").hidden = !look.on;
+  if (look.on) {
+    // Stand where the panorama was taken, facing the product spot.
+    const pc = current.manifest.set.photoCamera;
+    camera.position.set(...pc.position);
+    const d = new THREE.Vector3(...pc.target).sub(camera.position).normalize();
+    look.yaw = Math.atan2(-d.x, -d.z);
+    look.pitch = Math.asin(d.y);
+    fitLens();
+    aimLook();
+    return;
+  }
   const s = startView();
   controls.target.copy(s.pivot);
   camera.position.copy(s.p);
@@ -119,13 +174,17 @@ async function loadScene(name: string) {
   // Optional start view for links and checks: ?az=<deg>&el=<deg>&dist=<m> (around the product spot).
   const q = new URLSearchParams(location.search);
   if (q.get("free") === "1") { $<HTMLInputElement>("limit").checked = false; applyLimits(); }
-  if (q.has("az") || q.has("el") || q.has("dist")) {
+  if (isLook() && (q.has("yaw") || q.has("pitch"))) { // ?yaw=<deg>&pitch=<deg>: turn the head, 0 = facing the product spot
+    look.yaw += THREE.MathUtils.degToRad(Number(q.get("yaw") ?? 0));
+    look.pitch = THREE.MathUtils.degToRad(Number(q.get("pitch") ?? 0));
+    aimLook();
+  } else if (q.has("az") || q.has("el") || q.has("dist")) {
     const s0 = startView();
     const sph = new THREE.Spherical(Number(q.get("dist") ?? s0.dist), q.has("el") ? THREE.MathUtils.degToRad(90 - Number(q.get("el"))) : s0.polar, THREE.MathUtils.degToRad(Number(q.get("az") ?? 0)));
     camera.position.setFromSpherical(sph).add(controls.target);
     controls.update();
   }
-  if (!q.has("az")) history.replaceState(null, "", `?scene=${name}`);
+  if (!q.has("az") && !q.has("yaw")) history.replaceState(null, "", `?scene=${name}`);
   document.title = `Scene: ${name}`;
   await refreshList();
   document.body.dataset.ready = "1";

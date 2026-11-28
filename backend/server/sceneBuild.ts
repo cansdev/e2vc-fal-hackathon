@@ -28,12 +28,13 @@ export function writeStatus(name: string, s: Record<string, unknown>) {
   writeFileSync(file, JSON.stringify({ ...prev, ...s, updatedAt: new Date().toISOString() }, null, 2));
 }
 
-interface Grid { W: number; H: number; P: Float32Array; C: Uint8Array; ok: Uint8Array } // camera-space points on a pixel grid
-interface Surfels { pos: number[]; col: number[]; scale: number[]; quat: number[] }
+export interface Grid { W: number; H: number; P: Float32Array; C: Uint8Array; ok: Uint8Array } // camera-space points on a pixel grid
+export interface Surfels { pos: number[]; col: number[]; scale: number[]; quat: number[] }
 
-/** Drop points on depth edges ("flyers" hanging between a near and a far surface). depth = distance along -Z or +Z. */
-function dropFlyers(g: Grid, tol: number) {
-  const z = (p: number) => Math.abs(g.P[p * 3 + 2]);
+/** Drop points on depth edges ("flyers" hanging between a near and a far surface), judged by their distance
+ *  from the camera at the origin of the grid's frame. */
+export function dropFlyers(g: Grid, tol: number) {
+  const z = (p: number) => Math.hypot(g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]);
   const keep = Uint8Array.from(g.ok);
   for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
     const p = y * g.W + x;
@@ -46,7 +47,7 @@ function dropFlyers(g: Grid, tol: number) {
 }
 
 /** Turn grid points into oriented flat Gaussians. toWorld maps a camera-space point to the world frame. */
-function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec3, minSpacing: number, out: Surfels) {
+export function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec3, minSpacing: number, out: Surfels) {
   const at = (p: number): Vec3 => toWorld([g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]]);
   let n = 0;
   for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
@@ -88,7 +89,7 @@ function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec
 }
 
 /** Standard 3DGS .ply (INRIA layout, SH degree 0): loads in Spark and other splat viewers. */
-function writeSplatPly(file: string, s: Surfels) {
+export function writeSplatPly(file: string, s: Surfels) {
   const n = s.pos.length / 3, F = 17;
   const props = ["x", "y", "z", "nx", "ny", "nz", "f_dc_0", "f_dc_1", "f_dc_2", "opacity", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3"];
   const header = `ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n${props.map((p) => `property float ${p}`).join("\n")}\nend_header\n`;

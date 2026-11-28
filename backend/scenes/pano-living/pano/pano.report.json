@@ -1,0 +1,22 @@
+{
+  "name": "pano-living",
+  "url": "https://v3b.fal.media/files/b/0ab444bd/yuuU18FIc2tVZRTfqmvkV.png",
+  "size": "2048x1024",
+  "lora": "https://huggingface.co/Akbartus/Flux360-LORA/resolve/main/equirectangular_flux_lora_v3_000003072.safetensors",
+  "requestId": "01a221bc-ed21-7b40-a658-ea1b812c05fd",
+  "seconds": 17,
+  "seam": {
+    "edgeDifference": 0.5,
+    "typicalNeighbourDifference": 0.9,
+    "ratio": 0.5
+  },
+  "faces": {
+    "front": "scenes\\pano-living\\pano\\front.png",
+    "right": "scenes\\pano-living\\pano\\right.png",
+    "back": "scenes\\pano-living\\pano\\back.png",
+    "left": "scenes\\pano-living\\pano\\left.png",
+    "up": "scenes\\pano-living\\pano\\up.png",
+    "down": "scenes\\pano-living\\pano\\down.png"
+  },
+  "dir": "scenes\\pano-living\\pano"
+}
