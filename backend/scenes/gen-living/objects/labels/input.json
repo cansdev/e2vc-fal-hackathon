@@ -1,0 +1,36 @@
+{
+  "scene": "gen-living",
+  "sheet": "scenes/gen-living/objects/labels/sheet.png",
+  "items": [
+    {
+      "n": 1,
+      "id": "sofa-1",
+      "label": "sofa"
+    },
+    {
+      "n": 2,
+      "id": "table-1",
+      "label": "table"
+    },
+    {
+      "n": 3,
+      "id": "potted-plant-1",
+      "label": "potted plant"
+    },
+    {
+      "n": 4,
+      "id": "potted-plant-2",
+      "label": "potted plant"
+    },
+    {
+      "n": 5,
+      "id": "lamp-1",
+      "label": "lamp"
+    },
+    {
+      "n": 6,
+      "id": "book-1",
+      "label": "book"
+    }
+  ]
+}

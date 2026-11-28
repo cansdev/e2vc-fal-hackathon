@@ -1,0 +1,80 @@
+{
+  "scene": "pano-living",
+  "kind": "panorama",
+  "size": [
+    2048,
+    1024
+  ],
+  "mask": "scenes/pano-living/objects/fill/mask.png",
+  "grownByPx": 25,
+  "image": "scenes/pano-living/pano/pano.png",
+  "image_url": null,
+  "views": [
+    {
+      "key": "view1",
+      "index": 1,
+      "yawDeg": 45,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view1.png",
+      "mask": "scenes/pano-living/objects/fill/view1_mask.png",
+      "holes": 1
+    },
+    {
+      "key": "view3",
+      "index": 3,
+      "yawDeg": 135,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view3.png",
+      "mask": "scenes/pano-living/objects/fill/view3_mask.png",
+      "holes": 1
+    },
+    {
+      "key": "view4",
+      "index": 4,
+      "yawDeg": 180,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view4.png",
+      "mask": "scenes/pano-living/objects/fill/view4_mask.png",
+      "holes": 1
+    },
+    {
+      "key": "view5",
+      "index": 5,
+      "yawDeg": 225,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view5.png",
+      "mask": "scenes/pano-living/objects/fill/view5_mask.png",
+      "holes": 2
+    },
+    {
+      "key": "view6",
+      "index": 6,
+      "yawDeg": 270,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view6.png",
+      "mask": "scenes/pano-living/objects/fill/view6_mask.png",
+      "holes": 1
+    },
+    {
+      "key": "view7",
+      "index": 7,
+      "yawDeg": 315,
+      "pitchDeg": -15.0,
+      "fovDeg": 100.0,
+      "size": 768,
+      "image": "scenes/pano-living/objects/fill/view7.png",
+      "mask": "scenes/pano-living/objects/fill/view7_mask.png",
+      "holes": 1
+    }
+  ]
+}

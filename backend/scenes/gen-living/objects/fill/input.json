@@ -1,0 +1,12 @@
+{
+  "scene": "gen-living",
+  "kind": "sweep",
+  "size": [
+    1376,
+    768
+  ],
+  "mask": "scenes/gen-living/objects/fill/mask.png",
+  "grownByPx": 17,
+  "image": "scenes/gen-living/capture/still.png",
+  "image_url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png"
+}

@@ -13,3 +13,9 @@ scenes/*/capture/frames/
 scenes/*/status.json
 scenes/*/build.log
 scenes/*/capture/capture.mp4
+
+# relit room pictures for the finish step: rendered by the scene page from lights.json (docs/LIGHTING.md)
+scenes/*/lights/
+
+# Python bytecode (local-gpu/)
+__pycache__/

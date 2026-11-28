@@ -1,0 +1,55 @@
+{
+  "requestId": "01a22237-bb80-7d31-b3d2-01a666dd1e0b",
+  "seconds": 44.534,
+  "objects": [
+    "potted-plant-7"
+  ],
+  "data": {
+    "gaussian_splat": {
+      "url": "https://v3b.fal.media/files/b/0ab447e4/HchLSRmtukC0A6N3ZrcX5_combined_splat.ply",
+      "content_type": "model/ply",
+      "file_name": "combined_splat.ply",
+      "file_size": 55671200
+    },
+    "model_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab447e4/J3V__TDI_W5u4gR-qLefH_combined_scene.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "combined_scene.glb",
+      "file_size": 18604992
+    },
+    "metadata": [
+      {
+        "object_index": 0,
+        "scale": [
+          [
+            0.17969021201133728,
+            0.17969021201133728,
+            0.17969021201133728
+          ]
+        ],
+        "rotation": [
+          [
+            0.7056060433387756,
+            0.7052331566810608,
+            0.04567042365670204,
+            0.05177503079175949
+          ]
+        ],
+        "translation": [
+          [
+            -0.409423828125,
+            0.6083984375,
+            2.119140625
+          ]
+        ],
+        "camera_pose": null
+      }
+    ],
+    "artifacts_zip": {
+      "url": "https://v3b.fal.media/files/b/0ab447e4/fuenT-RKAcFa6nqb5URIm_objects_bundle.zip",
+      "content_type": "application/zip",
+      "file_name": "objects_bundle.zip",
+      "file_size": 59085531
+    }
+  }
+}

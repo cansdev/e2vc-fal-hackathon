@@ -1,0 +1,6 @@
+# torch and torchvision come from the CUDA index first (see README.md)
+sam2
+transformers
+pillow
+numpy
+scipy

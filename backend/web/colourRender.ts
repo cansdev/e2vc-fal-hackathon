@@ -16,6 +16,8 @@ export interface ColourRenderHost {
   /** Pause the live view and hide every helper (camera paths, rings, pins); returns how to undo it.
    *  grey: also draw the product plain light grey (the finish model reads it as "the product goes here"). */
   takeOver: (grey: boolean) => () => void;
+  /** Draw one frame through `cam` (the scene page: with the user's lights, web/lighting.ts). Default: plain. */
+  draw?: (cam: THREE.PerspectiveCamera) => void;
 }
 
 /** colour: the splat as it is. grey: the same frame made greyscale and softened, so the splat's colour noise
@@ -27,6 +29,7 @@ const nextFrame = () => new Promise<void>((r) => requestAnimationFrame(() => r()
 
 export async function renderColour(host: ColourRenderHost, list: ShotList, onProgress: (frame: number, total: number) => void, look: PreviewLook = "colour", still?: { frames: number[]; take: (frame: number, jpeg: string) => void }): Promise<Blob> {
   const { renderer, scene } = host;
+  const draw = (cam: THREE.PerspectiveCamera) => (host.draw ? host.draw(cam) : renderer.render(scene, cam));
   const FPS = list.fps, total = Math.round(list.totalS * FPS);
   const base = { width: W, height: H, bitrate: 12_000_000, framerate: FPS };
   let config: VideoEncoderConfig | undefined;
@@ -57,11 +60,12 @@ export async function renderColour(host: ColourRenderHost, list: ShotList, onPro
       cam.fov = c.fovY;
       cam.updateProjectionMatrix();
       // Render, let the splat sort for this camera finish (a cut is a big jump), render again and keep that.
-      renderer.render(scene, cam);
-      for (let k = 0; k < (c.firstFrameOfShot ? 30 : 8) && (host.sorting() || k < 1); k++) { await nextFrame(); renderer.render(scene, cam); }
-      renderer.render(scene, cam);
+      draw(cam);
+      for (let k = 0; k < (c.firstFrameOfShot ? 30 : 8) && (host.sorting() || k < 1); k++) { await nextFrame(); draw(cam); }
+      draw(cam);
       // A true-colour still of this frame, before it is made grey (for pictures of the room's objects).
-      if (still?.frames.includes(f)) still.take(f, renderer.domElement.toDataURL("image/jpeg", 0.92));
+      // Drawn without the user's lights: the pictures are for the objects' own colours.
+      if (still?.frames.includes(f)) { renderer.render(scene, cam); still.take(f, renderer.domElement.toDataURL("image/jpeg", 0.92)); draw(cam); }
       let source: CanvasImageSource = renderer.domElement;
       if (look === "grey") { fx.clearRect(0, 0, W, H); fx.drawImage(renderer.domElement, 0, 0, W, H); source = flat; }
       const vf = new VideoFrame(source, { timestamp: Math.round((f * 1e6) / FPS), duration: Math.round(1e6 / FPS) });

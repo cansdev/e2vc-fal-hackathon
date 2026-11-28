@@ -1,0 +1,457 @@
+{
+  "scene": "pano-living",
+  "kind": "panorama",
+  "calls": [
+    {
+      "key": "view1",
+      "image": "scenes/pano-living/objects/sam3d/view1.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          0.7137082,
+          0.1658018,
+          -0.6805369
+        ],
+        [
+          0.0236114,
+          0.9653333,
+          0.2599501
+        ],
+        [
+          0.7000451,
+          -0.201597,
+          0.6850515
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "sofa-1",
+          "file": "scenes/pano-living/objects/sam3d/view1_mask_1.png",
+          "pixels": 115538
+        },
+        {
+          "id": "lamp-2",
+          "file": "scenes/pano-living/objects/sam3d/view1_mask_7.png",
+          "pixels": 3263
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/view1_pointmap.npy"
+    },
+    {
+      "key": "view3",
+      "image": "scenes/pano-living/objects/sam3d/view3.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.7002608,
+          0.1692822,
+          -0.693526
+        ],
+        [
+          0.0012459,
+          0.9717669,
+          0.2359398
+        ],
+        [
+          0.713886,
+          0.1643554,
+          -0.6807011
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "potted-plant-5",
+          "file": "scenes/pano-living/objects/sam3d/view3_mask_9.png",
+          "pixels": 22554
+        },
+        {
+          "id": "potted-plant-8",
+          "file": "scenes/pano-living/objects/sam3d/view3_mask_13.png",
+          "pixels": 622
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/view3_pointmap.npy"
+    },
+    {
+      "key": "view4",
+      "image": "scenes/pano-living/objects/sam3d/view4.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.999827,
+          -0.012978,
+          -0.0133216
+        ],
+        [
+          -0.0158148,
+          0.970205,
+          0.2417688
+        ],
+        [
+          0.009787,
+          0.2419377,
+          -0.9702424
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "potted-plant-1",
+          "file": "scenes/pano-living/objects/sam3d/view4_mask_2.png",
+          "pixels": 11008
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/view4_pointmap.npy"
+    },
+    {
+      "key": "view6",
+      "image": "scenes/pano-living/objects/sam3d/view6.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.0095087,
+          -0.2742133,
+          0.9616219
+        ],
+        [
+          -0.0175768,
+          0.9615626,
+          0.2740226
+        ],
+        [
+          -0.9998003,
+          -0.0142966,
+          -0.013963
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "potted-plant-2",
+          "file": "scenes/pano-living/objects/sam3d/view6_mask_4.png",
+          "pixels": 1791
+        },
+        {
+          "id": "potted-plant-3",
+          "file": "scenes/pano-living/objects/sam3d/view6_mask_5.png",
+          "pixels": 1260
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/view6_pointmap.npy"
+    },
+    {
+      "key": "view7",
+      "image": "scenes/pano-living/objects/sam3d/view7.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          0.7002608,
+          -0.2001603,
+          0.6852523
+        ],
+        [
+          -0.0012459,
+          0.9595447,
+          0.2815536
+        ],
+        [
+          -0.713886,
+          -0.1980147,
+          0.6716822
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "lamp-1",
+          "file": "scenes/pano-living/objects/sam3d/view7_mask_3.png",
+          "pixels": 874
+        },
+        {
+          "id": "potted-plant-4",
+          "file": "scenes/pano-living/objects/sam3d/view7_mask_6.png",
+          "pixels": 12145
+        },
+        {
+          "id": "table-1",
+          "file": "scenes/pano-living/objects/sam3d/view7_mask_8.png",
+          "pixels": 12863
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/view7_pointmap.npy"
+    },
+    {
+      "key": "retry-lamp-2",
+      "image": "scenes/pano-living/objects/sam3d/view1.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          0.7137082,
+          0.1658018,
+          -0.6805369
+        ],
+        [
+          0.0236114,
+          0.9653333,
+          0.2599501
+        ],
+        [
+          0.7000451,
+          -0.201597,
+          0.6850515
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "lamp-2",
+          "file": "scenes/pano-living/objects/sam3d/retry-lamp-2_fullmask.png",
+          "pixels": 3263
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/retry-lamp-2_pointmap.npy",
+      "fal": {
+        "image": "scenes/pano-living/objects/sam3d/retry-lamp-2_image.png",
+        "masks": [
+          "scenes/pano-living/objects/sam3d/retry-lamp-2_mask.png"
+        ],
+        "pointmap": "scenes/pano-living/objects/sam3d/retry-lamp-2_pointmap.npy"
+      },
+      "crop": [
+        0,
+        79,
+        349,
+        613
+      ],
+      "zoom": 1.44
+    },
+    {
+      "key": "retry-potted-plant-6",
+      "image": "scenes/pano-living/objects/sam3d/view4.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.999827,
+          -0.012978,
+          -0.0133216
+        ],
+        [
+          -0.0158148,
+          0.970205,
+          0.2417688
+        ],
+        [
+          0.009787,
+          0.2419377,
+          -0.9702424
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "potted-plant-6",
+          "file": "scenes/pano-living/objects/sam3d/retry-potted-plant-6_fullmask.png",
+          "pixels": 806
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/retry-potted-plant-6_pointmap.npy",
+      "fal": {
+        "image": "scenes/pano-living/objects/sam3d/retry-potted-plant-6_image.png",
+        "masks": [
+          "scenes/pano-living/objects/sam3d/retry-potted-plant-6_mask.png"
+        ],
+        "pointmap": "scenes/pano-living/objects/sam3d/retry-potted-plant-6_pointmap.npy"
+      },
+      "crop": [
+        319,
+        251,
+        441,
+        388
+      ],
+      "zoom": 5.61
+    },
+    {
+      "key": "retry-book-1",
+      "image": "scenes/pano-living/objects/sam3d/view5.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.7137082,
+          -0.1966799,
+          0.6722631
+        ],
+        [
+          -0.0236114,
+          0.9659782,
+          0.2575433
+        ],
+        [
+          -0.7000451,
+          0.1679377,
+          -0.6940705
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "book-1",
+          "file": "scenes/pano-living/objects/sam3d/retry-book-1_fullmask.png",
+          "pixels": 554
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/retry-book-1_pointmap.npy",
+      "fal": {
+        "image": "scenes/pano-living/objects/sam3d/retry-book-1_image.png",
+        "masks": [
+          "scenes/pano-living/objects/sam3d/retry-book-1_mask.png"
+        ],
+        "pointmap": "scenes/pano-living/objects/sam3d/retry-book-1_pointmap.npy"
+      },
+      "crop": [
+        694,
+        304,
+        843,
+        413
+      ],
+      "zoom": 5.15
+    },
+    {
+      "key": "retry-potted-plant-7",
+      "image": "scenes/pano-living/objects/sam3d/view6.png",
+      "image_url": null,
+      "size": [
+        896,
+        896
+      ],
+      "fovY": 100,
+      "aspect": 1.0,
+      "R": [
+        [
+          -0.0095087,
+          -0.2742133,
+          0.9616219
+        ],
+        [
+          -0.0175768,
+          0.9615626,
+          0.2740226
+        ],
+        [
+          -0.9998003,
+          -0.0142966,
+          -0.013963
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9142,
+        1.4749
+      ],
+      "masks": [
+        {
+          "id": "potted-plant-7",
+          "file": "scenes/pano-living/objects/sam3d/retry-potted-plant-7_fullmask.png",
+          "pixels": 421
+        }
+      ],
+      "pointmap": "scenes/pano-living/objects/sam3d/retry-potted-plant-7_pointmap.npy",
+      "fal": {
+        "image": "scenes/pano-living/objects/sam3d/retry-potted-plant-7_image.png",
+        "masks": [
+          "scenes/pano-living/objects/sam3d/retry-potted-plant-7_mask.png"
+        ],
+        "pointmap": "scenes/pano-living/objects/sam3d/retry-potted-plant-7_pointmap.npy"
+      },
+      "crop": [
+        464,
+        276,
+        578,
+        404
+      ],
+      "zoom": 6.0
+    }
+  ],
+  "pointmapConvention": "float32 HxWx3, metres, camera frame, x left, y up, z forward (PyTorch3D)"
+}

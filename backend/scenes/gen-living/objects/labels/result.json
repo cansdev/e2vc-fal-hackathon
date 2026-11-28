@@ -1,0 +1,54 @@
+{
+  "model": "google/gemini-3.8-flash",
+  "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf",
+  "table": [
+    {
+      "n": 1,
+      "id": "sofa-1",
+      "detector": "sofa",
+      "label": "sofa",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 2,
+      "id": "table-1",
+      "detector": "table",
+      "label": "sideboard",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 3,
+      "id": "potted-plant-1",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 4,
+      "id": "potted-plant-2",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 5,
+      "id": "lamp-1",
+      "detector": "lamp",
+      "label": "floor lamp",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 6,
+      "id": "book-1",
+      "detector": "book",
+      "label": "books",
+      "fixed": false,
+      "changed": true
+    }
+  ]
+}

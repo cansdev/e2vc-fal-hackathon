@@ -1,0 +1,444 @@
+{
+  "scene": "pano-living",
+  "kind": "panorama",
+  "labels": "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool. vase. bowl. book",
+  "threshold": 0.3,
+  "models": {
+    "detector": "IDEA-Research/grounding-dino-base",
+    "segmenter": "facebook/sam2.1-hiera-base-plus"
+  },
+  "panorama": "pano/pano.png",
+  "panoramaSize": [
+    2048,
+    1024
+  ],
+  "mask": "masks/equirect.png",
+  "views": [
+    {
+      "view": 0,
+      "yawDeg": 0,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/00.jpg"
+    },
+    {
+      "view": 1,
+      "yawDeg": 45,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/01.jpg"
+    },
+    {
+      "view": 2,
+      "yawDeg": 90,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/02.jpg"
+    },
+    {
+      "view": 3,
+      "yawDeg": 135,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/03.jpg"
+    },
+    {
+      "view": 4,
+      "yawDeg": 180,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/04.jpg"
+    },
+    {
+      "view": 5,
+      "yawDeg": 225,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/05.jpg"
+    },
+    {
+      "view": 6,
+      "yawDeg": 270,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/06.jpg"
+    },
+    {
+      "view": 7,
+      "yawDeg": 315,
+      "pitchDeg": -15,
+      "fovDeg": 100,
+      "size": 896,
+      "image": "views/07.jpg"
+    }
+  ],
+  "objects": [
+    {
+      "id": 1,
+      "name": "sofa-1",
+      "label": "sofa",
+      "score": 0.944,
+      "view": 1,
+      "boxInView": [
+        187.8,
+        352.9,
+        710.5,
+        794.9
+      ],
+      "cutByViewEdge": false,
+      "pixels": 77773,
+      "lonLatDeg": [
+        50.1,
+        -23.9
+      ],
+      "color": [
+        230,
+        57,
+        70
+      ]
+    },
+    {
+      "id": 2,
+      "name": "potted-plant-1",
+      "label": "potted plant",
+      "score": 0.721,
+      "view": 4,
+      "boxInView": [
+        569.5,
+        251.5,
+        714.3,
+        443.3
+      ],
+      "cutByViewEdge": false,
+      "pixels": 6057,
+      "lonLatDeg": [
+        -154.6,
+        1.1
+      ],
+      "color": [
+        42,
+        157,
+        143
+      ]
+    },
+    {
+      "id": 3,
+      "name": "lamp-1",
+      "label": "lamp",
+      "score": 0.666,
+      "view": 7,
+      "boxInView": [
+        586.8,
+        289.3,
+        621.0,
+        350.4
+      ],
+      "cutByViewEdge": false,
+      "pixels": 630,
+      "lonLatDeg": [
+        -23.5,
+        3.7
+      ],
+      "color": [
+        244,
+        162,
+        97
+      ]
+    },
+    {
+      "id": 4,
+      "name": "potted-plant-2",
+      "label": "potted plant",
+      "score": 0.655,
+      "view": 6,
+      "boxInView": [
+        161.6,
+        271.5,
+        206.6,
+        350.8
+      ],
+      "cutByViewEdge": false,
+      "pixels": 810,
+      "lonLatDeg": [
+        -123.2,
+        4.1
+      ],
+      "color": [
+        69,
+        123,
+        157
+      ]
+    },
+    {
+      "id": 5,
+      "name": "potted-plant-3",
+      "label": "potted plant",
+      "score": 0.647,
+      "view": 6,
+      "boxInView": [
+        459.5,
+        303.6,
+        497.2,
+        356.2
+      ],
+      "cutByViewEdge": false,
+      "pixels": 998,
+      "lonLatDeg": [
+        -85.6,
+        2.2
+      ],
+      "color": [
+        168,
+        85,
+        247
+      ]
+    },
+    {
+      "id": 6,
+      "name": "potted-plant-4",
+      "label": "potted plant",
+      "score": 0.646,
+      "view": 7,
+      "boxInView": [
+        429.9,
+        205.9,
+        587.1,
+        437.5
+      ],
+      "cutByViewEdge": false,
+      "pixels": 8092,
+      "lonLatDeg": [
+        -37.3,
+        5.6
+      ],
+      "color": [
+        132,
+        204,
+        22
+      ]
+    },
+    {
+      "id": 7,
+      "name": "lamp-2",
+      "label": "lamp",
+      "score": 0.631,
+      "view": 1,
+      "boxInView": [
+        134.4,
+        222.4,
+        204.2,
+        466.1
+      ],
+      "cutByViewEdge": false,
+      "pixels": 1133,
+      "lonLatDeg": [
+        9.9,
+        1.1
+      ],
+      "color": [
+        236,
+        72,
+        153
+      ]
+    },
+    {
+      "id": 8,
+      "name": "table-1",
+      "label": "table",
+      "score": 0.879,
+      "view": 7,
+      "boxInView": [
+        562.0,
+        336.2,
+        782.6,
+        477.1
+      ],
+      "cutByViewEdge": false,
+      "pixels": 6660,
+      "lonLatDeg": [
+        -16.0,
+        -5.3
+      ],
+      "color": [
+        14,
+        165,
+        233
+      ]
+    },
+    {
+      "id": 9,
+      "name": "potted-plant-5",
+      "label": "potted plant",
+      "score": 0.626,
+      "view": 3,
+      "boxInView": [
+        420.8,
+        121.7,
+        581.7,
+        465.5
+      ],
+      "cutByViewEdge": false,
+      "pixels": 13631,
+      "lonLatDeg": [
+        141.6,
+        7.3
+      ],
+      "color": [
+        250,
+        204,
+        21
+      ]
+    },
+    {
+      "id": 10,
+      "name": "potted-plant-6",
+      "label": "potted plant",
+      "score": 0.568,
+      "view": 4,
+      "boxInView": [
+        365.9,
+        297.5,
+        393.1,
+        338.8
+      ],
+      "cutByViewEdge": false,
+      "pixels": 485,
+      "lonLatDeg": [
+        170.3,
+        4.0
+      ],
+      "color": [
+        120,
+        113,
+        108
+      ]
+    },
+    {
+      "id": 11,
+      "name": "potted-plant-7",
+      "label": "potted plant",
+      "score": 0.567,
+      "view": 6,
+      "boxInView": [
+        512.2,
+        322.8,
+        531.2,
+        354.6
+      ],
+      "cutByViewEdge": false,
+      "pixels": 266,
+      "lonLatDeg": [
+        -79.4,
+        1.1
+      ],
+      "color": [
+        20,
+        184,
+        166
+      ]
+    },
+    {
+      "id": 12,
+      "name": "sideboard-1",
+      "label": "sideboard",
+      "score": 0.499,
+      "view": 5,
+      "boxInView": [
+        369.6,
+        348.0,
+        512.2,
+        454.1
+      ],
+      "cutByViewEdge": false,
+      "pixels": 7763,
+      "lonLatDeg": [
+        -135.6,
+        -7.7
+      ],
+      "color": [
+        249,
+        115,
+        22
+      ]
+    },
+    {
+      "id": 13,
+      "name": "potted-plant-8",
+      "label": "potted plant",
+      "score": 0.473,
+      "view": 3,
+      "boxInView": [
+        758.1,
+        294.0,
+        787.4,
+        336.4
+      ],
+      "cutByViewEdge": false,
+      "pixels": 182,
+      "lonLatDeg": [
+        174.3,
+        3.0
+      ],
+      "color": [
+        230,
+        57,
+        70
+      ]
+    },
+    {
+      "id": 14,
+      "name": "bowl-1",
+      "label": "bowl",
+      "score": 0.507,
+      "view": 7,
+      "boxInView": [
+        707.9,
+        341.7,
+        740.4,
+        353.8
+      ],
+      "cutByViewEdge": false,
+      "pixels": 133,
+      "lonLatDeg": [
+        -9.6,
+        -0.1
+      ],
+      "color": [
+        42,
+        157,
+        143
+      ]
+    },
+    {
+      "id": 15,
+      "name": "book-1",
+      "label": "book",
+      "score": 0.358,
+      "view": 5,
+      "boxInView": [
+        742.3,
+        349.3,
+        794.3,
+        363.1
+      ],
+      "cutByViewEdge": false,
+      "pixels": 176,
+      "lonLatDeg": [
+        -95.5,
+        -1.2
+      ],
+      "color": [
+        244,
+        162,
+        97
+      ]
+    }
+  ]
+}

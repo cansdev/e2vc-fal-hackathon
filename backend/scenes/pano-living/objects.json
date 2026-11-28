@@ -1,0 +1,2069 @@
+{
+  "version": 1,
+  "scene": "pano-living",
+  "source": "scene.ply",
+  "units": "metres, Y up, floor y = 0",
+  "background": {
+    "splatUrl": "objects/background.ply",
+    "gaussians": 1093163,
+    "filled": {
+      "splatUrl": "objects/background.filled.ply",
+      "gaussians": 1179521,
+      "added": 235670,
+      "replaced": 149312,
+      "source": {
+        "model": "fal-ai/bria/eraser",
+        "cleanImage": "objects/fill/clean_matched.png",
+        "images": 6
+      }
+    }
+  },
+  "objects": [
+    {
+      "id": "sofa-1",
+      "label": "sofa",
+      "splatUrl": "objects/sofa-1.ply",
+      "gaussians": 291480,
+      "bbox": {
+        "min": [
+          0.27,
+          -0.0242,
+          -1.4959
+        ],
+        "max": [
+          1.8917,
+          0.8205,
+          1.3676
+        ]
+      },
+      "pivot": [
+        1.0809,
+        -0.0242,
+        -0.0642
+      ],
+      "footprint": [
+        [
+          1.2379,
+          -1.3842
+        ],
+        [
+          1.8873,
+          1.09
+        ],
+        [
+          1.8845,
+          1.1413
+        ],
+        [
+          1.884,
+          1.1477
+        ],
+        [
+          1.8822,
+          1.1514
+        ],
+        [
+          0.9636,
+          1.3076
+        ],
+        [
+          0.8065,
+          1.3233
+        ],
+        [
+          0.408,
+          1.3612
+        ],
+        [
+          0.4039,
+          1.3608
+        ],
+        [
+          0.3606,
+          1.318
+        ],
+        [
+          0.3254,
+          1.2832
+        ],
+        [
+          0.3145,
+          1.2714
+        ],
+        [
+          0.2981,
+          1.2537
+        ],
+        [
+          0.2862,
+          1.2377
+        ],
+        [
+          0.2781,
+          1.2261
+        ],
+        [
+          0.2723,
+          1.2147
+        ],
+        [
+          0.2707,
+          1.2102
+        ],
+        [
+          0.27,
+          1.2074
+        ],
+        [
+          0.4905,
+          -1.2999
+        ],
+        [
+          0.5109,
+          -1.3927
+        ],
+        [
+          0.5217,
+          -1.4006
+        ],
+        [
+          1.1231,
+          -1.4959
+        ],
+        [
+          1.2186,
+          -1.4116
+        ]
+      ],
+      "detection": {
+        "score": 0.944
+      },
+      "color": [
+        230,
+        57,
+        70
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "sofa",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/sofa-1.completed.ply",
+        "gaussians": 200000,
+        "bbox": {
+          "min": [
+            0.3837,
+            -0.1906,
+            -1.1514
+          ],
+          "max": [
+            1.647,
+            0.8514,
+            1.2934
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ee8e-72e1-9c59-a676e5c6b07d",
+          "variant": "pointmap",
+          "image": "view1"
+        },
+        "silhouetteIoU": 0.739,
+        "fit": null,
+        "floorSnapM": -0.026,
+        "colorGain": [
+          1.5756,
+          1.5756,
+          1.5756
+        ],
+        "colorOffset": [
+          6.749,
+          6.1955,
+          7.3882
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-1",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-1.ply",
+      "gaussians": 16405,
+      "bbox": {
+        "min": [
+          -2.0365,
+          0.1623,
+          4.3004
+        ],
+        "max": [
+          -0.9657,
+          1.7118,
+          5.2674
+        ]
+      },
+      "pivot": [
+        -1.5011,
+        0.1623,
+        4.7839
+      ],
+      "footprint": [
+        [
+          -1.699,
+          5.26
+        ],
+        [
+          -1.8152,
+          5.2674
+        ],
+        [
+          -2.0291,
+          5.0422
+        ],
+        [
+          -2.0365,
+          5.0298
+        ],
+        [
+          -1.9445,
+          4.5786
+        ],
+        [
+          -1.8479,
+          4.3957
+        ],
+        [
+          -1.8126,
+          4.3407
+        ],
+        [
+          -1.7757,
+          4.3021
+        ],
+        [
+          -1.7728,
+          4.3018
+        ],
+        [
+          -1.7471,
+          4.3012
+        ],
+        [
+          -1.6359,
+          4.3004
+        ],
+        [
+          -1.3416,
+          4.4078
+        ],
+        [
+          -1.2967,
+          4.4329
+        ],
+        [
+          -0.9837,
+          4.6378
+        ],
+        [
+          -0.9657,
+          4.707
+        ],
+        [
+          -1.058,
+          4.9916
+        ]
+      ],
+      "detection": {
+        "score": 0.721
+      },
+      "color": [
+        42,
+        157,
+        143
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-1.completed.ply",
+        "gaussians": 200000,
+        "bbox": {
+          "min": [
+            -2.0732,
+            0.1432,
+            4.1314
+          ],
+          "max": [
+            -0.9275,
+            1.5757,
+            4.9934
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ee0a-73d3-a779-9bb532e958d8",
+          "variant": "pointmap",
+          "image": "view4"
+        },
+        "silhouetteIoU": 0.628,
+        "fit": {
+          "scale": 1.029,
+          "iouBefore": 0.607
+        },
+        "floorSnapM": 0.004,
+        "colorGain": [
+          1.2868,
+          1.2868,
+          1.2868
+        ],
+        "colorOffset": [
+          24.524,
+          26.3377,
+          27.9922
+        ]
+      }
+    },
+    {
+      "id": "lamp-1",
+      "label": "table lamp",
+      "splatUrl": "objects/lamp-1.ply",
+      "gaussians": 1131,
+      "bbox": {
+        "min": [
+          -1.7867,
+          0.7985,
+          -2.2087
+        ],
+        "max": [
+          -1.3015,
+          1.3205,
+          -1.6384
+        ]
+      },
+      "pivot": [
+        -1.5441,
+        0.7985,
+        -1.9236
+      ],
+      "footprint": [
+        [
+          -1.7867,
+          -2.2087
+        ],
+        [
+          -1.3993,
+          -1.9276
+        ],
+        [
+          -1.3109,
+          -1.7227
+        ],
+        [
+          -1.3015,
+          -1.6841
+        ],
+        [
+          -1.3929,
+          -1.6418
+        ],
+        [
+          -1.4054,
+          -1.6408
+        ],
+        [
+          -1.4487,
+          -1.6389
+        ],
+        [
+          -1.4583,
+          -1.6385
+        ],
+        [
+          -1.4647,
+          -1.6384
+        ],
+        [
+          -1.4711,
+          -1.6384
+        ],
+        [
+          -1.4778,
+          -1.6386
+        ],
+        [
+          -1.4883,
+          -1.64
+        ],
+        [
+          -1.5214,
+          -1.6479
+        ],
+        [
+          -1.644,
+          -1.8991
+        ]
+      ],
+      "detection": {
+        "score": 0.666
+      },
+      "color": [
+        244,
+        162,
+        97
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "lamp",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/lamp-1.completed.ply",
+        "gaussians": 87861,
+        "bbox": {
+          "min": [
+            -1.5446,
+            0.6915,
+            -1.8103
+          ],
+          "max": [
+            -1.3269,
+            1.1305,
+            -1.603
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ed5a-7200-9c71-c031854e3661",
+          "variant": "pointmap",
+          "image": "view7"
+        },
+        "silhouetteIoU": 0.63,
+        "fit": null,
+        "floorSnapM": -0.033,
+        "colorGain": [
+          0.7257,
+          0.7257,
+          0.7257
+        ],
+        "colorOffset": [
+          34.227,
+          30.6433,
+          31.1262
+        ]
+      },
+      "parent": "table-1"
+    },
+    {
+      "id": "potted-plant-2",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-2.ply",
+      "gaussians": 2488,
+      "bbox": {
+        "min": [
+          -2.1791,
+          0.885,
+          2.6616
+        ],
+        "max": [
+          -1.843,
+          1.2862,
+          3.0365
+        ]
+      },
+      "pivot": [
+        -2.0111,
+        0.885,
+        2.849
+      ],
+      "footprint": [
+        [
+          -1.9332,
+          2.8668
+        ],
+        [
+          -2.1691,
+          3.0365
+        ],
+        [
+          -2.1692,
+          3.0364
+        ],
+        [
+          -2.1695,
+          3.0363
+        ],
+        [
+          -2.1708,
+          3.0331
+        ],
+        [
+          -2.1765,
+          2.9994
+        ],
+        [
+          -2.1769,
+          2.9862
+        ],
+        [
+          -2.1791,
+          2.908
+        ],
+        [
+          -2.1789,
+          2.885
+        ],
+        [
+          -2.1782,
+          2.853
+        ],
+        [
+          -2.1777,
+          2.8481
+        ],
+        [
+          -2.1732,
+          2.8407
+        ],
+        [
+          -1.8945,
+          2.6616
+        ],
+        [
+          -1.8944,
+          2.6617
+        ],
+        [
+          -1.8943,
+          2.6618
+        ],
+        [
+          -1.843,
+          2.7465
+        ],
+        [
+          -1.8442,
+          2.7529
+        ]
+      ],
+      "detection": {
+        "score": 0.655
+      },
+      "color": [
+        69,
+        123,
+        157
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-2.completed.ply",
+        "gaussians": 66836,
+        "bbox": {
+          "min": [
+            -2.0526,
+            0.8816,
+            2.6873
+          ],
+          "max": [
+            -1.8879,
+            1.2154,
+            2.8545
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a221f8-d815-7bc3-b135-fcea68ed344c",
+          "variant": "pointmap",
+          "image": "view6"
+        },
+        "silhouetteIoU": 0.659,
+        "fit": null,
+        "floorSnapM": -0.024,
+        "colorGain": [
+          0.9744,
+          0.9744,
+          0.9744
+        ],
+        "colorOffset": [
+          -15.4294,
+          -14.5201,
+          -4.6846
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-3",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-3.ply",
+      "gaussians": 1852,
+      "bbox": {
+        "min": [
+          -2.4045,
+          0.8269,
+          1.2012
+        ],
+        "max": [
+          -2.1137,
+          1.115,
+          1.4244
+        ]
+      },
+      "pivot": [
+        -2.2591,
+        0.8269,
+        1.3128
+      ],
+      "footprint": [
+        [
+          -2.3866,
+          1.4099
+        ],
+        [
+          -2.4045,
+          1.2108
+        ],
+        [
+          -2.3947,
+          1.2012
+        ],
+        [
+          -2.143,
+          1.2344
+        ],
+        [
+          -2.1207,
+          1.2817
+        ],
+        [
+          -2.1191,
+          1.2906
+        ],
+        [
+          -2.1182,
+          1.2993
+        ],
+        [
+          -2.1137,
+          1.3787
+        ],
+        [
+          -2.1465,
+          1.4156
+        ],
+        [
+          -2.1597,
+          1.4244
+        ],
+        [
+          -2.3734,
+          1.4203
+        ]
+      ],
+      "detection": {
+        "score": 0.647
+      },
+      "color": [
+        168,
+        85,
+        247
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-3.completed.ply",
+        "gaussians": 51396,
+        "bbox": {
+          "min": [
+            -2.28,
+            0.8223,
+            1.2392
+          ],
+          "max": [
+            -2.0965,
+            1.0779,
+            1.4213
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a221f8-d815-7bc3-b135-fcea68ed344c",
+          "variant": "pointmap",
+          "image": "view6"
+        },
+        "silhouetteIoU": 0.815,
+        "fit": null,
+        "floorSnapM": -0.009,
+        "colorGain": [
+          1.349,
+          1.349,
+          1.349
+        ],
+        "colorOffset": [
+          -78.7212,
+          -69.7456,
+          -76.3064
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-4",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-4.ply",
+      "gaussians": 25459,
+      "bbox": {
+        "min": [
+          -2.6382,
+          0.0257,
+          -1.8865
+        ],
+        "max": [
+          -1.5412,
+          2.0924,
+          -0.5982
+        ]
+      },
+      "pivot": [
+        -2.0897,
+        0.0257,
+        -1.2423
+      ],
+      "footprint": [
+        [
+          -1.544,
+          -1.5472
+        ],
+        [
+          -1.5412,
+          -1.5414
+        ],
+        [
+          -1.5443,
+          -1.5229
+        ],
+        [
+          -1.599,
+          -1.2532
+        ],
+        [
+          -1.6381,
+          -1.1505
+        ],
+        [
+          -1.8373,
+          -0.9238
+        ],
+        [
+          -2.2868,
+          -0.5982
+        ],
+        [
+          -2.4939,
+          -0.7758
+        ],
+        [
+          -2.4972,
+          -0.7788
+        ],
+        [
+          -2.4985,
+          -0.785
+        ],
+        [
+          -2.6382,
+          -1.5059
+        ],
+        [
+          -2.6148,
+          -1.7365
+        ],
+        [
+          -2.4944,
+          -1.8323
+        ],
+        [
+          -2.3615,
+          -1.8489
+        ],
+        [
+          -2.1079,
+          -1.8666
+        ],
+        [
+          -1.7172,
+          -1.8865
+        ]
+      ],
+      "detection": {
+        "score": 0.646
+      },
+      "color": [
+        132,
+        204,
+        22
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-4.completed.ply",
+        "gaussians": 200000,
+        "bbox": {
+          "min": [
+            -2.451,
+            -0.0555,
+            -1.8213
+          ],
+          "max": [
+            -1.5079,
+            1.8374,
+            -0.6137
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ed5a-7200-9c71-c031854e3661",
+          "variant": "pointmap",
+          "image": "view7"
+        },
+        "silhouetteIoU": 0.601,
+        "fit": null,
+        "floorSnapM": -0.061,
+        "colorGain": [
+          0.9267,
+          0.9267,
+          0.9267
+        ],
+        "colorOffset": [
+          -0.2971,
+          -1.4017,
+          1.9959
+        ]
+      }
+    },
+    {
+      "id": "lamp-2",
+      "label": "floor lamp",
+      "splatUrl": "objects/lamp-2.ply",
+      "gaussians": 1608,
+      "bbox": {
+        "min": [
+          0.3864,
+          0.0162,
+          -2.1368
+        ],
+        "max": [
+          0.7612,
+          1.7012,
+          -1.196
+        ]
+      },
+      "pivot": [
+        0.5738,
+        0.0162,
+        -1.6664
+      ],
+      "footprint": [
+        [
+          0.426,
+          -1.2356
+        ],
+        [
+          0.3864,
+          -1.277
+        ],
+        [
+          0.4243,
+          -1.775
+        ],
+        [
+          0.447,
+          -2.0726
+        ],
+        [
+          0.467,
+          -2.1029
+        ],
+        [
+          0.5649,
+          -2.1341
+        ],
+        [
+          0.5689,
+          -2.1345
+        ],
+        [
+          0.5976,
+          -2.1359
+        ],
+        [
+          0.7403,
+          -2.1368
+        ],
+        [
+          0.7612,
+          -2.1325
+        ],
+        [
+          0.6867,
+          -1.7786
+        ],
+        [
+          0.498,
+          -1.196
+        ]
+      ],
+      "detection": {
+        "score": 0.631
+      },
+      "color": [
+        236,
+        72,
+        153
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "lamp",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/lamp-2.completed.ply",
+        "gaussians": 38240,
+        "bbox": {
+          "min": [
+            0.3229,
+            0.0122,
+            -1.8906
+          ],
+          "max": [
+            0.7477,
+            1.6115,
+            -1.4597
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22237-bd54-7b50-a0a9-81991ed790fc",
+          "variant": "pointmap",
+          "image": "retry-lamp-2"
+        },
+        "silhouetteIoU": 0.404,
+        "fit": {
+          "scale": 0.955,
+          "iouBefore": 0.192
+        },
+        "floorSnapM": -0.053,
+        "colorGain": [
+          0.8495,
+          0.8495,
+          0.8495
+        ],
+        "colorOffset": [
+          46.057,
+          44.5785,
+          46.9453
+        ]
+      }
+    },
+    {
+      "id": "table-1",
+      "label": "sideboard",
+      "splatUrl": "objects/table-1.ply",
+      "gaussians": 9824,
+      "bbox": {
+        "min": [
+          -1.8052,
+          0.0157,
+          -2.0153
+        ],
+        "max": [
+          -0.2733,
+          0.8209,
+          -1.4408
+        ]
+      },
+      "pivot": [
+        -1.0392,
+        0.0157,
+        -1.7281
+      ],
+      "footprint": [
+        [
+          -1.4619,
+          -1.4408
+        ],
+        [
+          -1.5685,
+          -1.4712
+        ],
+        [
+          -1.57,
+          -1.4734
+        ],
+        [
+          -1.8007,
+          -1.8935
+        ],
+        [
+          -1.8045,
+          -1.9025
+        ],
+        [
+          -1.8052,
+          -1.9055
+        ],
+        [
+          -1.6941,
+          -2.0153
+        ],
+        [
+          -0.6363,
+          -1.8267
+        ],
+        [
+          -0.5303,
+          -1.8062
+        ],
+        [
+          -0.2759,
+          -1.5997
+        ],
+        [
+          -0.2758,
+          -1.5996
+        ],
+        [
+          -0.2737,
+          -1.5954
+        ],
+        [
+          -0.2733,
+          -1.594
+        ],
+        [
+          -0.2733,
+          -1.5939
+        ],
+        [
+          -0.337,
+          -1.5797
+        ],
+        [
+          -1.4559,
+          -1.4411
+        ]
+      ],
+      "detection": {
+        "score": 0.879
+      },
+      "color": [
+        14,
+        165,
+        233
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "table",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/table-1.completed.ply",
+        "gaussians": 200000,
+        "bbox": {
+          "min": [
+            -1.5269,
+            -0.0766,
+            -1.9493
+          ],
+          "max": [
+            -0.2644,
+            0.6915,
+            -1.3976
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ed5a-7200-9c71-c031854e3661",
+          "variant": "pointmap",
+          "image": "view7"
+        },
+        "silhouetteIoU": 0.615,
+        "fit": null,
+        "floorSnapM": -0.092,
+        "colorGain": [
+          1.0195,
+          1.0195,
+          1.0195
+        ],
+        "colorOffset": [
+          4.2112,
+          -1.7942,
+          -21.9592
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-5",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-5.ply",
+      "gaussians": 45683,
+      "bbox": {
+        "min": [
+          1.1881,
+          0.1397,
+          3.0001
+        ],
+        "max": [
+          2.3329,
+          2.5777,
+          4.3543
+        ]
+      },
+      "pivot": [
+        1.7605,
+        0.1397,
+        3.6772
+      ],
+      "footprint": [
+        [
+          1.2142,
+          3.7454
+        ],
+        [
+          1.1882,
+          3.6622
+        ],
+        [
+          1.1885,
+          3.6545
+        ],
+        [
+          1.2748,
+          3.4708
+        ],
+        [
+          1.307,
+          3.427
+        ],
+        [
+          1.6486,
+          3.0002
+        ],
+        [
+          1.8058,
+          3.0565
+        ],
+        [
+          1.8239,
+          3.065
+        ],
+        [
+          1.8549,
+          3.092
+        ],
+        [
+          2.0961,
+          3.3022
+        ],
+        [
+          2.1141,
+          3.318
+        ],
+        [
+          2.1534,
+          3.3807
+        ],
+        [
+          2.3147,
+          3.7857
+        ],
+        [
+          2.3329,
+          4.0616
+        ],
+        [
+          2.3142,
+          4.2063
+        ],
+        [
+          2.1932,
+          4.2563
+        ],
+        [
+          1.6162,
+          4.3527
+        ],
+        [
+          1.527,
+          4.3306
+        ],
+        [
+          1.2658,
+          3.8421
+        ]
+      ],
+      "detection": {
+        "score": 0.626
+      },
+      "color": [
+        250,
+        204,
+        21
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-5.completed.ply",
+        "gaussians": 200000,
+        "bbox": {
+          "min": [
+            1.1107,
+            0.1035,
+            2.9341
+          ],
+          "max": [
+            1.9542,
+            2.2889,
+            4.1209
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ed5a-7200-9c71-c04979d05381",
+          "variant": "pointmap",
+          "image": "view3"
+        },
+        "silhouetteIoU": 0.571,
+        "fit": null,
+        "floorSnapM": 0.011,
+        "colorGain": [
+          1.3623,
+          1.3623,
+          1.3623
+        ],
+        "colorOffset": [
+          11.5975,
+          13.0252,
+          9.5051
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-6",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-6.ply",
+      "gaussians": 1047,
+      "bbox": {
+        "min": [
+          0.4946,
+          1.0455,
+          4.7135
+        ],
+        "max": [
+          0.7185,
+          1.3913,
+          5.0275
+        ]
+      },
+      "pivot": [
+        0.6066,
+        1.0455,
+        4.8705
+      ],
+      "footprint": [
+        [
+          0.5254,
+          5.0245
+        ],
+        [
+          0.4946,
+          4.8142
+        ],
+        [
+          0.5018,
+          4.7163
+        ],
+        [
+          0.5155,
+          4.7136
+        ],
+        [
+          0.5222,
+          4.7135
+        ],
+        [
+          0.6052,
+          4.7557
+        ],
+        [
+          0.6589,
+          4.797
+        ],
+        [
+          0.683,
+          4.8169
+        ],
+        [
+          0.6915,
+          4.8243
+        ],
+        [
+          0.7001,
+          4.8329
+        ],
+        [
+          0.713,
+          4.861
+        ],
+        [
+          0.7131,
+          4.8613
+        ],
+        [
+          0.7134,
+          4.8624
+        ],
+        [
+          0.717,
+          4.8775
+        ],
+        [
+          0.7185,
+          4.8893
+        ],
+        [
+          0.7033,
+          4.9555
+        ],
+        [
+          0.6497,
+          4.981
+        ],
+        [
+          0.6362,
+          4.9866
+        ],
+        [
+          0.6089,
+          4.9979
+        ],
+        [
+          0.526,
+          5.0275
+        ]
+      ],
+      "detection": {
+        "score": 0.568
+      },
+      "color": [
+        120,
+        113,
+        108
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-6.completed.ply",
+        "gaussians": 71599,
+        "bbox": {
+          "min": [
+            0.4936,
+            1.0354,
+            4.7918
+          ],
+          "max": [
+            0.7476,
+            1.393,
+            5.0305
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22237-bb56-7222-bd6d-249413a4ea6c",
+          "variant": "pointmap",
+          "image": "retry-potted-plant-6"
+        },
+        "silhouetteIoU": 0.742,
+        "fit": {
+          "scale": 1.241,
+          "iouBefore": 0.648
+        },
+        "floorSnapM": -0.006,
+        "colorGain": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "colorOffset": [
+          -83.7005,
+          -93.2504,
+          -79.6189
+        ]
+      }
+    },
+    {
+      "id": "potted-plant-7",
+      "label": "potted plant",
+      "splatUrl": "objects/potted-plant-7.ply",
+      "gaussians": 540,
+      "bbox": {
+        "min": [
+          -2.4367,
+          0.8213,
+          0.9914
+        ],
+        "max": [
+          -2.1781,
+          1.0006,
+          1.1196
+        ]
+      },
+      "pivot": [
+        -2.3074,
+        0.8213,
+        1.0555
+      ],
+      "footprint": [
+        [
+          -2.4367,
+          0.9914
+        ],
+        [
+          -2.2367,
+          1.0321
+        ],
+        [
+          -2.1781,
+          1.0852
+        ],
+        [
+          -2.1792,
+          1.0895
+        ],
+        [
+          -2.2349,
+          1.1194
+        ],
+        [
+          -2.2356,
+          1.1196
+        ],
+        [
+          -2.2374,
+          1.1194
+        ],
+        [
+          -2.4092,
+          1.0967
+        ],
+        [
+          -2.4143,
+          1.0958
+        ],
+        [
+          -2.422,
+          1.074
+        ],
+        [
+          -2.4244,
+          1.064
+        ],
+        [
+          -2.4314,
+          1.0326
+        ],
+        [
+          -2.4325,
+          1.0273
+        ],
+        [
+          -2.4366,
+          0.9964
+        ]
+      ],
+      "detection": {
+        "score": 0.567
+      },
+      "color": [
+        20,
+        184,
+        166
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-7.completed.ply",
+        "gaussians": 37493,
+        "bbox": {
+          "min": [
+            -2.277,
+            0.8144,
+            1.0312
+          ],
+          "max": [
+            -2.149,
+            1.0015,
+            1.1433
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22237-bb80-7d31-b3d2-01a666dd1e0b",
+          "variant": "pointmap",
+          "image": "retry-potted-plant-7"
+        },
+        "silhouetteIoU": 0.658,
+        "fit": null,
+        "floorSnapM": -0.0,
+        "colorGain": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "colorOffset": [
+          -80.7207,
+          -89.9748,
+          -85.1563
+        ]
+      }
+    },
+    {
+      "id": "sideboard-1",
+      "label": "radiator",
+      "splatUrl": "objects/sideboard-1.ply",
+      "gaussians": 10154,
+      "bbox": {
+        "min": [
+          -1.959,
+          0.2256,
+          2.8614
+        ],
+        "max": [
+          -1.7147,
+          0.9013,
+          4.331
+        ]
+      },
+      "pivot": [
+        -1.8369,
+        0.2256,
+        3.5962
+      ],
+      "footprint": [
+        [
+          -1.8885,
+          4.331
+        ],
+        [
+          -1.9503,
+          3.9779
+        ],
+        [
+          -1.9538,
+          3.9564
+        ],
+        [
+          -1.959,
+          3.919
+        ],
+        [
+          -1.959,
+          3.847
+        ],
+        [
+          -1.952,
+          3.4966
+        ],
+        [
+          -1.9346,
+          3.1214
+        ],
+        [
+          -1.9185,
+          2.8921
+        ],
+        [
+          -1.9171,
+          2.8865
+        ],
+        [
+          -1.884,
+          2.8693
+        ],
+        [
+          -1.8687,
+          2.8638
+        ],
+        [
+          -1.8577,
+          2.8614
+        ],
+        [
+          -1.8533,
+          2.8618
+        ],
+        [
+          -1.8457,
+          2.8647
+        ],
+        [
+          -1.8409,
+          2.8674
+        ],
+        [
+          -1.8379,
+          2.8705
+        ],
+        [
+          -1.8364,
+          2.8729
+        ],
+        [
+          -1.8345,
+          2.8774
+        ],
+        [
+          -1.8324,
+          2.8833
+        ],
+        [
+          -1.8312,
+          2.8879
+        ],
+        [
+          -1.8305,
+          2.8915
+        ],
+        [
+          -1.8298,
+          2.8969
+        ],
+        [
+          -1.8291,
+          2.9042
+        ],
+        [
+          -1.7846,
+          3.3195
+        ],
+        [
+          -1.7773,
+          3.392
+        ],
+        [
+          -1.7393,
+          3.7695
+        ],
+        [
+          -1.7147,
+          4.0826
+        ],
+        [
+          -1.7232,
+          4.1298
+        ]
+      ],
+      "detection": {
+        "score": 0.499
+      },
+      "color": [
+        249,
+        115,
+        22
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "sideboard",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "fixed": true
+    },
+    {
+      "id": "potted-plant-8",
+      "label": "picture frame",
+      "splatUrl": "objects/potted-plant-8.ply",
+      "gaussians": 397,
+      "bbox": {
+        "min": [
+          0.321,
+          1.0392,
+          4.7791
+        ],
+        "max": [
+          0.4406,
+          1.2913,
+          5.0787
+        ]
+      },
+      "pivot": [
+        0.3808,
+        1.0392,
+        4.9289
+      ],
+      "footprint": [
+        [
+          0.3327,
+          5.0787
+        ],
+        [
+          0.321,
+          4.7959
+        ],
+        [
+          0.343,
+          4.7904
+        ],
+        [
+          0.38,
+          4.7817
+        ],
+        [
+          0.4035,
+          4.7791
+        ],
+        [
+          0.437,
+          4.938
+        ],
+        [
+          0.4406,
+          4.9664
+        ],
+        [
+          0.4311,
+          5.0105
+        ],
+        [
+          0.349,
+          5.0734
+        ]
+      ],
+      "detection": {
+        "score": 0.473
+      },
+      "color": [
+        230,
+        57,
+        70
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/potted-plant-8.completed.ply",
+        "gaussians": 50624,
+        "bbox": {
+          "min": [
+            0.3216,
+            1.0357,
+            4.8719
+          ],
+          "max": [
+            0.4416,
+            1.2887,
+            4.9569
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22235-ed5a-7200-9c71-c04979d05381",
+          "variant": "pointmap",
+          "image": "view3"
+        },
+        "silhouetteIoU": 0.785,
+        "fit": {
+          "scale": 0.848,
+          "iouBefore": 0.445
+        },
+        "floorSnapM": -0.008,
+        "colorGain": [
+          1.6,
+          1.6,
+          1.6
+        ],
+        "colorOffset": [
+          -69.3685,
+          -71.7248,
+          -57.8937
+        ]
+      }
+    },
+    {
+      "id": "book-1",
+      "label": "book",
+      "splatUrl": "objects/book-1.ply",
+      "gaussians": 215,
+      "bbox": {
+        "min": [
+          -2.2869,
+          0.8178,
+          1.6274
+        ],
+        "max": [
+          -2.2597,
+          0.8616,
+          1.7971
+        ]
+      },
+      "pivot": [
+        -2.2733,
+        0.8178,
+        1.7123
+      ],
+      "footprint": [
+        [
+          -2.2804,
+          1.7465
+        ],
+        [
+          -2.2869,
+          1.6324
+        ],
+        [
+          -2.2784,
+          1.6276
+        ],
+        [
+          -2.2726,
+          1.6274
+        ],
+        [
+          -2.2667,
+          1.6319
+        ],
+        [
+          -2.2637,
+          1.6553
+        ],
+        [
+          -2.2597,
+          1.7065
+        ],
+        [
+          -2.2615,
+          1.7958
+        ],
+        [
+          -2.2713,
+          1.7968
+        ],
+        [
+          -2.2735,
+          1.7971
+        ],
+        [
+          -2.2746,
+          1.7971
+        ],
+        [
+          -2.2773,
+          1.7786
+        ],
+        [
+          -2.2778,
+          1.774
+        ],
+        [
+          -2.2799,
+          1.7511
+        ]
+      ],
+      "detection": {
+        "score": 0.358
+      },
+      "color": [
+        244,
+        162,
+        97
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
+      "labelCheck": {
+        "detector": "book",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32"
+      },
+      "completed": {
+        "splatUrl": "objects/book-1.completed.ply",
+        "gaussians": 35980,
+        "bbox": {
+          "min": [
+            -2.0335,
+            0.8166,
+            1.5956
+          ],
+          "max": [
+            -1.9496,
+            0.8614,
+            1.7753
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a22237-ba0c-7311-9d49-c7857c4d962a",
+          "variant": "pointmap",
+          "image": "retry-book-1"
+        },
+        "silhouetteIoU": 0.617,
+        "fit": {
+          "scale": 0.905,
+          "iouBefore": 0.651
+        },
+        "floorSnapM": -0.005,
+        "colorGain": [
+          0.6,
+          0.6,
+          0.6
+        ],
+        "colorOffset": [
+          113.9475,
+          109.5401,
+          109.3186
+        ]
+      }
+    }
+  ]
+}

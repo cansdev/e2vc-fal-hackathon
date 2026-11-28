@@ -1,0 +1,76 @@
+{
+  "scene": "pano-living",
+  "sheet": "scenes/pano-living/objects/labels/sheet.png",
+  "items": [
+    {
+      "n": 1,
+      "id": "sofa-1",
+      "label": "sofa"
+    },
+    {
+      "n": 2,
+      "id": "potted-plant-1",
+      "label": "potted plant"
+    },
+    {
+      "n": 3,
+      "id": "lamp-1",
+      "label": "lamp"
+    },
+    {
+      "n": 4,
+      "id": "potted-plant-2",
+      "label": "potted plant"
+    },
+    {
+      "n": 5,
+      "id": "potted-plant-3",
+      "label": "potted plant"
+    },
+    {
+      "n": 6,
+      "id": "potted-plant-4",
+      "label": "potted plant"
+    },
+    {
+      "n": 7,
+      "id": "lamp-2",
+      "label": "lamp"
+    },
+    {
+      "n": 8,
+      "id": "table-1",
+      "label": "table"
+    },
+    {
+      "n": 9,
+      "id": "potted-plant-5",
+      "label": "potted plant"
+    },
+    {
+      "n": 10,
+      "id": "potted-plant-6",
+      "label": "potted plant"
+    },
+    {
+      "n": 11,
+      "id": "potted-plant-7",
+      "label": "potted plant"
+    },
+    {
+      "n": 12,
+      "id": "sideboard-1",
+      "label": "sideboard"
+    },
+    {
+      "n": 13,
+      "id": "potted-plant-8",
+      "label": "potted plant"
+    },
+    {
+      "n": 14,
+      "id": "book-1",
+      "label": "book"
+    }
+  ]
+}

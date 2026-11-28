@@ -128,6 +128,24 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   8.3 s, 15.0 s and 5.1 s per plan, $0.0085 for 1,741 in + 502 out tokens. `google/gemini-3.8-flash`: 24.5 s on
   one try, so it is only the fallback. The plan is words only; `shared/plan.ts` makes the cameras.
 
+- Movable lights on the scene page (docs/LIGHTING.md; web/lighting.ts, lightRig.ts, roomProxy.ts, lightsApi.ts,
+  shared/lights.ts): lamps, spots and a sun the user drags, colours and dims, plus a dimmer for the room's own
+  light; saved to `scenes/<name>/lights.json`. Live view: a white mesh of the room (stage: set.glb; 360: built in
+  the browser from scene.ply) is lit with shadow maps and the splat view is multiplied by it, 79 fps with two
+  lights. Grey preview: the same rig in white, real cast shadows (360 scenes then render the whole-room mesh
+  instead of set.glb). Finish: the lighting in words in the prompt plus a relit room picture as the second
+  reference (fal Agent advice, inputs/agent/16-movable-lights.md). No fal spend so far: whether the finish
+  model FOLLOWS the lighting is NOT measured yet.
+- Merged (lighting + room-objects branches, 28 Nov): the in-page previews (Room in grey, Room in colour,
+  web/colourRender.ts) draw every frame through `lighting.render(cam, true)`, so the user's lights and shadows are
+  in them too (checked: lamp shadow of the cap in a pano-living grey render); their colour stills for the object
+  pictures are drawn WITHOUT the lights. Finish prompt, all three looks: the lights in words; the grey box also
+  gets the relit room picture; Room in grey/colour get no room picture (it would become a start frame). A scene
+  with `objects.json` adds its checked furniture list to the prompt and gives the object finder its labels
+  (instead of Sonnet guessing from the room's description). The scene page's "move furniture" link opens
+  objects.html; the split splats (`objects/*.ply`) are made by local-gpu/ and are NOT in git, so on another
+  machine the link says the files are missing.
+
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
 - SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
 - `openrouter/router` has no JSON-mode / response_format input. Enforce JSON by prompt + validation + retry.

@@ -40,9 +40,11 @@ interface SamOut { masks: { url: string }[]; scores?: (number | null)[] | null; 
 export interface ObjectRef { object: string; path: string; frame: string; score: number | null }
 
 /** Find each object in the frames and cut the best match out onto white. Returns the pictures written. */
-export async function objectRefs(i: { roomPrompt: string; frames: string[]; outBase: string }): Promise<ObjectRef[]> {
+/** `names`: the objects the scene's segmentation found and checked (scenes/<name>/objects.json, local-gpu/); without
+ *  them, Sonnet names them from the room's description. */
+export async function objectRefs(i: { roomPrompt: string; frames: string[]; outBase: string; names?: string[] }): Promise<ObjectRef[]> {
   if (!i.frames.length) return [];
-  const objects = await roomObjects(i.roomPrompt);
+  const objects = i.names?.length ? [...new Set(i.names.map((n) => n.trim().toLowerCase()).filter(Boolean))].slice(0, 4) : await roomObjects(i.roomPrompt);
   const urls = await Promise.all(i.frames.map((f) => upload(f, "image/jpeg")));
   const refs: ObjectRef[] = [];
   type Found = { frame: string; mask: string; box: number[]; score: number; rank: number };

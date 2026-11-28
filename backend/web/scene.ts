@@ -5,6 +5,7 @@ import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
+import { createLighting } from "./lighting";
 import { createProductLayer } from "./product";
 import { createShotsLayer } from "./shots";
 import { createVideoPanel } from "./video";
@@ -64,6 +65,8 @@ const look = { on: false, yaw: 0, pitch: 0, keys: new Set<string>(), drag: null 
 const isLook = () => current?.manifest.generated?.kind === "panorama";
 const free = () => !$<HTMLInputElement>("limit").checked;
 
+// Lights the user places (web/lighting.ts). Made first: its handles get the pointer before the other layers.
+const lighting = createLighting({ scene, camera, renderer, main, product: () => product?.subject?.base ?? null, onChange: () => video?.planChanged() });
 // The product standing in the room (web/product.ts). The spot marker steps aside while a product is on it.
 const product = createProductLayer({
   scene, camera, renderer, main,
@@ -84,10 +87,11 @@ const shots = createShotsLayer({
 });
 // Preview render and final video (web/video.ts).
 const video = createVideoPanel({
-  panel: $("tab-video"), plan: () => shots.plan(), saved: () => product.saved(),
+  panel: $("tab-video"), plan: () => shots.plan(), saved: async () => { await product.saved(); await lighting.saved(); },
   // The colour preview renders on this page's own renderer, from the splat: the live view pauses meanwhile.
   renderColour: (list, onProgress, look, still) => renderColour({
     renderer, scene, sorting: () => spark.sorting,
+    draw: (cam) => lighting.render(cam, true), // the user's lights are in the preview too
     takeOver: (grey) => {
       renderer.setAnimationLoop(null);
       const undoShots = shots.helpers(false), undoProduct = product.helpers(false, grey), spotWas = spot.visible;
@@ -181,7 +185,7 @@ function tick() {
     }
     if (!look.on) controls.update();
   }
-  renderer.render(scene, camera);
+  lighting.render(); // the view, times the user's lights when there are any
 }
 renderer.setAnimationLoop(tick);
 
@@ -263,6 +267,7 @@ async function loadScene(name: string) {
   scene.add(splat);
   current = { name, manifest };
   await product.load(name, manifest).catch(showError);
+  lighting.load(name, manifest).catch(showError);
   await shots.load(name, manifest).catch(showError);
   video.load(name);
   let count = 0;
@@ -271,6 +276,21 @@ async function loadScene(name: string) {
   $("where").textContent = `${manifest.generated?.kind === "panorama" ? "360° room" : "Stage room"} · ${name}`;
   $("empty").hidden = true;
   $("hud").hidden = false;
+  // Rooms split into furniture by the object pipeline (objects.json) open on the objects page too.
+  const furniture = $<HTMLAnchorElement>("furniture");
+  furniture.hidden = true;
+  const isFile = (u: string, type: RegExp) => fetch(u, { method: "HEAD" }).then((r) => r.ok && type.test(r.headers.get("content-type") ?? "")).catch(() => false);
+  (async () => {
+    if (!(await isFile(`/${name}/objects.json`, /json/))) return;
+    // The split splats are made on a GPU machine and are not in git (local-gpu/README.md).
+    const here = await isFile(`/${name}/objects/background.ply`, /^(?!.*html)/);
+    if (current?.name !== name) return;
+    furniture.href = `/objects.html?scene=${name}`;
+    furniture.textContent = here ? "move furniture ↗" : "move furniture ↗ (files missing)";
+    furniture.title = here ? "This room was split into its pieces of furniture (local-gpu/). Move, turn and light them on the objects page."
+      : "This room was split into furniture on another machine, but the split splats (scenes/" + name + "/objects/*.ply) are not here. They are made by local-gpu/ (see local-gpu/README.md) and are not in git.";
+    furniture.hidden = false;
+  })();
   const still = $<HTMLImageElement>("still");
   still.src = manifest.generated?.stillUrl ?? "";
   still.style.display = manifest.generated?.stillUrl && !isLook() ? "block" : "none";

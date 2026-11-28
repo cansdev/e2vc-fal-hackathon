@@ -1,0 +1,118 @@
+{
+  "model": "google/gemini-3.8-flash",
+  "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32",
+  "table": [
+    {
+      "n": 1,
+      "id": "sofa-1",
+      "detector": "sofa",
+      "label": "sofa",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 2,
+      "id": "potted-plant-1",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 3,
+      "id": "lamp-1",
+      "detector": "lamp",
+      "label": "table lamp",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 4,
+      "id": "potted-plant-2",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 5,
+      "id": "potted-plant-3",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 6,
+      "id": "potted-plant-4",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 7,
+      "id": "lamp-2",
+      "detector": "lamp",
+      "label": "floor lamp",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 8,
+      "id": "table-1",
+      "detector": "table",
+      "label": "sideboard",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 9,
+      "id": "potted-plant-5",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 10,
+      "id": "potted-plant-6",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 11,
+      "id": "potted-plant-7",
+      "detector": "potted plant",
+      "label": "potted plant",
+      "fixed": false,
+      "changed": false
+    },
+    {
+      "n": 12,
+      "id": "sideboard-1",
+      "detector": "sideboard",
+      "label": "radiator",
+      "fixed": true,
+      "changed": true
+    },
+    {
+      "n": 13,
+      "id": "potted-plant-8",
+      "detector": "potted plant",
+      "label": "picture frame",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 14,
+      "id": "book-1",
+      "detector": "book",
+      "label": "book",
+      "fixed": false,
+      "changed": false
+    }
+  ]
+}

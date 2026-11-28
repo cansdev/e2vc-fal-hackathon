@@ -19,6 +19,8 @@ import type { Plugin } from "vite";
 import { planBrief, type PlanRequest } from "../server/plan";
 import { ffmpeg } from "../server/postprocess/ffmpeg";
 import { objectRefs } from "../server/objectRefs";
+import { objectInventory } from "../server/postprocess/finishShots";
+import { sceneLights } from "./lightsApi";
 import type { ShotList, Vec3 } from "../shared/scene";
 
 const json = (res: ServerResponse, code: number, body: unknown) => {
@@ -125,7 +127,8 @@ export function shotsApi(ROOT: string): Plugin {
           // ... and the same model files: a product whose model was swapped (productGlb) renders again.
           const fileOf = (u?: string) => (u && u.startsWith("/products/") ? join(ROOT, u) : u ? join(ROOT, "scenes", body.scene, u) : "");
           const stamp = [scene?.subject?.proxyGlbUrl, scene?.subject?.assetUrl].map(fileOf).map((f) => (f && existsSync(f) ? [statSync(f).size, Math.round(statSync(f).mtimeMs)] : null));
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1 })).slice(0, 10)}-${look}`;
+          // The user's lights are part of the picture too (web/lighting.ts); a scene without any keeps its old name.
+          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined })).slice(0, 10)}-${look}`;
           const dir = join(ROOT, "renders", body.scene);
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {
@@ -174,7 +177,8 @@ export function shotsApi(ROOT: string): Plugin {
 
         // Room references. A colour preview carries the room itself: three of its frames, taken well inside shots
         // (never a take's first frames, which could be copied as its start). A grey preview: one picture of the room
-        // that no shot looks along.
+        // that no shot looks along; with the user's lights placed, the same view relit (web/lighting.ts).
+        const lit = sceneLights(ROOT, sceneName);
         const kind = scene?.generated?.kind === "panorama" ? "panorama" : "stage";
         const colour = meta.look === "splat", clay = meta.look === "clay";
         const frames: { path: string; shown: string; label: string }[] = [];
@@ -197,11 +201,14 @@ export function shotsApi(ROOT: string): Plugin {
             .filter((x) => existsSync(join(ROOT, "scenes", sceneName, "pano", `${x.f}.png`)));
           if (!faces.length) throw new Error("this 360 room has no side views (scenes/<name>/pano)");
           const face = farthest(faces, looking).f;
-          room = { path: `scenes/${sceneName}/pano/${face}.png`, shown: `/${sceneName}/pano/${face}.png`, label: `the room, looking ${face === "front" ? "ahead" : face === "back" ? "behind" : `to the ${face}`} from the capture point` };
+          const relit = lit.picture(face), where = `looking ${face === "front" ? "ahead" : face === "back" ? "behind" : `to the ${face}`} from the capture point`;
+          room = relit ? { path: relit, shown: `/${sceneName}/lights/${face}.png`, label: `the room under your lights, ${where}` } : { path: `scenes/${sceneName}/pano/${face}.png`, shown: `/${sceneName}/pano/${face}.png`, label: `the room, ${where}` };
         } else {
           const still = scene?.generated?.stillUrl as string | undefined;
           const local = `scenes/${sceneName}/capture/still.png`;
-          room = still && /^https?:/.test(still) ? { path: still, shown: still, label: "the room picture the scene was built from" }
+          const relit = lit.picture("still");
+          room = relit ? { path: relit, shown: `/${sceneName}/lights/still.png`, label: "the room picture, under your lights" }
+            : still && /^https?:/.test(still) ? { path: still, shown: still, label: "the room picture the scene was built from" }
             : { path: local, shown: `/${sceneName}/capture/still.png`, label: "the room picture the scene was built from" };
         }
 
@@ -210,16 +217,35 @@ export function shotsApi(ROOT: string): Plugin {
           .split(/(?<=[.!?])\s+/).filter((s) => !/\b(camera|lens|mm|wide[- ]angle|photo(graph)?|shot|render(ed)?|panorama|360|view)\b/i.test(s)).join(" ").slice(0, 900);
         const cm = Math.round((subject.realSizeM ?? product.realSizeM ?? 0.3) * 100);
         const productName = product.name ?? pid;
-        const prompt = clay
-          ? `The video is a grey preview of a real room: ${roomWords} Every grey shape in it is part of that room, in the right place: the walls, floor, paintings and furniture. Keep them all where they are and give them their real colours, materials and light, photoreal and sharp. The preview comes from a rough 3D capture: blur, smears, streaks, holes, floating specks and wavy or broken edges are faults of the capture, not part of the room. Do not copy them: make walls flat and straight, edges clean, surfaces solid and floors continuous. The plain mid-grey object` + `${subject.placement ? "" : " on the floor"} is the product shown in the reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Add no new objects or people. Camera, timing and cuts come from the video.`
-          : colour
-          ? `The video is a rough colour preview of a real room: ${roomWords} Keep everything the video shows where it is: the walls, paintings, furniture, floor and light; make it photoreal and sharp. The other reference images after the first are frames of the same room. The object` + `${subject.placement ? "" : " on the floor"} in the video is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Add no new objects or people. Camera, timing and cuts come from the video.`
-          : `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object${subject.placement ? "" : " on the floor"} is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
+        // Light: the room's own, or the user's lights in words (shared/lights.ts). The grey box also gets the relit
+        // room picture; the room-in-grey and colour previews carry the room themselves, so words only.
+        const lightWords = lit.active ? lit.words([pos[0], 0, pos[2]]) : "";
+        // The furniture checked by the object pipeline (scenes/<name>/objects.json, local-gpu/), as a closed list.
+        const objectsFile = join(ROOT, "scenes", sceneName, "objects.json");
+        const inventory = existsSync(objectsFile) ? objectInventory(objectsFile) : "";
+        const where = subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow";
+        const onFloor = subject.placement ? "" : " on the floor";
+        const tail = (rw: string) => {
+          const keep = `${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${where}.`;
+          const end = `${inventory ? ` ${inventory}` : ""} Add no new objects or people. Camera, timing and cuts come from the video.`;
+          return clay
+            ? `The video is a grey preview of a real room: ${rw} Every grey shape in it is part of that room, in the right place: the walls, floor, paintings and furniture. Keep them all where they are and give them their real colours${lightWords ? " and materials" : ", materials and light"}, photoreal and sharp. The preview comes from a rough 3D capture: blur, smears, streaks, holes, floating specks and wavy or broken edges are faults of the capture, not part of the room. Do not copy them: make walls flat and straight, edges clean, surfaces solid and floors continuous. The plain mid-grey object${onFloor} is the product shown in the reference image: ${keep}${lightWords ? ` ${lightWords}` : ""}${end}`
+            : colour
+            ? `The video is a rough colour preview of a real room: ${rw} Keep everything the video shows where it is: the walls, paintings, furniture, floor${lightWords ? "" : " and light"}; make it photoreal and sharp. The other reference images after the first are frames of the same room. The object${onFloor} in the video is the product shown in the first reference image: ${keep}${lightWords ? ` ${lightWords}` : ""}${end}`
+            : `The video is a grey-box layout of the room shown in the second reference image: ${rw} The darker grey shapes are that room's walls, floor and furniture. The light grey object${onFloor} is the product shown in the first reference image: ${keep} ${lightWords ? `Match the room's materials from the reference. ${lightWords}` : "Match the room's light and materials from the reference."}${end}`;
+        };
+        // At most 2000 characters (the finish refuses more), with room left for the object pictures' sentence:
+        // the room's description gives way first.
+        const budget = 1700 - tail("").length;
+        const prompt = tail(roomWords.slice(0, Math.max(150, budget)));
         const mood = meta.brief?.mood?.trim();
         const soundPrompt = `${mood ? `${mood.replace(/\.$/, "")}. ` : ""}Quiet room tone, a soft whoosh on camera moves and cuts, subtle product handling sounds. No music, no voices.`;
         const takes = takesOf(meta.shotList);
         return {
           clay, roomPrompt: String(scene?.generated?.prompt ?? ""),
+          // The checked furniture labels, biggest first, when the scene was segmented (objects.json).
+          objectNames: existsSync(objectsFile) ? ((readJson(objectsFile)?.objects ?? []) as { label: string; fixed?: boolean; bbox: { min: number[]; max: number[] } }[])
+            .filter((x) => !x.fixed).sort((a, b) => Math.max(...b.bbox.max.map((v, k) => v - b.bbox.min[k])) - Math.max(...a.bbox.max.map((v, k) => v - a.bbox.min[k]))).map((x) => x.label) : undefined,
           refs: [
             { label: `${productName}, on white`, path: `products/${pid}/refs/${productRef}`, shown: `/products/${pid}/refs/${productRef}` },
             ...(clay ? [] : colour ? frames : [room]),
@@ -283,7 +309,7 @@ export function shotsApi(ROOT: string): Plugin {
           if (p.clay) {
             try {
               const stills = readdirSync(join(ROOT, "renders", b.scene)).filter((f) => f.startsWith(`${b.name}-c`) && f.endsWith(".jpg")).map((f) => join("renders", b.scene, f));
-              const found = await objectRefs({ roomPrompt: p.roomPrompt, frames: stills, outBase: join("renders", b.scene, b.name) });
+              const found = await objectRefs({ roomPrompt: p.roomPrompt, frames: stills, outBase: join("renders", b.scene, b.name), names: p.objectNames });
               refs = [...refs, ...found.map((o) => o.path)].slice(0, 8);
               job.objects = found.map((o) => ({ object: o.object, url: url(o.path) }));
               if (found.length && !/reference images after the first/.test(prompt)) {

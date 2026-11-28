@@ -247,6 +247,10 @@ Free, no model call. Tested: a GLB (the cap), a textured OBJ+MTL, a Z-up STL.
   (`/api/plan`, `/api/shots`, `/api/plan-render`, `/api/finish/prepare`, `/api/finish`, `/api/finish/status`, `/renders/*`),
   `web/studio.ts` (`?plan=` mode), `server/postprocess/finishShots.ts` (takes).
 
+### Light
+"Light" in the bar above the view: lamps, spots and a sun the user places, plus a dimmer for the room's own light.
+They change the live view, the grey preview (real shadows) and the finish prompt and room picture. See docs/LIGHTING.md.
+
 ## Not done yet
 
 - The studio (shots, export) does not load `set.splatUrl` yet; a generated scene currently shows its mesh there.

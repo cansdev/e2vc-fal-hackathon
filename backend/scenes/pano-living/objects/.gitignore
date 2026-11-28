@@ -1,0 +1,7 @@
+*.ply
+views/
+masks/
+ids.u8
+sam3d/*.npy
+sam3d/**/*.ply
+sam3d/**/*.glb
