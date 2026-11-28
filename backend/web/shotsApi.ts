@@ -17,6 +17,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, normalize } from "node:path";
 import type { Plugin } from "vite";
 import { planBrief, type PlanRequest } from "../server/plan";
+import { ffmpeg } from "../server/postprocess/ffmpeg";
+import { objectRefs } from "../server/objectRefs";
 import type { ShotList, Vec3 } from "../shared/scene";
 
 const json = (res: ServerResponse, code: number, body: unknown) => {
@@ -41,7 +43,7 @@ const url = (p: string) => "/" + p.replace(/\\/g, "/").replace(/^\/+/, "");
 // The fal Agent (inputs/agent/14-moves-render-finish.md): every take is billed for at least 5 s, and the two
 // reference images add about $0.56 per call; calibrate from the first real charge.
 const RATE = { "480P": 0.05, "768P": 0.08 } as const;
-const REF_COST = 0.56, MIN_BILLED_S = 5, SOUND_RATE = 0.01;
+const REF_COST_EACH = 0.28, MIN_BILLED_S = 5, SOUND_RATE = 0.01; // per reference picture, per call (estimate)
 type Res = keyof typeof RATE;
 
 /** Takes: a shot, or a run of shots joined by camera moves. Cuts separate them; each is one finish call. */
@@ -55,9 +57,9 @@ function takesOf(list: ShotList) {
   }
   return takes.map((t) => ({ ...t, seconds: (t.frames[1] - t.frames[0]) / list.fps }));
 }
-function costs(list: ShotList, sound: boolean) {
+function costs(list: ShotList, sound: boolean, pictures = 2, extra = 0) {
   const takes = takesOf(list), total = list.totalS;
-  const of = (res: Res) => +(takes.reduce((a, t) => a + Math.max(MIN_BILLED_S, t.seconds) * RATE[res] + REF_COST, 0) + (sound ? total * SOUND_RATE : 0)).toFixed(2);
+  const of = (res: Res) => +(takes.reduce((a, t) => a + Math.max(MIN_BILLED_S, t.seconds) * RATE[res] + REF_COST_EACH * pictures, 0) + (sound ? total * SOUND_RATE : 0) + extra).toFixed(2);
   return { "480P": of("480P"), "768P": of("768P") };
 }
 
@@ -113,7 +115,8 @@ export function shotsApi(ROOT: string): Plugin {
       server.middlewares.use("/api/plan-render", async (req, res) => {
         if (req.method !== "POST") return json(res, 405, { error: "POST only" });
         try {
-          const body = JSON.parse(await readBody(req)) as { scene: string; shotList: ShotList; brief?: { title?: string; mood?: string; text?: string }; dry?: boolean };
+          const body = JSON.parse(await readBody(req)) as { scene: string; shotList: ShotList; brief?: { title?: string; mood?: string; text?: string }; dry?: boolean; look?: "clay" | "splat" | "grey" };
+          const look = body.look === "splat" || body.look === "clay" ? body.look : "grey";
           const sceneFile = join(ROOT, "scenes", body.scene ?? "", "scene.json");
           if (!safe(body.scene) || !existsSync(sceneFile)) return json(res, 400, { error: "unknown scene" });
           if (!body.shotList?.shots?.length) return json(res, 400, { error: "there are no shots to render" });
@@ -122,14 +125,17 @@ export function shotsApi(ROOT: string): Plugin {
           // ... and the same model files: a product whose model was swapped (productGlb) renders again.
           const fileOf = (u?: string) => (u && u.startsWith("/products/") ? join(ROOT, u) : u ? join(ROOT, "scenes", body.scene, u) : "");
           const stamp = [scene?.subject?.proxyGlbUrl, scene?.subject?.assetUrl].map(fileOf).map((f) => (f && existsSync(f) ? [statSync(f).size, Math.round(statSync(f).mtimeMs)] : null));
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, v: 1 })).slice(0, 10)}-grey`;
+          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1 })).slice(0, 10)}-${look}`;
           const dir = join(ROOT, "renders", body.scene);
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {
             mkdirSync(dir, { recursive: true });
             writeFileSync(join(dir, `${name}.input.json`), JSON.stringify({ shotList: body.shotList, brief: body.brief ?? {} }, null, 2));
           }
-          const done = existsSync(join(dir, `${name}.mp4`)) && existsSync(join(dir, `${name}.json`));
+          // A grey preview also needs its true-colour stills (the room's objects are cut from them); one rendered
+          // before they existed is rendered again.
+          const stills = look !== "clay" || (existsSync(dir) && readdirSync(dir).some((f) => f.startsWith(`${name}-c`) && f.endsWith(".jpg")));
+          const done = existsSync(join(dir, `${name}.mp4`)) && existsSync(join(dir, `${name}.json`)) && stills;
           json(res, 200, {
             name, exists: done, input: url(`renders/${body.scene}/${name}.input.json`),
             mp4: url(`renders/${body.scene}/${name}.mp4`), json: url(`renders/${body.scene}/${name}.json`),
@@ -140,9 +146,9 @@ export function shotsApi(ROOT: string): Plugin {
 
       // ---------------------------------------------------------------- final video (paid)
       /** What the final video would be made from: references, prompt, takes, cost. Nothing is sent anywhere. */
-      function prepare(sceneName: string, name: string) {
+      async function prepare(sceneName: string, name: string) {
         if (!safe(sceneName) || !safe(name)) throw new Error("bad scene or render name");
-        const meta = readJson(join(ROOT, "renders", sceneName, `${name}.json`)) as { shotList: ShotList; brief?: { title?: string; mood?: string; text?: string } } | null;
+        const meta = readJson(join(ROOT, "renders", sceneName, `${name}.json`)) as { shotList: ShotList; look?: string; brief?: { title?: string; mood?: string; text?: string } } | null;
         if (!meta?.shotList) throw new Error("render the preview video first");
         const scene = readJson(join(ROOT, "scenes", sceneName, "scene.json"));
         const subject = scene?.subject, pid = subject?.productId as string | undefined;
@@ -166,10 +172,26 @@ export function shotsApi(ROOT: string): Plugin {
         const PRODUCT_VIEWS = [{ file: "front34R.png", yaw: (35 * Math.PI) / 180 }, { file: "front34L.png", yaw: (-35 * Math.PI) / 180 }, { file: "front.png", yaw: 0 }].filter((v) => views.includes(v.file));
         const productRef = PRODUCT_VIEWS.length ? farthest(PRODUCT_VIEWS, around).file : views[0];
 
-        // Room reference: a view of the room no shot looks along, so it cannot become a shot's start frame.
+        // Room references. A colour preview carries the room itself: three of its frames, taken well inside shots
+        // (never a take's first frames, which could be copied as its start). A grey preview: one picture of the room
+        // that no shot looks along.
         const kind = scene?.generated?.kind === "panorama" ? "panorama" : "stage";
+        const colour = meta.look === "splat", clay = meta.look === "clay";
+        const frames: { path: string; shown: string; label: string }[] = [];
+        if (colour) {
+          const fps = meta.shotList.fps, total = Math.round(meta.shotList.totalS * fps);
+          const starts = meta.shotList.shots.filter((s) => s.transitionIn !== "move").map((s) => Math.round(s.startS * fps));
+          for (const frac of [0.2, 0.5, 0.8]) {
+            let f = Math.min(total - 1, Math.round(total * frac));
+            while (starts.some((s0) => f >= s0 && f < s0 + 18) && f < total - 1) f++;
+            const rel = `renders/${sceneName}/${name}.ref-${f}.jpg`;
+            if (!existsSync(join(ROOT, rel))) await ffmpeg(["-y", "-i", join(ROOT, "renders", sceneName, `${name}.mp4`), "-vf", `select='eq(n\\,${f})'`, "-frames:v", "1", "-q:v", "2", join(ROOT, rel)]);
+            frames.push({ path: rel, shown: url(rel), label: `the room, frame ${f} of the preview` });
+          }
+        }
         let room: { path: string; shown: string; label: string };
-        if (kind === "panorama") {
+        if (colour) room = frames[0];
+        else if (kind === "panorama") {
           // The panorama's four side views: front looks along -Z, right +X, back +Z, left -X (server/scenePano.ts).
           const faces = [{ f: "front", yaw: Math.PI }, { f: "right", yaw: Math.PI / 2 }, { f: "back", yaw: 0 }, { f: "left", yaw: -Math.PI / 2 }]
             .filter((x) => existsSync(join(ROOT, "scenes", sceneName, "pano", `${x.f}.png`)));
@@ -188,29 +210,35 @@ export function shotsApi(ROOT: string): Plugin {
           .split(/(?<=[.!?])\s+/).filter((s) => !/\b(camera|lens|mm|wide[- ]angle|photo(graph)?|shot|render(ed)?|panorama|360|view)\b/i.test(s)).join(" ").slice(0, 900);
         const cm = Math.round((subject.realSizeM ?? product.realSizeM ?? 0.3) * 100);
         const productName = product.name ?? pid;
-        const prompt = `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object${subject.placement ? "" : " on the floor"} is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
+        const prompt = clay
+          ? `The video is a grey preview of a real room: ${roomWords} Every grey shape in it is part of that room, in the right place: the walls, floor, paintings and furniture. Keep them all where they are and give them their real colours, materials and light, photoreal and sharp. The preview comes from a rough 3D capture: blur, smears, streaks, holes, floating specks and wavy or broken edges are faults of the capture, not part of the room. Do not copy them: make walls flat and straight, edges clean, surfaces solid and floors continuous. The plain mid-grey object` + `${subject.placement ? "" : " on the floor"} is the product shown in the reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Add no new objects or people. Camera, timing and cuts come from the video.`
+          : colour
+          ? `The video is a rough colour preview of a real room: ${roomWords} Keep everything the video shows where it is: the walls, paintings, furniture, floor and light; make it photoreal and sharp. The other reference images after the first are frames of the same room. The object` + `${subject.placement ? "" : " on the floor"} in the video is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Add no new objects or people. Camera, timing and cuts come from the video.`
+          : `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object${subject.placement ? "" : " on the floor"} is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
         const mood = meta.brief?.mood?.trim();
         const soundPrompt = `${mood ? `${mood.replace(/\.$/, "")}. ` : ""}Quiet room tone, a soft whoosh on camera moves and cuts, subtle product handling sounds. No music, no voices.`;
         const takes = takesOf(meta.shotList);
         return {
+          clay, roomPrompt: String(scene?.generated?.prompt ?? ""),
           refs: [
             { label: `${productName}, on white`, path: `products/${pid}/refs/${productRef}`, shown: `/products/${pid}/refs/${productRef}` },
-            { label: room.label, path: room.path, shown: room.shown },
+            ...(clay ? [] : colour ? frames : [room]),
           ],
           prompt, soundPrompt, takes, seconds: meta.shotList.totalS,
-          cost: { withSound: costs(meta.shotList, true), withoutSound: costs(meta.shotList, false) },
+          // Grey: the product + about 3 object pictures, and ~5 cents to find and cut them out.
+          cost: { withSound: costs(meta.shotList, true, clay ? 4 : colour ? 1 + frames.length : 2, clay ? 0.05 : 0), withoutSound: costs(meta.shotList, false, clay ? 4 : colour ? 1 + frames.length : 2, clay ? 0.05 : 0) },
         };
       }
       server.middlewares.use("/api/finish/prepare", async (req, res) => {
         if (req.method !== "POST") return json(res, 405, { error: "POST only" });
         try {
           const b = JSON.parse(await readBody(req));
-          const p = prepare(b.scene, b.name);
+          const p = await prepare(b.scene, b.name);
           json(res, 200, { ...p, refs: p.refs.map(({ label, shown }) => ({ label, url: shown })) });
         } catch (e) { json(res, 400, { error: String((e as Error).message ?? e) }); }
       });
 
-      const jobs = new Map<string, { child: ChildProcess | null; started: number; error: string | null; done: boolean; log: string }>();
+      const jobs = new Map<string, { child: ChildProcess | null; started: number; error: string | null; done: boolean; log: string; objects?: { object: string; url: string }[] }>();
       const jobKey = (scene: string, name: string, res: string) => `${scene}/${name}/${res}`;
       const reportPath = (scene: string, name: string, res: string) => join(ROOT, "renders", scene, "finish", `${name}_${res}_shots.json`);
       function finished(scene: string, name: string, res: string) {
@@ -228,7 +256,7 @@ export function shotsApi(ROOT: string): Plugin {
         const [scene, name, reso] = [q.get("scene") ?? "", q.get("name") ?? "", q.get("res") ?? ""];
         if (!safe(scene) || !safe(name) || !(reso in RATE)) return json(res, 400, { error: "scene, name and res are needed" });
         const job = jobs.get(jobKey(scene, name, reso));
-        if (job && !job.done) return json(res, 200, { state: "running", elapsedS: Math.round((Date.now() - job.started) / 1000) });
+        if (job && !job.done) return json(res, 200, { state: "running", elapsedS: Math.round((Date.now() - job.started) / 1000), stage: job.child ? "finishing" : "objects", objects: job.objects });
         if (job?.error) return json(res, 200, { state: "error", error: job.error, log: job.log });
         const r = finished(scene, name, reso);
         json(res, 200, r ? { state: "done", ...r } : { state: "idle" });
@@ -239,22 +267,37 @@ export function shotsApi(ROOT: string): Plugin {
           const b = JSON.parse(await readBody(req)) as { scene: string; name: string; resolution: Res; prompt?: string; sound?: boolean; soundPrompt?: string; demo?: boolean };
           if (!(b.resolution in RATE)) return json(res, 400, { error: "quality must be 480P or 768P" });
           if ([...jobs.values()].some((j) => !j.done)) return json(res, 409, { error: "a final video is already being made; one at a time" });
-          const p = prepare(b.scene, b.name);
-          const prompt = (b.prompt ?? p.prompt).trim().slice(0, 2000);
+          const p = await prepare(b.scene, b.name);
+          let prompt = (b.prompt ?? p.prompt).trim().slice(0, 2000);
           if (prompt.length < 20) return json(res, 400, { error: "the description is too short" });
           const dir = join(ROOT, "renders", b.scene, "finish");
           mkdirSync(dir, { recursive: true });
           const base = `${b.name}_${b.resolution}`;
           const input = join(dir, `${base}.input.json`);
+          const logFile = join(dir, `${base}.log`);
+          // The job exists from now on (the page polls it): finding the room's objects takes a little while.
+          const job: { child: ChildProcess | null; started: number; error: string | null; done: boolean; log: string; objects: { object: string; url: string }[] } = { child: null, started: Date.now(), error: null, done: false, log: "", objects: [] };
+          jobs.set(jobKey(b.scene, b.name, b.resolution), job);
+          json(res, 202, { started: true, takes: p.takes.length });
+          let refs = p.refs.map((r) => r.path);
+          if (p.clay) {
+            try {
+              const stills = readdirSync(join(ROOT, "renders", b.scene)).filter((f) => f.startsWith(`${b.name}-c`) && f.endsWith(".jpg")).map((f) => join("renders", b.scene, f));
+              const found = await objectRefs({ roomPrompt: p.roomPrompt, frames: stills, outBase: join("renders", b.scene, b.name) });
+              refs = [...refs, ...found.map((o) => o.path)].slice(0, 8);
+              job.objects = found.map((o) => ({ object: o.object, url: url(o.path) }));
+              if (found.length && !/reference images after the first/.test(prompt)) {
+                prompt = `${prompt} The reference images after the first show objects of this room (${found.map((o) => o.object).join(", ")}), cut from the same rough capture: take only their colours, materials and what they depict for the matching grey shapes, and render them clean and sharp, without the pictures' blur or smears.`.slice(0, 2000);
+              }
+            } catch (e) { console.error("object pictures failed; finishing with the product picture only:", e); }
+          }
           writeFileSync(input, JSON.stringify({
-            render: `renders/${b.scene}/${b.name}.json`, reference_image_urls: p.refs.map((r) => r.path), prompt, resolution: b.resolution,
+            render: `renders/${b.scene}/${b.name}.json`, reference_image_urls: refs, prompt, resolution: b.resolution,
             sound: b.sound === false ? false : { text_prompt: (b.soundPrompt ?? p.soundPrompt).slice(0, 2000) },
           }, null, 2));
-          const logFile = join(dir, `${base}.log`);
           const child = spawn(process.execPath, [join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"), "server/cli.ts", "finishShots", `@renders/${b.scene}/finish/${base}.input.json`],
             { cwd: ROOT, stdio: ["ignore", openSync(logFile, "w"), openSync(logFile, "a")], windowsHide: true, env: { ...process.env, ...(b.demo ? { DEMO: "1" } : {}) } });
-          const job: { child: ChildProcess | null; started: number; error: string | null; done: boolean; log: string } = { child, started: Date.now(), error: null, done: false, log: "" };
-          jobs.set(jobKey(b.scene, b.name, b.resolution), job);
+          job.child = child;
           child.on("exit", (code) => {
             job.done = true;
             job.child = null;
@@ -263,8 +306,7 @@ export function shotsApi(ROOT: string): Plugin {
               job.error = /DEMO=1/.test(job.log) ? "Not in the cache (replay-only mode): this would need a paid call." : `The final video stopped (exit ${code}). See renders/${b.scene}/finish/${base}.log`;
             }
           });
-          json(res, 202, { started: true, takes: p.takes.length });
-        } catch (e) { json(res, 400, { error: String((e as Error).message ?? e) }); }
+        } catch (e) { if (!res.headersSent) json(res, 400, { error: String((e as Error).message ?? e) }); else console.error("final video:", e); }
       });
     },
   };

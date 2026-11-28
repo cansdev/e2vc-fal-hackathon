@@ -150,6 +150,15 @@ room), **Shots** (the cameras), **Video** (preview and final). A timeline of the
 Moving around: stage rooms orbit (drag); with "stay inside the captured range" off they also slide (right-drag)
 and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W A S D, Q / E, wheel).
 
+### Product: your own 3D model
+"Use your own 3D model" in the Product step takes a model made anywhere else: .glb, .gltf, .obj, .fbx, .stl,
+.ply, .dae, .3mf, .usdz, .3ds, picked together with its .mtl, .bin and texture files. The page converts it to
+one GLB with three.js's loaders and GLTFExporter (`web/modelImport.ts`: Draco and meshopt GLBs load too, the
+Draco decoder is served from node_modules at `/vendor/draco/`; old materials become standard ones; lights and
+cameras are dropped; "Z is up" stands CAD and 3D-print models upright, default for .stl and .3mf). The server
+then prepares it like every product (`productModel` stage: normalise, simplify, grey proxy, reference renders).
+Free, no model call. Tested: a GLB (the cap), a textured OBJ+MTL, a Z-up STL.
+
 ### Product: placing and turning
 - Drag: resting on something, the product lands on whatever is under the pointer (the floor, a desk: raycast
   against set.glb, looking just behind a front face for the object's top). Lifted, it moves through the air at
@@ -163,8 +172,12 @@ and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W 
   a cent and 5 to 8 s. Tested in the office room: desk (0.63 m), beside the bean bag, against the board.
   The shot planner can do the same: a brief that says where the product goes returns `placement`, and the page
   places it before solving the cameras. The phrase replaces "standing on the floor" in the finish prompt.
-- Limits: only what the room picture shows (a 360 room: its front view only); the room mesh is one view, so
-  tops of furniture seen edge-on may be missing (the product then lands on the floor there).
+- One box, one button ("Say or click where it goes" / **Place it**): words -> found in the user's CURRENT VIEW
+  (a screenshot sent with the request; works in every direction of a 360 room). No words -> the button asks for
+  a click, and the product goes to the clicked spot: on it if it is flat, against it if upright. Free, no model
+  call. Alt+click marks an object at any time; with words, SAM-3 gets that point as a prompt and the match under
+  it wins. Clicks and found points are raycast against the splat (what the user sees) and set.glb.
+- Limit: only what is in view; furniture tops seen exactly edge-on may be missing.
 
 ### Shots: the user and the planner share one list
 - Moves also include **Move to next camera** (`to_next`): the camera glides from its position to where the next
@@ -193,7 +206,33 @@ and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W 
   from writing it.
 
 ### Video
-- **Preview (free)**: the studio page renders the plan in a hidden frame of the scene page (grey look, set.glb +
+- **Colour preview (default, 28 Nov evening)**: rendered on the scene page itself from the Gaussian splat plus the
+  product's textured model, through the exact shot cameras (`web/colourRender.ts`; the live view pauses, the
+  splat sort is allowed to settle on every frame, longer after a cut). 360 frames took 26 s. Saved as
+  `renders/<scene>/plan-<hash>-splat.{mp4,json}`. Why: the grey box only has set.glb, which in a 360 room covers
+  the panorama's front view alone; the gallery's grey preview was the product on flat grey, and the finish then
+  invented an oak-panelled room with no paintings. With a colour preview the finish gets [product on white, three
+  frames of the preview at 20/50/80% of the ad, never within 18 frames of a take's start] and a prompt that says
+  to keep everything the video shows. UNTESTED with the finish model: our earlier loft test had a textured
+  preview break camera following (ARCHITECTURE 13). The fal Agent was out of daily quota, so not consulted.
+- RESULT of the colour preview (gallery, 480P, request 01a222b1): shot 1 did not follow the camera (opened on a
+  view like one of the reference frames), and from ~4 s the finish kept the splat's noise (smears, blotches). So:
+- **Room in grey (default now)**: the same splat render, made greyscale and softened per frame (2D canvas filter),
+  the product drawn plain mid grey. No room frames as references (they get copied as start views); instead
+  pictures of the room's OBJECTS on white (server/objectRefs.ts): the grey render also keeps true-colour stills
+  (`plan-<hash>-clay-c<frame>.jpg`, middle of each shot, max 4); when the user presses the paid button, Sonnet
+  lists the room's objects from its prompt, `fal-ai/sam-3/image` ($0.005) finds them in the stills, up to 3
+  instances per object from one frame, each cut out onto a 512x512 white square (`.obj-<name>.jpg`; the finish
+  refuses pictures under 256x256, measured). Gallery: 3 paintings found, ~$0.09, 37 s. The prompt says every grey
+  shape is part of the room, to be kept in place and given its real colours (from the object pictures), and that
+  blur, smears, holes and broken edges are capture faults to clean up, not copy. First finish attempt failed on
+  the size limit (fixed); a full finish with object pictures is UNTESTED. `renders/<scene>/plan-<hash>-clay.*`.
+- Segmenting the room per object (the owner's idea) with `fal-ai/sam-3/video-rle` was tried once on the colour
+  preview ("painting, bench, plant", $0.11, 60 s): it returns one merged mask per frame (row-major start/length
+  runs, no class), and found something in only 112 of 360 frames (the last shot); it missed the bench in every
+  close-up. Not used yet. The question for the fal Agent is in inputs/agent/18-segmented-grey.md (it was at its
+  daily limit).
+- **Grey-box preview (choice)**: the studio page renders the plan in a hidden frame of the scene page (grey look, set.glb +
   the product's grey proxy, 1280x720, 24 fps, WebCodecs), about 15 s for a 15 s ad on this laptop. Saved as
   `renders/<scene>/plan-<hash>-grey.{mp4,json}`; the hash covers the shots and the product placement, so an
   unchanged plan is not rendered twice. Play and download in the page.

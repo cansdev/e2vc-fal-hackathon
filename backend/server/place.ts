@@ -3,10 +3,11 @@
 //   1. Sonnet (text only) turns the sentence into a short noun phrase a segmenter can find ("desk", "bulletin
 //      board"), a few other words for it, which one if there are several ("left", "largest"), where the product
 //      goes relative to it (on, against, beside, in front of, under, above), plus a phrase for the finish prompt.
-//   2. fal-ai/sam-3/image finds that object in the room picture set.glb was lifted from (set.plateUrl), so every
-//      pixel of it maps to a point of the room mesh by a ray from the photo camera.
-// The page does the 3D part (web/product.ts): it casts rays through the returned pixels into set.glb, fits a
-// plane to the hits for the surface's direction, and puts the product there.
+//   2. fal-ai/sam-3/image finds that object in a picture of the room: the view the user is looking at (sent by
+//      the page), guided by the point they clicked if they did. Older callers send the room's own picture.
+// The page does the 3D part (web/product.ts): it casts rays through the returned pixels from the camera that
+// took the picture into the room (the splat, and set.glb), fits a plane to the hits, and puts the product there.
+// A click without words never comes here: the page places the product at the clicked spot itself, for free.
 // Both calls go through fal.ts: logged, cached (the same sentence in the same room is free the second time).
 import sharp from "sharp";
 import { z } from "zod";
@@ -84,11 +85,13 @@ The user says where the product should go. Reply with one JSON object:
 
 interface SamOut { masks: { url: string; width?: number | null; height?: number | null }[]; scores?: (number | null)[] | null; boxes?: (number[] | null)[] | null }
 
-/** Find the target in the room picture. Tries the target, then its synonyms; picks one of several matches. */
-export async function findInRoom(plateUrl: string, intent: PlaceIntent): Promise<PlaceFound | null> {
+/** Find the target in a picture of the room. Tries the target, then its synonyms; with a clicked point (pixels),
+ *  the match under that point wins; otherwise the qualifier (left, largest...) or the best score decides. */
+export async function findInRoom(plateUrl: string, intent: PlaceIntent, point?: [number, number] | null): Promise<PlaceFound | null> {
   for (const phrase of [intent.target, ...intent.synonyms].map((s) => s.trim()).filter(Boolean).slice(0, 4)) {
     const r = await run<SamOut>("place_find", SEGMENT, {
       image_url: plateUrl, prompt: phrase, apply_mask: false, return_multiple_masks: true, max_masks: 4, include_scores: true, include_boxes: true, output_format: "png",
+      ...(point ? { point_prompts: [{ x: Math.round(point[0]), y: Math.round(point[1]), label: 1 }] } : {}),
     });
     const found = r.data.masks.map((m, i) => ({ url: m.url, score: r.data.scores?.[i] ?? null, box: (r.data.boxes?.[i] ?? null) as [number, number, number, number] | null }))
       .filter((m) => m.box && (m.score ?? 1) > 0.25);
@@ -98,11 +101,23 @@ export async function findInRoom(plateUrl: string, intent: PlaceIntent): Promise
       largest: (b) => b[2] * b[3], smallest: (b) => -b[2] * b[3],
     };
     const key = intent.qualifier ? by[intent.qualifier] : null;
-    const pick = found.reduce((best, m) => ((key ? key(m.box!) > key(best.box!) : (m.score ?? 0) > (best.score ?? 0)) ? m : best), found[0]);
+    let pick = found.reduce((best, m) => ((key ? key(m.box!) > key(best.box!) : (m.score ?? 0) > (best.score ?? 0)) ? m : best), found[0]);
+    if (point) {
+      // The match under the clicked point, if any of them is.
+      for (const m of found) if (await maskHas(await fetchAsset(m.url, ".png"), point)) { pick = m; break; }
+    }
     const { anchor, samples } = await maskPoints(await fetchAsset(pick.url, ".png"));
     return { intent, phrase, score: pick.score, box: pick.box!, anchor, samples, matches: found.length, plateUrl, maskUrl: pick.url };
   }
   return null;
+}
+
+/** Is the pixel (in the picture's own pixels) inside the mask? */
+async function maskHas(file: string, [x, y]: [number, number]) {
+  const img = sharp(file).greyscale(), meta = await img.metadata();
+  const { data, info } = await img.raw().toBuffer({ resolveWithObject: true });
+  const px = Math.min(info.width - 1, Math.max(0, Math.round((x / (meta.width ?? info.width)) * info.width))), py = Math.min(info.height - 1, Math.max(0, Math.round((y / (meta.height ?? info.height)) * info.height)));
+  return data[(py * info.width + px) * info.channels] > 127;
 }
 
 /** The point deepest inside the mask (largest distance to its edge), and points well inside it. */
@@ -140,8 +155,8 @@ async function maskPoints(file: string) {
   return { anchor: uv(at), samples: inner.filter((_, k) => k % step === 0).slice(0, 80).map(uv) };
 }
 
-export async function place(i: { text: string; room: string; product: string; plateUrl: string }) {
+export async function place(i: { text: string; room: string; product: string; plateUrl: string; point?: [number, number] | null }) {
   const parsed = await parsePlacement(i.text, i.room, i.product);
-  const found = await findInRoom(i.plateUrl, parsed.intent);
+  const found = await findInRoom(i.plateUrl, parsed.intent, i.point);
   return { intent: parsed.intent, found };
 }

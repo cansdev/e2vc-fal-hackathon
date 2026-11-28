@@ -3,6 +3,9 @@
 //   GET  /api/products                      every product with its status
 //   POST /api/subject?scene=<name>          body { subject } or { subject: null }: written into scenes/<name>/scene.json.
 //                                           Only that block changes; the splat and the set are never touched.
+//   POST /api/product-model?name=&size=&file=  body = one GLB (the page converts .obj, .fbx, .stl, ... to GLB first,
+//                                           web/modelImport.ts). Starts the `productModel` stage: FREE, no model call.
+//   GET  /vendor/draco/<file>               three.js's Draco decoder, for compressed GLBs (served locally).
 //   POST /api/place                         { scene, text }: "hang it on the bulletin board" -> where that is in the
 //                                           room picture (server/place.ts: Sonnet + fal-ai/sam-3/image, about a cent).
 //   POST /api/product?name=&size=&ext=      body = the photo's bytes. Starts the `product` stage (server/product.ts)
@@ -14,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, normalize } from "node:path";
 import type { Plugin } from "vite";
 import { place } from "../server/place";
+import { upload } from "../server/fal";
 
 const TYPES: Record<string, string> = { glb: "model/gltf-binary", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", json: "application/json" };
 const read = (f: string) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -73,18 +77,68 @@ export function productApi(ROOT: string): Plugin {
         } catch (e) { json(res, 400, { error: String(e) }); }
       });
 
+      // three.js's Draco decoder, served from node_modules so compressed GLBs load without a CDN.
+      const dracoDir = join(ROOT, "node_modules", "three", "examples", "jsm", "libs", "draco", "gltf");
+      server.middlewares.use("/vendor/draco", (req, res, next) => {
+        const name = (req.url ?? "").split("?")[0].replace(/^\/+/, "");
+        const file = join(dracoDir, name);
+        if (!/^[\w.-]+$/.test(name) || !existsSync(file)) return next();
+        res.setHeader("content-type", name.endsWith(".wasm") ? "application/wasm" : "text/javascript");
+        createReadStream(file).pipe(res);
+      });
+
+      server.middlewares.use("/api/product-model", async (req, res) => {
+        if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+        const q = new URL(req.url ?? "", "http://x").searchParams;
+        const name = (q.get("name") ?? "").trim().slice(0, 60) || "model", size = Number(q.get("size")), sourceFile = (q.get("file") ?? "").slice(0, 120);
+        if (!(size >= 0.01 && size <= 10)) return json(res, 400, { error: "give the product's longest side in metres (0.01 to 10)" });
+        let glb: Buffer;
+        try { glb = await body(req, 200 * 1024 * 1024); } catch { return json(res, 413, { error: "the model must be under 200 MB" }); }
+        if (glb.length < 100 || glb.readUInt32LE(0) !== 0x46546c67) return json(res, 400, { error: "that is not a GLB file" }); // "glTF" magic
+        if (running.size) return json(res, 409, { error: `"${[...running.keys()][0]}" is still being made; one product at a time` });
+        // Same file = same product: it is never prepared twice.
+        const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "model";
+        const id = `${slug}-${createHash("sha256").update(glb).digest("hex").slice(0, 6)}`;
+        const out = join(dir, id);
+        if (existsSync(join(out, "product.json"))) return json(res, 200, { id, existing: true });
+        mkdirSync(out, { recursive: true });
+        writeFileSync(join(out, "source.glb"), glb);
+        writeFileSync(join(out, "input.json"), JSON.stringify({ id, name, glb: `products/${id}/source.glb`, realSizeM: size, sourceFile }, null, 2));
+        writeFileSync(join(out, "status.json"), JSON.stringify({ id, name, realSizeM: size, done: false, error: null, stage: "queued", message: "Queued", startedAt: new Date().toISOString() }, null, 2));
+        const log = openSync(join(out, "build.log"), "w");
+        const child = spawn(process.execPath, [join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"), "server/cli.ts", "productModel", `@products/${id}/input.json`],
+          { cwd: ROOT, stdio: ["ignore", log, log], windowsHide: true });
+        running.set(id, child);
+        child.on("exit", (code) => {
+          const status = read(join(out, "status.json"));
+          if (code !== 0 && !status?.done) writeFileSync(join(out, "status.json"), JSON.stringify({ ...status, done: true, stage: "error", error: status?.error ?? `the build stopped (exit ${code}); see products/${id}/build.log` }, null, 2));
+          running.delete(id);
+        });
+        json(res, 202, { id, existing: false });
+      });
+
       server.middlewares.use("/api/place", async (req, res) => {
         if (req.method !== "POST") return json(res, 405, { error: "POST only" });
         try {
-          const b = JSON.parse((await body(req, 20_000)).toString("utf8")) as { scene?: string; text?: string };
+          // image: the view the user is looking at (a JPEG data URL); point: where they clicked in it, in its pixels.
+          const b = JSON.parse((await body(req, 12 * 1024 * 1024)).toString("utf8")) as { scene?: string; text?: string; image?: string; point?: [number, number] | null };
           const file = join(ROOT, "scenes", b.scene ?? "", "scene.json"), text = String(b.text ?? "").trim();
           if (!/^[\w-]+$/.test(b.scene ?? "") || !existsSync(file)) return json(res, 400, { error: "unknown scene" });
           if (text.length < 3 || text.length > 500) return json(res, 400, { error: "say where it goes in 3 to 500 characters" });
           const scene = read(file), pid = scene?.subject?.productId;
-          if (!scene?.set?.plateUrl) return json(res, 400, { error: "this room has no picture to look in" });
+          let picture = scene?.set?.plateUrl as string | undefined;
+          const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(b.image ?? "");
+          if (m) {
+            // Saved once by content, uploaded once by content: the same view and words are free the second time.
+            const bytes = Buffer.from(m[2], "base64"), f = join(ROOT, ".cache", "place", `${createHash("sha256").update(bytes).digest("hex").slice(0, 20)}.${m[1] === "png" ? "png" : "jpg"}`);
+            mkdirSync(join(ROOT, ".cache", "place"), { recursive: true });
+            if (!existsSync(f)) writeFileSync(f, bytes);
+            picture = await upload(f, `image/${m[1]}`);
+          }
+          if (!picture) return json(res, 400, { error: "this room has no picture to look in" });
           const p = pid ? read(join(dir, pid, "product.json")) : null;
           const product = `${p?.name ?? "the product"}, about ${Math.round((scene?.subject?.realSizeM ?? p?.realSizeM ?? 0.3) * 100)} cm across`;
-          json(res, 200, await place({ text, room: scene.generated?.prompt ?? "an interior", product, plateUrl: scene.set.plateUrl }));
+          json(res, 200, await place({ text, room: scene.generated?.prompt ?? "an interior", product, plateUrl: picture, point: Array.isArray(b.point) ? b.point : null }));
         } catch (e) { json(res, 500, { error: String((e as Error).message ?? e) }); }
       });
 

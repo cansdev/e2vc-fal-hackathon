@@ -8,6 +8,8 @@ import type { SceneManifest } from "../shared/scene";
 import { createProductLayer } from "./product";
 import { createShotsLayer } from "./shots";
 import { createVideoPanel } from "./video";
+import { renderColour } from "./colourRender";
+import { paidText, twoClicks } from "./confirm";
 
 type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { subject?: SceneManifest["subject"] & { productId?: string }; generated?: { kind?: "panorama"; prompt: string; stillUrl: string; panorama?: string } };
 type Kind = "sweep" | "panorama";
@@ -37,7 +39,8 @@ renderer.setClearColor(0x6b6f76); // where nothing was captured: a neutral grey,
 main.prepend(renderer.domElement);
 renderer.domElement.addEventListener("contextmenu", (e) => e.preventDefault()); // right-drag slides the view
 const scene = new THREE.Scene();
-scene.add(new SparkRenderer({ renderer }));
+const spark = new SparkRenderer({ renderer });
+scene.add(spark);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -66,6 +69,7 @@ const product = createProductLayer({
   scene, camera, renderer, main,
   onPlaced: (has) => { spot.visible = !has && $<HTMLInputElement>("spot").checked; markSteps(); },
   onChange: () => shots?.refresh(),
+  splat: () => splat, // clicks and found points land on what the user sees
 });
 // The shot plan: cameras that frame the product (web/shots.ts). While one of them is being looked through, it
 // owns the view and the orbit / walk controls wait.
@@ -79,7 +83,21 @@ const shots = createShotsLayer({
   place: (text) => product.placeByWords(text),
 });
 // Preview render and final video (web/video.ts).
-const video = createVideoPanel({ panel: $("tab-video"), plan: () => shots.plan(), saved: () => product.saved() });
+const video = createVideoPanel({
+  panel: $("tab-video"), plan: () => shots.plan(), saved: () => product.saved(),
+  // The colour preview renders on this page's own renderer, from the splat: the live view pauses meanwhile.
+  renderColour: (list, onProgress, look, still) => renderColour({
+    renderer, scene, sorting: () => spark.sorting,
+    takeOver: (grey) => {
+      renderer.setAnimationLoop(null);
+      const undoShots = shots.helpers(false), undoProduct = product.helpers(false, grey), spotWas = spot.visible;
+      spot.visible = false;
+      $("empty").textContent = "Rendering the colour preview…";
+      $("empty").hidden = false;
+      return () => { spot.visible = spotWas; undoShots(); undoProduct(); $("empty").hidden = true; renderer.setAnimationLoop(tick); };
+    },
+  }, list, onProgress, look, still),
+});
 
 function markSteps() {
   const has = !!current;
@@ -139,7 +157,7 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => look.keys.delete(e.key.toLowerCase()));
 window.addEventListener("blur", () => look.keys.clear());
 let lastTick = performance.now();
-renderer.setAnimationLoop(() => {
+function tick() {
   const now = performance.now(), dt = Math.min(0.1, (now - lastTick) / 1000);
   lastTick = now;
   if (shots.drive(now)) {
@@ -164,7 +182,8 @@ renderer.setAnimationLoop(() => {
     if (!look.on) controls.update();
   }
   renderer.render(scene, camera);
-});
+}
+renderer.setAnimationLoop(tick);
 
 /** The start view is the generated image's own camera: same position, same aim, and a lens no wider than
  *  the image, so the first thing on screen has no empty edges. The orbit pivot is the point on that camera's
@@ -299,11 +318,28 @@ async function refreshList() {
     b.disabled = !s.hasSplat;
     b.classList.toggle("active", current?.name === s.name);
     b.addEventListener("click", () => loadScene(s.name).catch(showError));
-    li.append(b);
+    // Delete: two clicks; the room is moved out of the app (deleted-scenes/), not erased.
+    const del = document.createElement("button");
+    del.className = "del";
+    del.textContent = "Delete";
+    del.title = `Delete ${s.name}`;
+    del.disabled = s.building;
+    twoClicks(del, { armed: () => "Delete?", kind: "danger" });
+    del.addEventListener("click", () => deleteScene(s.name).catch(showError));
+    li.append(b, del);
     return li;
   }));
   if (!rows.length) ($("newRoom") as HTMLDetailsElement).open = true;
   return scenes;
+}
+
+async function deleteScene(name: string) {
+  const res = await fetch("/api/scene-delete", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) });
+  const out = await res.json();
+  if (!res.ok) throw new Error(out.error);
+  // The room on screen is gone: start again from an empty page.
+  if (current?.name === name) { location.href = "/scene.html"; return; }
+  await refreshList();
 }
 
 // ---- building a room ----
@@ -348,6 +384,7 @@ async function follow(name: string) {
   }
 }
 
+twoClicks($<HTMLButtonElement>("go"), { armed: () => paidText(document.querySelector<HTMLInputElement>("input[name=mode]:checked")?.value === "stage" ? "about $0.60" : "about $0.20") });
 $("go").addEventListener("click", async () => {
   const prompt = $<HTMLTextAreaElement>("prompt").value.trim();
   $("error").textContent = "";

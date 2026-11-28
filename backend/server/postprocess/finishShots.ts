@@ -133,7 +133,12 @@ export async function finishShots(i: FinishShotsInput) {
       res = await call(padFrames);
     } catch (e) {
       const short = (s.end - s.start) / fps < MIN_BILLED_S;
-      if (!rejected(e) || padFrames || !short) throw e;
+      if (!rejected(e) || padFrames || !short) {
+        // fal's reason in words ("Image dimensions are too small..."), not a nested [Object] in the log.
+        const why = (e as { body?: { detail?: { msg?: string; loc?: unknown[] }[] } }).body?.detail;
+        if (Array.isArray(why)) throw new Error(`shot ${s.id}: fal refused it: ${why.map((d) => `${d.msg} (${(d.loc ?? []).join(".")})`).join("; ")}`);
+        throw e;
+      }
       notes.push(`shot ${s.id} (${((s.end - s.start) / fps).toFixed(2)} s) was rejected unpadded: ${e.status} ${JSON.stringify(e.body)}. Padding short clips to ${MIN_BILLED_S} s with held frames.`);
       padFrames = MIN_BILLED_S * fps;
       res = await call(padFrames);

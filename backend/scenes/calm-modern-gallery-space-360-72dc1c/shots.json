@@ -1,8 +1,631 @@
 {
-  "text": "",
-  "panoRadiusM": 0.8,
-  "brief": null,
-  "shotList": null,
-  "report": null,
-  "takes": null
+  "text": "An elegant ad for a perfume. Start by taking very close, detailed shots, and progressively pan out. Look around the room, to capture the paintings as well in the later shots.",
+  "panoRadiusM": 2.5,
+  "brief": {
+    "title": "Blush Petal Elegance – Slow Reveal",
+    "mood": "Soft, slow and refined, with gentle ambient hush building into quiet elegance as the view opens up.",
+    "shots": [
+      {
+        "id": "s1",
+        "framing": "detail",
+        "angle": "sideR",
+        "height": "eye",
+        "focus": "top",
+        "lens": "tele",
+        "move": "dolly_out",
+        "orbitDeg": null,
+        "endFraming": "close",
+        "durationS": 3,
+        "transitionIn": "cut",
+        "travelS": null,
+        "note": "Open on an extreme close detail of the cap for an intimate, elegant first impression.",
+        "place": {
+          "position": [
+            0.6742,
+            0.6006,
+            0.9748
+          ]
+        }
+      },
+      {
+        "id": "s2",
+        "framing": "close",
+        "angle": "sideR",
+        "height": "eye",
+        "focus": "center",
+        "lens": "normal",
+        "move": "dolly_out",
+        "orbitDeg": null,
+        "endFraming": "medium",
+        "durationS": 3,
+        "transitionIn": "move",
+        "travelS": 1,
+        "note": "Continue pulling back smoothly to reveal the full bottle silhouette.",
+        "place": {
+          "position": [
+            0.5465,
+            0.5529,
+            -0.149
+          ]
+        }
+      },
+      {
+        "id": "s3",
+        "framing": "medium",
+        "angle": "sideR",
+        "height": "eye",
+        "focus": "center",
+        "lens": "normal",
+        "move": "orbit",
+        "orbitDeg": 30,
+        "endFraming": null,
+        "durationS": 3,
+        "transitionIn": "move",
+        "travelS": 1,
+        "note": "A gentle arc around the bottle starts to open the view toward the room.",
+        "place": {
+          "position": [
+            1.8777,
+            0.5529,
+            1.0759
+          ]
+        }
+      },
+      {
+        "id": "s4",
+        "framing": "wide",
+        "angle": "sideR",
+        "height": "eye",
+        "focus": "base",
+        "lens": "wide",
+        "move": "static",
+        "orbitDeg": null,
+        "endFraming": null,
+        "durationS": 3,
+        "transitionIn": "move",
+        "travelS": 1,
+        "note": "Settle on a wide, airy view of the room, letting the paintings frame the final moment.",
+        "place": {
+          "position": [
+            -2.1113,
+            0.2,
+            0.0438
+          ]
+        }
+      }
+    ]
+  },
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 15,
+    "shots": [
+      {
+        "id": "s1",
+        "startS": 0,
+        "endS": 2.5,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              0.6742,
+              0.6006,
+              0.9748
+            ],
+            "target": [
+              -1.7959,
+              0.2964,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 2.5,
+            "position": [
+              -0.4827,
+              0.4581,
+              0.7011
+            ],
+            "target": [
+              -1.7959,
+              0.2964,
+              0.3905
+            ],
+            "fovY": 6.8673
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "s1",
+          "framing": "detail",
+          "anchor": "side",
+          "move": "dolly_out",
+          "durationS": 2.5,
+          "transitionIn": "cut",
+          "note": "Open on an extreme close detail of the cap for an intimate, elegant first impression."
+        }
+      },
+      {
+        "id": "s2-in",
+        "startS": 2.5,
+        "endS": 3.5,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.4827,
+              0.4581,
+              0.7011
+            ],
+            "target": [
+              -1.7959,
+              0.2964,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 1,
+            "position": [
+              0.5465,
+              0.5529,
+              -0.149
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s2-in",
+          "framing": "close",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s2",
+        "startS": 3.5,
+        "endS": 6,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              0.5465,
+              0.5529,
+              -0.149
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 2.5,
+            "position": [
+              1.7853,
+              0.7203,
+              -0.4343
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s2",
+          "framing": "close",
+          "anchor": "side",
+          "move": "dolly_out",
+          "durationS": 2.5,
+          "transitionIn": "move",
+          "note": "Continue pulling back smoothly to reveal the full bottle silhouette."
+        }
+      },
+      {
+        "id": "s3-in",
+        "startS": 6,
+        "endS": 7,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              1.7853,
+              0.7203,
+              -0.4343
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 1,
+            "position": [
+              1.8777,
+              0.5529,
+              1.0759
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s3-in",
+          "framing": "medium",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s3",
+        "startS": 7,
+        "endS": 9.5,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              1.8777,
+              0.5529,
+              1.0759
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 2.5,
+            "position": [
+              1.7282,
+              0.5529,
+              -0.8527
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s3",
+          "framing": "medium",
+          "anchor": "side",
+          "move": "orbit",
+          "durationS": 2.5,
+          "transitionIn": "move",
+          "note": "A gentle arc around the bottle starts to open the view toward the room."
+        }
+      },
+      {
+        "id": "s4-in",
+        "startS": 9.5,
+        "endS": 12.5,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              1.7282,
+              0.5529,
+              -0.8527
+            ],
+            "target": [
+              -1.7959,
+              0.2364,
+              0.3905
+            ],
+            "fovY": 6.8673
+          },
+          {
+            "t": 3,
+            "position": [
+              -2.1113,
+              0.2,
+              0.0438
+            ],
+            "target": [
+              -1.7959,
+              0.1764,
+              0.3905
+            ],
+            "fovY": 55.0657
+          }
+        ],
+        "path": "orbit",
+        "easing": "ease-out",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s4-in",
+          "framing": "wide",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 3,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s4",
+        "startS": 12.5,
+        "endS": 15,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -2.1113,
+              0.2,
+              0.0438
+            ],
+            "target": [
+              -1.7959,
+              0.1764,
+              0.3905
+            ],
+            "fovY": 55.0657
+          },
+          {
+            "t": 2.5,
+            "position": [
+              -2.1113,
+              0.2,
+              0.0438
+            ],
+            "target": [
+              -1.7959,
+              0.1764,
+              0.3905
+            ],
+            "fovY": 55.0657
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s4",
+          "framing": "wide",
+          "anchor": "side",
+          "move": "static",
+          "durationS": 2.5,
+          "transitionIn": "move",
+          "note": "Settle on a wide, airy view of the room, letting the paintings frame the final moment."
+        }
+      }
+    ]
+  },
+  "report": [
+    {
+      "id": "s1",
+      "changes": [
+        {
+          "field": "framing",
+          "from": "detail",
+          "to": "48% of the frame instead of 150%",
+          "why": "the lens stops at 200 mm"
+        },
+        {
+          "field": "duration",
+          "from": "3 s",
+          "to": "2.50 s",
+          "why": "shots run 2 to 6 s and the ad 15 s at most"
+        }
+      ],
+      "warnings": [],
+      "lensMm": [
+        200,
+        200
+      ],
+      "distanceM": [
+        2.5564,
+        1.3591
+      ],
+      "fill": [
+        0.4785,
+        0.9
+      ],
+      "frames": [
+        0,
+        60
+      ],
+      "travel": null,
+      "placed": true,
+      "outside": false,
+      "start": [
+        0.6742,
+        0.6006,
+        0.9748
+      ],
+      "inZone": true
+    },
+    {
+      "id": "s2",
+      "changes": [
+        {
+          "field": "duration",
+          "from": "3 s",
+          "to": "2.50 s",
+          "why": "shots run 2 to 6 s and the ad 15 s at most"
+        }
+      ],
+      "warnings": [],
+      "lensMm": [
+        200,
+        200
+      ],
+      "distanceM": [
+        2.4245,
+        3.7067
+      ],
+      "fill": [
+        0.8409,
+        0.55
+      ],
+      "frames": [
+        84,
+        144
+      ],
+      "travel": {
+        "frames": [
+          60,
+          84
+        ],
+        "seconds": 1
+      },
+      "placed": true,
+      "outside": false,
+      "start": [
+        0.5465,
+        0.5529,
+        -0.149
+      ],
+      "inZone": true
+    },
+    {
+      "id": "s3",
+      "changes": [
+        {
+          "field": "duration",
+          "from": "3 s",
+          "to": "2.50 s",
+          "why": "shots run 2 to 6 s and the ad 15 s at most"
+        }
+      ],
+      "warnings": [],
+      "lensMm": [
+        200,
+        200
+      ],
+      "distanceM": [
+        3.7504,
+        3.7504
+      ],
+      "fill": [
+        0.5436,
+        0.5436
+      ],
+      "frames": [
+        168,
+        228
+      ],
+      "travel": {
+        "frames": [
+          144,
+          168
+        ],
+        "seconds": 1
+      },
+      "placed": true,
+      "outside": false,
+      "start": [
+        1.8777,
+        0.5529,
+        1.0759
+      ],
+      "inZone": true
+    },
+    {
+      "id": "s4",
+      "changes": [
+        {
+          "field": "duration",
+          "from": "3 s",
+          "to": "2.50 s",
+          "why": "shots run 2 to 6 s and the ad 15 s at most"
+        }
+      ],
+      "warnings": [
+        "This camera is very close to the product."
+      ],
+      "lensMm": [
+        23,
+        23
+      ],
+      "distanceM": [
+        0.4693,
+        0.4693
+      ],
+      "fill": [
+        0.3,
+        0.3
+      ],
+      "frames": [
+        300,
+        360
+      ],
+      "travel": {
+        "frames": [
+          228,
+          300
+        ],
+        "seconds": 3
+      },
+      "placed": true,
+      "outside": false,
+      "start": [
+        -2.1113,
+        0.2,
+        0.0438
+      ],
+      "inZone": true
+    }
+  ],
+  "takes": [
+    {
+      "shotIds": [
+        "s1",
+        "s2",
+        "s3",
+        "s4"
+      ],
+      "frames": [
+        0,
+        360
+      ],
+      "seconds": 15
+    }
+  ]
 }

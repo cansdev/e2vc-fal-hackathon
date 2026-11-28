@@ -1,23 +1,22 @@
 {
   "version": 1,
   "subject": {
-    "assetUrl": "/products/stickers-on-a-piece-of-paper-a36986/model.glb",
-    "proxyGlbUrl": "/products/stickers-on-a-piece-of-paper-a36986/proxy.glb",
-    "realSizeM": 0.2,
+    "assetUrl": "/products/crate-cbcbba/model.glb",
+    "proxyGlbUrl": "/products/crate-cbcbba/proxy.glb",
+    "realSizeM": 0.6,
     "sourcePhotoUrl": "",
-    "productId": "stickers-on-a-piece-of-paper-a36986",
+    "productId": "crate-cbcbba",
     "transform": {
       "position": [
-        -2.8782,
-        1.6726,
-        -0.3238
+        -0.7659,
+        0,
+        -0.8943
       ],
-      "rotationY": 1.5042,
-      "scale": 0.2,
-      "tiltX": 1.5708,
+      "rotationY": 0,
+      "scale": 0.6,
+      "tiltX": 0,
       "tiltZ": 0
-    },
-    "placement": "pinned flat on the bulletin board among the other pins"
+    }
   },
   "set": {
     "plateUrl": "https://v3b.fal.media/files/b/0ab44802/9VS7QwKG4lCQiYQiClCVw_oJ0Q8PZM.png",

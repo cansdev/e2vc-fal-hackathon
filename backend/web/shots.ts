@@ -15,6 +15,7 @@ import { sampleFrame, sampleShot } from "../shared/compile";
 import { ANGLE_DEG, FILL, fovToMm, MIN_CAMERA_Y, nearestAllowed, planShots, summarize, type PlanContext, type PlanResult } from "../shared/plan";
 import { ANGLES, DEFAULT_BRIEF, FOCUSES, FRAMINGS, HEIGHTS, LENSES, MOVES, PLAN_LIMITS, type PFraming, type PlanBrief, type PlanShot } from "../shared/planVocab";
 import type { SceneManifest, Vec3 } from "../shared/scene";
+import { paidText, twoClicks } from "./confirm";
 
 type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { generated?: { kind?: string; prompt?: string } };
 interface SubjectBox { name: string; base: Vec3; size: Vec3; rotationY: number }
@@ -693,6 +694,8 @@ export function createShotsLayer(o: {
       planBtn.disabled = false;
     }
   }
+  twoClicks(planBtn, { armed: () => paidText("about 3¢") });
+  twoClicks(freshBtn, { armed: () => paidText("about 3¢") });
   planBtn.addEventListener("click", () => plan(brief?.shots.length ? "change" : "new"));
   freshBtn.addEventListener("click", () => plan("new"));
   standardBtn.addEventListener("click", () => { leave(); edit((b) => { b.title = DEFAULT_BRIEF.title; b.mood = DEFAULT_BRIEF.mood; b.shots = structuredClone(DEFAULT_BRIEF.shots); }); say("Three standard shots. Click one to change it, or type a change and press the button."); });
@@ -835,6 +838,8 @@ export function createShotsLayer(o: {
     /** The product moved, turned or changed size: the same plan is solved again around it. */
     refresh() { if (manifest) recompute(!!brief); },
     drive,
+    /** Hide (or show) the camera paths and dots, e.g. while the colour preview renders. Returns how to undo it. */
+    helpers(on: boolean) { const was = overlay.visible; overlay.visible = on && showCams.checked && !driving; return () => { overlay.visible = was; }; },
     hasPlan: () => !!result,
     plan: (): PlanSnapshot | null => (manifest && brief && result ? { scene: sceneName, manifest, brief, result, text: briefIn.value.trim(), subject: o.subject() } : null),
   };

@@ -11,6 +11,8 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { SceneManifest, Vec3 } from "../shared/scene";
+import { ACCEPT, defaultUp, toGlb } from "./modelImport";
+import { paidText, twoClicks } from "./confirm";
 
 type Subject = SceneManifest["subject"] & { productId?: string; placement?: string };
 type Manifest = { subject?: Subject; set: SceneManifest["set"]; generated?: { kind?: string; panorama?: string } };
@@ -24,7 +26,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
   return n;
 };
 
-export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; main: HTMLElement; onPlaced?: (has: boolean) => void; onChange?: () => void }) {
+export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; main: HTMLElement; onPlaced?: (has: boolean) => void; onChange?: () => void; splat?: () => THREE.Object3D | null }) {
   const canvas = o.renderer.domElement, loader = new GLTFLoader(), ray = new THREE.Raycaster();
   let sceneName = "", manifest: Manifest | null = null, products: ProductRow[] = [];
 
@@ -353,13 +355,14 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     const k = [0, 1, 2].reduce((m, i) => (A[i][i] < A[m][m] ? i : m), 0);
     return { centre: c, normal: new THREE.Vector3(V[0][k], V[1][k], V[2][k]).normalize() };
   }
-  interface Found { intent: { target: string; relation: "on" | "against" | "beside" | "in_front" | "under" | "above"; side: "left" | "right" | null; phrase: string }; phrase: string; score: number | null; box: [number, number, number, number]; anchor: [number, number]; samples: [number, number][]; matches: number; plateUrl: string }
+  interface Found { intent: { target: string; relation: "on" | "against" | "beside" | "in_front" | "under" | "above" | "auto"; side: "left" | "right" | null; phrase: string }; phrase: string; score: number | null; box: [number, number, number, number]; anchor: [number, number]; samples: [number, number][]; matches: number; plateUrl: string }
   /** Put the product where the found object is. Returns a sentence saying what happened. */
-  function placeAt(f: Found) {
+  function placeAt(f: Found, view?: THREE.PerspectiveCamera) {
     if (!placed || !manifest) throw new Error("put a product in the room first");
     if (!room) throw new Error("the room's surfaces are still loading; try again in a moment");
-    const cam = photoCamera(manifest), r = new THREE.Raycaster();
-    const cast = ([u, v]: [number, number]) => { r.setFromCamera(new THREE.Vector2(u * 2 - 1, -(v * 2 - 1)), cam); return r.intersectObject(room!, true)[0] ?? null; };
+    // The picture was the user's own view (view), or, for older callers, the room's photo.
+    const cam = view ?? photoCamera(manifest), r = new THREE.Raycaster();
+    const cast = ([u, v]: [number, number]) => { r.setFromCamera(new THREE.Vector2(u * 2 - 1, -(v * 2 - 1)), cam); return hitRoom(r); };
     const hits = f.samples.map(cast).filter((h): h is THREE.Intersection => !!h).map((h) => h.point);
     if (hits.length < 8) throw new Error(`found "${f.phrase}" in the picture, but the room has no surface there`);
     // Trim the points farthest from the median depth (things in front of the object, holes behind it).
@@ -377,7 +380,8 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     // Horizontal directions as seen from the room picture's camera: toward it, and to its right.
     const toCam = cam.position.clone().sub(objMid).setY(0).normalize(), right = new THREE.Vector3(-toCam.z, 0, toCam.x).negate();
     const onFloorAt = (x: number, z: number) => { pivot.rotation.set(0, pivot.rotation.y, 0, "YXZ"); pivot.position.set(x, 0, z); };
-    const rel = f.intent.relation;
+    // A click alone: stand it on a flat top, put it against anything upright.
+    const rel = f.intent.relation === "auto" ? (upright ? "on" : "against") : f.intent.relation;
     let said: string;
     if (rel === "against" && !upright) {
       // Flat against it: the product's thinnest side goes against the surface, its face out, its far edge up.
@@ -434,18 +438,81 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     if (!lastFound) return;
     const [cx, cy, w, h] = lastFound.box, mark = el("i");
     Object.assign(mark.style, { left: `${(cx - w / 2) * 100}%`, top: `${(cy - h / 2) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
-    foundBox.append(el("img", { src: lastFound.plateUrl, alt: `Where the ${lastFound.phrase} is in the room picture` }), mark);
+    foundBox.append(el("img", { src: lastFound.plateUrl, alt: `Where the ${lastFound.phrase} is in your view` }), mark);
   }
   /** "hang this piece on the billboard": ask the server where that is, then place the product there. */
-  async function placeByWords(text: string) {
+  // ---- the user's view as the picture, and clicked spots ----
+  /** Nearest hit of a ray on the room: the splat (what the user sees) or set.glb (the grey-box mesh). */
+  function hitRoom(rc: THREE.Raycaster) {
+    const hits: { point: THREE.Vector3; distance: number }[] = [];
+    const s = o.splat?.();
+    if (s) { const out: { distance: number; point: THREE.Vector3; object: THREE.Object3D }[] = []; s.raycast(rc, out as unknown as THREE.Intersection[]); hits.push(...out); }
+    if (room) { const h = rc.intersectObject(room, true)[0]; if (h) hits.push(h); }
+    return hits.sort((a, b) => a.distance - b.distance)[0] ?? null;
+  }
+  /** What the user is looking at, as a JPEG no wider than 1600 px, with the camera that saw it. The product and
+   *  the marker are hidden for it, so the finder sees only the room. */
+  function captureView() {
+    const was = layer.visible, mark = marker.visible;
+    layer.visible = marker.visible = false;
+    o.renderer.render(o.scene, o.camera);
+    const src = o.renderer.domElement, k = Math.min(1, 1600 / src.width);
+    const c = Object.assign(document.createElement("canvas"), { width: Math.round(src.width * k), height: Math.round(src.height * k) });
+    c.getContext("2d")!.drawImage(src, 0, 0, c.width, c.height);
+    layer.visible = was; marker.visible = mark;
+    const cam = o.camera.clone();
+    cam.updateMatrixWorld(true);
+    return { image: c.toDataURL("image/jpeg", 0.9), width: c.width, height: c.height, cam };
+  }
+  /** Where a world point is in a captured picture, as normalised u, v (0..1, top left), or null if behind. */
+  const toPicture = (p: THREE.Vector3, cam: THREE.PerspectiveCamera): [number, number] | null => {
+    const v = p.clone().project(cam);
+    return v.z > 1 ? null : [(v.x + 1) / 2, (1 - v.y) / 2];
+  };
+  // A clicked spot in the room: a small pin until the product is placed there.
+  let picked: THREE.Vector3 | null = null, picking = false;
+  const marker = new THREE.Group();
+  const pin = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffd479, depthTest: false, transparent: true }));
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 6, 8), new THREE.MeshBasicMaterial({ color: 0xffd479, depthTest: false, transparent: true }));
+  stem.position.y = 3;
+  marker.add(pin, stem);
+  marker.renderOrder = 15;
+  marker.visible = false;
+  o.scene.add(marker);
+  function setPicked(p: THREE.Vector3 | null) {
+    picked = p;
+    marker.visible = !!p;
+    if (p) { marker.position.copy(p); marker.scale.setScalar(Math.max(0.01, p.distanceTo(o.camera.position) * 0.008)); }
+  }
+
+  /** "put it on the bench", a click on the bench, or both. A click alone is placed here, free; words go to the
+   *  server, which finds the object in what the user is looking at (guided by the click, if any). */
+  async function placeByWords(text: string, spot: THREE.Vector3 | null = null) {
     if (!placed) throw new Error("put a product in the room first");
-    const res = await fetch("/api/place", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scene: sceneName, text }) });
+    const shot = captureView();
+    if (!text) {
+      if (!spot) throw new Error("type where it goes, or click a spot in the room first");
+      const at = toPicture(spot, shot.cam);
+      if (!at) throw new Error("the spot you clicked is behind the camera; turn toward it and try again");
+      // Points around the click, to tell a flat top from a wall.
+      const d = 0.012, samples: [number, number][] = [];
+      for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) samples.push([at[0] + i * d, at[1] + j * d * (shot.width / shot.height)]);
+      const said = placeAt({ intent: { target: "the spot you clicked", relation: "auto", side: null, phrase: "" }, phrase: "spot you clicked", score: null, box: [at[0], at[1], 0.05, 0.05], anchor: at, samples, matches: 1, plateUrl: shot.image }, shot.cam);
+      lastFound = null;
+      showFound();
+      setPicked(null);
+      return said;
+    }
+    const uv = spot ? toPicture(spot, shot.cam) : null;
+    const res = await fetch("/api/place", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scene: sceneName, text, image: shot.image, point: uv ? [uv[0] * shot.width, uv[1] * shot.height] : null }) });
     const out = await res.json();
     if (!res.ok) throw new Error(out.error);
-    if (!out.found) throw new Error(`Could not find "${out.intent.target}" (or ${out.intent.synonyms.join(", ")}) in the room picture. It may be out of view; place it by hand.`);
+    if (!out.found) throw new Error(`Could not find "${out.intent.target}" (or ${out.intent.synonyms.join(", ")}) in your view. Turn toward it, or click on it and try again.`);
+    out.found.plateUrl = shot.image; // show what was found on the picture that was sent
     lastFound = out.found;
-    const said = placeAt(out.found);
+    const said = placeAt(out.found, shot.cam);
     showFound();
+    setPicked(null);
     return said;
   }
 
@@ -466,6 +533,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     #product .msg.bad { color: #ff8a8a; }
     #product .words { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid #23324a; background: #18202c; border-radius: 8px; }
     #product .words b { font-size: 12.5px; }
+    #product .words button.picking { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; }
     #product .found { position: relative; border-radius: 6px; overflow: hidden; }
     #product .found img { display: block; width: 100%; }
     #product .found i { position: absolute; border: 2px solid #6ea8ff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }`;
@@ -476,9 +544,10 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   const tiltIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productTilt" }), tiltOut = el("output");
   const rollIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productRoll" }), rollOut = el("output");
   const uprightBtn = el("button", { textContent: "Upright" });
-  const wordsIn = el("input", { type: "text", id: "productWords", placeholder: "e.g. put it on the desk, or next to the sofa" }), wordsBtn = el("button", { textContent: "Place it" });
+  const wordsIn = el("input", { type: "text", id: "productWords", placeholder: "e.g. on the bench, next to the sofa" }), wordsBtn = el("button", { textContent: "Place it" });
   const wordsMsg = el("p", { className: "msg" }), foundBox = el("div", { className: "found", hidden: true });
-  const words = el("div", { className: "words" }, el("b", { textContent: "Say where it goes" }), el("div", { className: "row", style: "margin-top:0" }, wordsIn, wordsBtn), wordsMsg, foundBox);
+  const words = el("div", { className: "words" }, el("b", { textContent: "Say or click where it goes" }), el("div", { className: "row", style: "margin-top:0" }, wordsIn, wordsBtn),
+    el("p", { className: "cost", textContent: "Type where it goes, or leave it empty and click the spot after pressing Place it. Alt+click an object to point the words at it." }), wordsMsg, foundBox);
   const edit = el("div", { hidden: true },
     words,
     el("div", { className: "row" }, el("label", { textContent: "Longest side" }), sizeIn, el("label", { textContent: "m" })),
@@ -491,18 +560,40 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   const photoIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp" }), nameIn = el("input", { type: "text", placeholder: "Name, for example: blue kettle" });
   const newSizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10", placeholder: "0.30" }), makeBtn = el("button", { textContent: "Make 3D model", className: "primary" });
   makeBtn.style.marginTop = "10px";
+  // A 3D model made elsewhere: any common format, converted to GLB here (web/modelImport.ts), then prepared on the
+  // server like every other product. Free.
+  const modelIn = el("input", { type: "file", multiple: true, accept: ACCEPT, id: "modelFile" }), modelNameIn = el("input", { type: "text", placeholder: "Name, for example: oak chair" });
+  const modelSizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10", placeholder: "0.30" }), upSel = el("select", {}, el("option", { value: "y", textContent: "Y is up (most models)" }), el("option", { value: "z", textContent: "Z is up (CAD, 3D printing)" }));
+  const uploadBtn = el("button", { textContent: "Add this model", className: "primary" });
+  uploadBtn.style.marginTop = "10px";
+  modelNameIn.addEventListener("input", () => delete modelNameIn.dataset.auto);
+  modelIn.addEventListener("change", () => {
+    const main = [...(modelIn.files ?? [])].find((f) => /\.(glb|gltf|obj|fbx|stl|ply|dae|3mf|usdz|3ds)$/i.test(f.name));
+    if (!main) return;
+    // Name it after the file, unless the user typed a name of their own.
+    if (!modelNameIn.value || modelNameIn.dataset.auto) { modelNameIn.value = main.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " "); modelNameIn.dataset.auto = "1"; }
+    upSel.value = defaultUp(main.name);
+  });
   const msg = el("p", { className: "msg" });
   const panel = el("div", { id: "product", hidden: true },
     el("h2", { textContent: "Product" }),
     el("div", { className: "row" }, pickSel, placeBtn),
     edit,
     el("details", {},
+      el("summary", { textContent: "Use your own 3D model" }),
+      el("p", { className: "cost", textContent: "A model made anywhere else: .glb, .gltf, .obj, .fbx, .stl, .ply, .dae, .3mf, .usdz or .3ds. Pick its .mtl, .bin and texture files together with it, if it has any. Free." }),
+      modelIn,
+      el("div", { className: "row" }, modelNameIn),
+      el("div", { className: "row" }, el("label", { textContent: "Longest side" }), modelSizeIn, el("label", { textContent: "m" })),
+      el("div", { className: "row" }, upSel),
+      uploadBtn),
+    el("details", {},
       el("summary", { textContent: "New product from a photo" }),
       photoIn,
       el("div", { className: "row" }, nameIn),
       el("div", { className: "row" }, el("label", { textContent: "Longest side" }), newSizeIn, el("label", { textContent: "m" })),
       makeBtn,
-      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.80 (Meshy 7.1) and a few minutes. A photo you have already used loads for free." })),
+      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 (Rodin 2.5) and a few minutes. A photo you have already used loads for free." })),
     msg, style);
   const tabBox = document.getElementById("tab-product");
   if (tabBox) tabBox.insertBefore(panel, tabBox.querySelector("button.next"));
@@ -559,18 +650,42 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   tiltIn.addEventListener("input", () => { if (placed) { pivot.rotation.x = THREE.MathUtils.degToRad(Number(tiltIn.value)); changed(); } });
   rollIn.addEventListener("input", () => { if (placed) { pivot.rotation.z = THREE.MathUtils.degToRad(Number(rollIn.value)); changed(); } });
   uprightBtn.addEventListener("click", () => { if (placed) { pivot.rotation.x = pivot.rotation.z = 0; changed(); } });
+  function showPick() {
+    wordsBtn.textContent = picking ? "Click the spot in the room…" : "Place it";
+    wordsBtn.classList.toggle("picking", picking);
+    o.main.style.cursor = picking ? "crosshair" : "";
+  }
+  window.addEventListener("keydown", (e) => { if (picking && e.key === "Escape") { picking = false; showPick(); wordsMsg.textContent = ""; } });
+  // Picking (Place it with no words): the next click places the product there. Alt+click, any time: marks the
+  // object the words are about. Either way the click does not turn the view.
+  o.main.addEventListener("pointerdown", (e) => {
+    if ((!picking && !e.altKey) || !placed || e.target !== canvas || e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    aim(e);
+    const h = hitRoom(ray);
+    const placeNow = picking;
+    picking = false;
+    showPick();
+    if (!h) { wordsMsg.className = "msg bad"; wordsMsg.textContent = "Nothing of the room there; click on a surface."; return; }
+    setPicked(h.point.clone());
+    if (placeNow) runWords();
+    else { wordsMsg.className = "msg"; wordsMsg.textContent = "Marked. Type what is there (\"on the bench\") and press Place it."; }
+  }, true);
   const runWords = async () => {
     const text = wordsIn.value.trim();
-    if (text.length < 3) return wordsIn.focus();
+    if (text.length > 0 && text.length < 3) return wordsIn.focus();
+    if (!text && !picked) { picking = true; showPick(); wordsMsg.className = "msg"; wordsMsg.textContent = "Click the spot in the room where it goes (Esc to cancel)."; return; }
     wordsBtn.disabled = true;
     wordsMsg.className = "msg";
-    wordsMsg.textContent = "Looking for it in the room… (about 5 to 10 s)";
-    try { wordsMsg.textContent = await placeByWords(text); }
+    wordsMsg.textContent = text ? "Looking for it in your view… (about 5 to 10 s)" : "Placing it…";
+    try { wordsMsg.textContent = await placeByWords(text, picked); }
     catch (e) { wordsMsg.className = "msg bad"; wordsMsg.textContent = String((e as Error).message ?? e); }
     finally { wordsBtn.disabled = false; }
   };
   wordsBtn.addEventListener("click", runWords);
-  wordsIn.addEventListener("keydown", (e) => { if (e.key === "Enter") runWords(); });
+  twoClicks(wordsBtn, { armed: () => paidText("about 1¢"), when: () => !!wordsIn.value.trim() && !picking }); // a click alone is free
+  wordsIn.addEventListener("keydown", (e) => { if (e.key === "Enter") wordsBtn.click(); }); // through the same paid check
   resetBtn.addEventListener("click", () => { if (placed) { pivot.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0, "YXZ"); changed(); } });
   heightIn.addEventListener("input", () => { const v = Number(heightIn.value); if (placed && v >= 0 && v <= 5) { pivot.position.y = v; changed(); } });
   floorBtn.addEventListener("click", () => { if (placed) { pivot.position.y = 0; changed(); } });
@@ -594,6 +709,25 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       makeBtn.disabled = false;
     }
   }
+  uploadBtn.addEventListener("click", async () => {
+    const files = [...(modelIn.files ?? [])], size = Number(modelSizeIn.value);
+    if (!files.length) return say("Choose a 3D model file first.", true);
+    if (!(size >= 0.01 && size <= 10)) return say("Type the product's longest side in metres, for example 0.30.", true);
+    uploadBtn.disabled = true;
+    try {
+      say("Reading the model…");
+      const m = await toGlb(files, upSel.value as "y" | "z");
+      say(`Read it: ${m.triangles.toLocaleString()} triangles${m.textures ? `, ${m.textures} texture${m.textures === 1 ? "" : "s"}` : ", no textures"}. Sending…`);
+      const name = modelNameIn.value.trim() || m.name;
+      const res = await fetch(`/api/product-model?${new URLSearchParams({ name, size: String(size), file: files.map((f) => f.name).join(", ") })}`, { method: "POST", body: m.glb });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error);
+      if (m.missing.length) say(`Note: the model refers to ${m.missing.join(", ")}, which you did not pick; those parts will have no texture.`, true);
+      await follow(out.id);
+    } catch (e) { say(String((e as Error).message ?? e), true); refreshProducts(); }
+    finally { uploadBtn.disabled = false; }
+  });
+  twoClicks(makeBtn, { armed: () => paidText("about $0.40 (Rodin 2.5)") });
   makeBtn.addEventListener("click", async () => {
     const file = photoIn.files?.[0], size = Number(newSizeIn.value);
     if (!file) return say("Choose a photo first.", true);
@@ -626,7 +760,19 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     },
     get manifest() { return manifest; },
     /** "hang this piece on the billboard" (also used by the shot planner). Returns what was done. */
-    placeByWords,
+    placeByWords: (text: string) => placeByWords(text, null),
+    /** Hide (or show) the turn ring and the pin, e.g. while the colour preview renders. Returns how to undo it. */
+    helpers(on: boolean, greyProduct = false) {
+      const h = handle.visible, m = marker.visible;
+      if (!on) handle.visible = marker.visible = false;
+      // Grey preview: the product plain grey, like the grey-box stand-in the finish model knows.
+      const swapped: [THREE.Mesh, THREE.Material | THREE.Material[]][] = [];
+      if (greyProduct && placed) {
+        const grey = new THREE.MeshStandardMaterial({ color: 0x9a9a9a, roughness: 0.85, metalness: 0 }); // mid grey: stands out from white gallery walls
+        placed.model.traverse((x) => { const mesh = x as THREE.Mesh; if (mesh.isMesh) { swapped.push([mesh, mesh.material]); mesh.material = grey; } });
+      }
+      return () => { handle.visible = h; marker.visible = m; for (const [mesh, mat] of swapped) mesh.material = mat; };
+    },
     /** Resolves when the last change to the product has been written to scene.json. */
     saved: () => pendingSave,
     /** Where the product stands right now, in metres: bottom centre on the floor, width / height / depth, turn. */

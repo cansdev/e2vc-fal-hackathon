@@ -4,7 +4,8 @@
 export const EP = {
   subject: "fal-ai/sam-3/3d-objects",
   subjectHunyuan: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", // fal's pick; candidate, see ARCHITECTURE section 11
-  subjectMeshy: "meshy/v7.1/image-to-3d",                   // product photo -> textured GLB (server/product.ts); $0.80 a model
+  subjectMeshy: "meshy/v7.1/image-to-3d",                   // was the product model until 28 Nov evening; $0.80 a model
+  subjectRodin: "fal-ai/hyper3d/rodin/v2.5",                // product photo -> textured GLB (server/product.ts); $0.40 a model
   finishFallback: "minimax/h3-max/reference-to-video",      // plan B if 3d-to-video fails
   setPlate: "google/nano-banana-2.1/edit",
   setGeometry: "microsoft/moge-3",
@@ -87,6 +88,26 @@ export interface SubjectMeshyOutput {
   texture_urls?: unknown[];
   thumbnail?: FalFile | null;
   seed?: number | null;
+}
+
+// ---- Product mesh: fal-ai/hyper3d/rodin/v2.5 (schema read 28 Nov 2026; not yet run) ----
+// Hyper3D Rodin Gen-2.5, image to 3D. $0.40 per generation (published). Up to 5 images of the same object.
+export interface SubjectRodinInput {
+  image_urls: string[];            // 1-5 views of the same object
+  prompt?: string;                 // optional; auto-generated from the images when empty
+  tier?: "Gen-2.5-Minimum" | "Gen-2.5-Extreme-Low" | "Gen-2.5-Low" | "Gen-2.5-Medium" | "Gen-2.5-High" | "Gen-2.5-Extreme-High"; // default High
+  quality_mesh_option?: "Auto" | "20K Triangle" | "50K Triangle" | "150K Triangle" | "500K Triangle" | "1M Triangle" | "2M Triangle" | "4K Quad" | "8K Quad" | "18K Quad" | "50K Quad" | "100K Quad" | "200K Quad" | "2K Triangle";
+  material?: "PBR" | "Shaded" | "All" | "None"; // default All
+  texture_delight?: boolean;       // remove baked lighting from the textures
+  geometry_file_format?: "glb" | "usdz" | "fbx" | "obj" | "stl";
+  seed?: number | null;
+  use_original_alpha?: boolean;
+}
+export interface SubjectRodinOutput {
+  model_mesh: FalFile;
+  model_meshes?: FalFile[];
+  textures: FalFile[];
+  seed: number;
 }
 
 // ---- Set plate: google/nano-banana-2.1/edit ----

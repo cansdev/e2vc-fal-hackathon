@@ -1,0 +1,24 @@
+{
+  "id": "meshy-ai-blush-petal-elegance-20261128-texture-715498",
+  "name": "Meshy AI Blush Petal Elegance 20261128 texture",
+  "glb": "model.glb",
+  "proxy": "proxy.glb",
+  "source": "source.glb",
+  "sourceFile": "Meshy_AI_Blush_Petal_Elegance_20261128_texture.glb",
+  "uploaded": true,
+  "realSizeM": 0.2,
+  "model": {
+    "trianglesIn": 30602,
+    "triangles": 30602,
+    "proxyTriangles": 4996,
+    "unitSize": [
+      0.5496,
+      1,
+      0.4407
+    ],
+    "turnDeg": 0,
+    "turnScores": [],
+    "megabytes": 3.61
+  },
+  "thumb": "refs/front34R.png"
+}

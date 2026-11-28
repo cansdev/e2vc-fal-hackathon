@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { productApi } from "./productApi";
@@ -16,7 +16,7 @@ const saveRenders: Plugin = {
     server.middlewares.use("/api/render", (req, res) => {
       const q = new URL(req.url ?? "", "http://x").searchParams;
       const [scene, name, ext] = [q.get("scene") ?? "", q.get("name") ?? "", q.get("ext") ?? ""];
-      const ok = req.method === "POST" && /^[\w-]+$/.test(scene) && /^[\w-]+$/.test(name) && (ext === "mp4" || ext === "json");
+      const ok = req.method === "POST" && /^[\w-]+$/.test(scene) && /^[\w-]+$/.test(name) && (ext === "mp4" || ext === "json" || ext === "jpg");
       if (!ok) { res.statusCode = 400; res.end("bad request"); return; }
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
@@ -58,6 +58,26 @@ const sceneApi: Plugin = {
         };
       });
       json(res, 200, { scenes: list, building: running?.name ?? null });
+    });
+
+    // POST /api/scene-delete {name}: the room's folder is MOVED to deleted-scenes/<name>-<time>/ (outside the app,
+    // gitignored), so a mistake can be undone by moving it back. Never while it is being built.
+    server.middlewares.use("/api/scene-delete", (req, res) => {
+      if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+      const chunks: Buffer[] = [];
+      req.on("data", (c: Buffer) => chunks.push(c));
+      req.on("end", () => {
+        let name = "";
+        try { name = String(JSON.parse(Buffer.concat(chunks).toString("utf8")).name ?? ""); } catch { return json(res, 400, { error: "body must be JSON" }); }
+        const dir = join(ROOT, "scenes", name);
+        if (!/^[\w-]+$/.test(name) || !existsSync(join(dir, "scene.json")) && !existsSync(join(dir, "status.json"))) return json(res, 404, { error: `no room "${name}"` });
+        if (running?.name === name) return json(res, 409, { error: `"${name}" is still being built` });
+        const to = join(ROOT, "deleted-scenes", `${name}-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+        mkdirSync(join(ROOT, "deleted-scenes"), { recursive: true });
+        try { renameSync(dir, to); }
+        catch { cpSync(dir, to, { recursive: true }); rmSync(dir, { recursive: true, force: true }); } // a file still open on Windows
+        json(res, 200, { ok: true, movedTo: `deleted-scenes/${to.split(/[\\/]/).pop()}` });
+      });
     });
 
     server.middlewares.use("/api/scene", (req, res) => {

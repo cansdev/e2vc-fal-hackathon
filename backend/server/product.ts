@@ -1,7 +1,8 @@
 // server/product.ts: one photo of a real product -> products/<id>/, a mesh that can stand in any scene.
 //   1. cut-out     fal-ai/birefnet/v2 keeps the product's own pixels and drops the background
 //   2. frame       crop to the product, pad, square, on white (what the 3D model wants: one object, filling the frame)
-//   3. mesh        meshy/v7.1/image-to-3d, textured, no PBR, triangles ($0.80; was Hunyuan 3D v3.1 Pro until 28 Nov)
+//   3. mesh        fal-ai/hyper3d/rodin/v2.5, High tier, 150K triangles, PBR, lighting removed from the textures ($0.40;
+//                  Hunyuan 3D v3.1 Pro until 28 Nov, then briefly Meshy 7.1)
 //   4. optimise    simplify to ~40k triangles, textures to 1024 px, and NORMALISE: bottom centre at the origin,
 //                  Y up, longest side = 1, front toward +Z. A scene then only needs position, turn and size.
 //   5. proxy       the same mesh, grey and ~5k triangles, for the grey-box render
@@ -17,7 +18,7 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { EP, type FalFile, type SubjectMeshyInput, type SubjectMeshyOutput } from "./endpoints.js";
+import { EP, type FalFile, type SubjectRodinInput, type SubjectRodinOutput } from "./endpoints.js";
 import { run, upload } from "./fal.js";
 import { productRefs } from "./postprocess/productRefs.js";
 import { fetchAsset } from "./set.js";
@@ -205,6 +206,36 @@ export async function productGlb(i: { id: string; glb: string; name?: string; re
   return next;
 }
 
+/** A NEW product from a 3D model made outside the app (the page has already turned .obj / .fbx / .stl / ... into
+ *  one GLB, web/modelImport.ts). FREE and local: steps 4 to 6 of a photo-made product.
+ *  Usage: npm run stage -- productModel "@products/<id>/input.json"   (the scene page writes that file)
+ *         input: { "id": "chair", "name": "Oak chair", "glb": "products/chair/source.glb", "realSizeM": 0.9 } */
+export async function productModel(i: { id: string; name?: string; glb: string; realSizeM: number; sourceFile?: string; previewTris?: number; proxyTris?: number }) {
+  if (!/^[\w-]+$/.test(i.id)) throw new Error("id: letters, digits, - and _ only");
+  if (!(i.realSizeM >= 0.01 && i.realSizeM <= 10)) throw new Error("realSizeM: the longest side in metres, 0.01 to 10");
+  const dir = join("products", i.id), name = i.name ?? i.id;
+  mkdirSync(dir, { recursive: true });
+  status(i.id, { id: i.id, name, realSizeM: i.realSizeM, done: false, error: null, stage: "optimise", message: "Making the model light enough for the browser" });
+  try {
+    const source = join(dir, "source.glb");
+    if (join(i.glb) !== source) copyFileSync(i.glb, source);
+    const model = await prepareModel({ glb: source, outDir: dir, previewTris: i.previewTris, proxyTris: i.proxyTris });
+    const info: Record<string, unknown> = { id: i.id, name, glb: "model.glb", proxy: "proxy.glb", source: "source.glb", sourceFile: i.sourceFile, uploaded: true, realSizeM: i.realSizeM, model };
+    writeFileSync(join(dir, "product.json"), JSON.stringify(info, null, 2));
+    status(i.id, { stage: "references", message: "Rendering the reference pictures" });
+    try {
+      await productRefs({ glb: join(dir, "model.glb"), out: join(dir, "refs"), size: 1024 });
+      info.thumb = "refs/front34R.png";
+      writeFileSync(join(dir, "product.json"), JSON.stringify(info, null, 2));
+    } catch (e) { console.error("reference renders failed (the product is still usable):", e); }
+    status(i.id, { done: true, stage: "done", message: "Product ready" });
+    return info;
+  } catch (e) {
+    status(i.id, { done: true, stage: "error", error: String(e instanceof Error ? e.message : e) });
+    throw e;
+  }
+}
+
 export async function product(i: ProductInput) {
   if (!/^[\w-]+$/.test(i.id)) throw new Error("id: letters, digits, - and _ only");
   if (!(i.realSizeM >= 0.01 && i.realSizeM <= 10)) throw new Error("realSizeM: the longest side in metres, 0.01 to 10");
@@ -239,22 +270,22 @@ export async function product(i: ProductInput) {
     }
 
     status(i.id, { stage: "mesh", message: "Building the 3D model (this is the long step)" });
-    // Meshy 7.1: the framed cut-out on white. Its triangle count is cut to previewTris afterwards (prepareModel),
-    // so asking for more than that buys nothing in the browser.
-    const meshInput: SubjectMeshyInput = { image_url: await upload(framed, "image/png"), topology: "triangle", target_polycount: 60_000, symmetry_mode: "auto", should_remesh: true, should_texture: true, enable_pbr: false };
-    const mesh = await run<SubjectMeshyOutput>("product_mesh", EP.subjectMeshy, meshInput as unknown as Record<string, unknown>);
-    const source = await fetchAsset(mesh.data.model_glb.url, ".glb");
+    // Rodin 2.5: the framed cut-out on white. Its triangle count is cut to previewTris afterwards (prepareModel),
+    // so 150K is plenty; lighting is taken out of the textures, the room's light is applied when rendering.
+    const meshInput: SubjectRodinInput = { image_urls: [await upload(framed, "image/png")], tier: "Gen-2.5-High", quality_mesh_option: "150K Triangle", material: "PBR", texture_delight: true, geometry_file_format: "glb", seed: 1 };
+    const mesh = await run<SubjectRodinOutput>("product_mesh", EP.subjectRodin, meshInput as unknown as Record<string, unknown>);
+    const source = await fetchAsset(mesh.data.model_mesh.url, ".glb");
 
     status(i.id, { stage: "optimise", message: "Making the model light enough for the browser" });
     const model = await prepareModel({ glb: source, outDir: dir, photoMask, previewTris: i.previewTris, proxyTris: i.proxyTris });
 
     const info = {
       id: i.id, name, glb: "model.glb", proxy: "proxy.glb", thumb: undefined as string | undefined, realSizeM: i.realSizeM,
-      photo: "photo-upright.jpg", cutout: "cutout.png", framed: "framed.png", sourceGlbUrl: mesh.data.model_glb.url,
+      photo: "photo-upright.jpg", cutout: "cutout.png", framed: "framed.png", sourceGlbUrl: mesh.data.model_mesh.url,
       photoCoverage: round(box.cover), model,
       calls: [
         { endpoint: CUTOUT, requestId: cut.requestId, seconds: round(cut.seconds, 1), cached: cut.cached },
-        { endpoint: EP.subjectMeshy, requestId: mesh.requestId, seconds: round(mesh.seconds, 1), cached: mesh.cached },
+        { endpoint: EP.subjectRodin, requestId: mesh.requestId, seconds: round(mesh.seconds, 1), cached: mesh.cached },
       ],
     };
     writeFileSync(join(dir, "product.json"), JSON.stringify(info, null, 2));

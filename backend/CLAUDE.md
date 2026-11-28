@@ -40,7 +40,8 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
 | Stage | Endpoint | Key inputs | Pricing (public rules) |
 |---|---|---|---|
 | Subject | `fal-ai/sam-3/3d-objects` | image_url, prompt (DEFAULT "car", always set it), box_prompts/point_prompts, export_textured_glb, seed | $0.02 per unit |
-| Product mesh (since 28 Nov, not yet run) | `meshy/v7.1/image-to-3d` | image_url (framed cut-out on white), topology triangle, target_polycount 60k, symmetry auto, should_texture, enable_pbr false | $0.80 per generation |
+| Product mesh (since 28 Nov evening, not yet run) | `fal-ai/hyper3d/rodin/v2.5` | image_urls [framed cut-out on white], tier Gen-2.5-High, quality_mesh_option 150K Triangle, material PBR, texture_delight, glb; output model_mesh | $0.40 per generation |
+| Product mesh (replaced) | `meshy/v7.1/image-to-3d` | image_url, topology, target_polycount | $0.80 per generation |
 | Subject (old, replaced by Meshy) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
 | Set plate (optional) | `google/nano-banana-2.1/edit` | image_urls, prompt | token based, 1K default |
 | Set geometry | `microsoft/moge-3` | image_url | $0.015/MP, rounded up, min 1 MP |

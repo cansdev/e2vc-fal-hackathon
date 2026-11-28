@@ -1,5 +1,23 @@
 {
   "version": 1,
+  "subject": {
+    "assetUrl": "/products/meshy-ai-blush-petal-elegance-20261128-texture-715498/model.glb",
+    "proxyGlbUrl": "/products/meshy-ai-blush-petal-elegance-20261128-texture-715498/proxy.glb",
+    "realSizeM": 0.2,
+    "sourcePhotoUrl": "",
+    "productId": "meshy-ai-blush-petal-elegance-20261128-texture-715498",
+    "transform": {
+      "position": [
+        -1.7959,
+        0.1364,
+        0.3905
+      ],
+      "rotationY": 0.0039,
+      "scale": 0.2,
+      "tiltX": 0,
+      "tiltZ": 0
+    }
+  },
   "set": {
     "plateUrl": "https://v3b.fal.media/files/b/0ab44522/peGTx8MWJjfwq8H0tM6fk_1795863381075.png",
     "glbUrl": "set.glb",
