@@ -8,6 +8,7 @@ On stage show raw and finished side by side with the camera path drawn over both
 claim (1) and (2). Do not try to run the finish live.
 
 ## 1. Repo layout
+Everything below sits inside `backend/` (moved there 28 Nov at the user's request, one package).
 ```
 server/   Node + TS (Hono or Express). Owns FAL_KEY, fal calls, cache, calls.jsonl, storage uploads.
 web/      Vite + three.js + Spark. Scene, director UI, frustum gizmos, deterministic renderer.

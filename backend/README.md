@@ -3,6 +3,9 @@
 One product photo + a written brief -> a multi-shot ad rendered from one metric 3D scene with exact camera paths.
 Rules and endpoint table: `CLAUDE.md`. Settled design: `docs/ARCHITECTURE.md`. Who does what: `docs/HANDOFF.md`.
 
+Everything lives in `backend/`; run all commands from there.
+
+    cd backend
     npm i
     cp .env.example .env                              # add FAL_KEY (server side only)
     npm run stage -- moge "@inputs/moge-loft.json"    # stages: subject, plate, moge, finish, sound
