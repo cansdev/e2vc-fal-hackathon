@@ -1,0 +1,436 @@
+{
+  "text": "Capture the piece on the bulletin board. First start by closing in on it, get further back, and then give a view of the room. End with closing in on it again.",
+  "panoRadiusM": 1.8,
+  "brief": {
+    "title": "Bulletin Board Reveal",
+    "mood": "calm, deliberate pace, intimate closeups bracketing a brief room reveal",
+    "shots": [
+      {
+        "id": "c1",
+        "framing": "medium",
+        "angle": "front34L",
+        "height": "low",
+        "focus": "center",
+        "lens": "normal",
+        "move": "dolly_in",
+        "orbitDeg": null,
+        "endFraming": "close",
+        "durationS": 3,
+        "transitionIn": "cut",
+        "travelS": null,
+        "note": "Open by closing in on the sticker set against the board.",
+        "place": {
+          "position": [
+            -0.2998,
+            0.4811,
+            0.6826
+          ]
+        }
+      },
+      {
+        "id": "s4",
+        "framing": "wide",
+        "angle": "front34L",
+        "height": "low",
+        "focus": "center",
+        "lens": "normal",
+        "move": "dolly_out",
+        "orbitDeg": null,
+        "endFraming": "medium",
+        "durationS": 3,
+        "transitionIn": "move",
+        "travelS": 1,
+        "note": "Pull back from the sticker to ease outward.",
+        "place": {
+          "position": [
+            0.1947,
+            1.7726,
+            1.8221
+          ]
+        }
+      },
+      {
+        "id": "s5",
+        "framing": "close",
+        "angle": "front34L",
+        "height": "eye",
+        "focus": "center",
+        "lens": "tele",
+        "move": "dolly_in",
+        "orbitDeg": null,
+        "endFraming": "close",
+        "durationS": 3,
+        "transitionIn": "move",
+        "travelS": 1,
+        "note": "Close in once more on the sticker to end the ad."
+      }
+    ]
+  },
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 11,
+    "shots": [
+      {
+        "id": "c1",
+        "startS": 0,
+        "endS": 3,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.2998,
+              0.4811,
+              0.6826
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          },
+          {
+            "t": 3,
+            "position": [
+              -1.3002,
+              0.9445,
+              0.2914
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "c1",
+          "framing": "medium",
+          "anchor": "front34L",
+          "move": "dolly_in",
+          "durationS": 3,
+          "transitionIn": "cut",
+          "note": "Open by closing in on the sticker set against the board."
+        }
+      },
+      {
+        "id": "s4-in",
+        "startS": 3,
+        "endS": 4,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.3002,
+              0.9445,
+              0.2914
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          },
+          {
+            "t": 1,
+            "position": [
+              0.1947,
+              1.7726,
+              1.8221
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s4-in",
+          "framing": "wide",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s4",
+        "startS": 4,
+        "endS": 7,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              0.1947,
+              1.7726,
+              1.8221
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          },
+          {
+            "t": 3,
+            "position": [
+              -1.1994,
+              1.7271,
+              0.8469
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s4",
+          "framing": "wide",
+          "anchor": "front34L",
+          "move": "dolly_out",
+          "durationS": 3,
+          "transitionIn": "move",
+          "note": "Pull back from the sticker to ease outward."
+        }
+      },
+      {
+        "id": "s5-in",
+        "startS": 7,
+        "endS": 8,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.1994,
+              1.7271,
+              0.8469
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          },
+          {
+            "t": 1,
+            "position": [
+              -2.0892,
+              1.8175,
+              0.3065
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s5-in",
+          "framing": "close",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s5",
+        "startS": 8,
+        "endS": 11,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -2.0892,
+              1.8175,
+              0.3065
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          },
+          {
+            "t": 3,
+            "position": [
+              -2.4024,
+              1.7595,
+              0.0545
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s5",
+          "framing": "close",
+          "anchor": "front34L",
+          "move": "dolly_in",
+          "durationS": 3,
+          "transitionIn": "move",
+          "note": "Close in once more on the sticker to end the ad."
+        }
+      }
+    ]
+  },
+  "report": [
+    {
+      "id": "c1",
+      "changes": [],
+      "warnings": [
+        "This camera is outside the arc the room was captured from. The preview has grey gaps here, and the finish may invent this part of the room."
+      ],
+      "lensMm": [
+        154,
+        154
+      ],
+      "distanceM": [
+        3.0082,
+        1.8384
+      ],
+      "fill": [
+        0.55,
+        0.9
+      ],
+      "frames": [
+        0,
+        72
+      ],
+      "travel": null,
+      "placed": true,
+      "outside": true,
+      "start": [
+        -0.2998,
+        0.4811,
+        0.6826
+      ],
+      "inZone": true
+    },
+    {
+      "id": "s4",
+      "changes": [],
+      "warnings": [],
+      "lensMm": [
+        104,
+        104
+      ],
+      "distanceM": [
+        3.7443,
+        2.0423
+      ],
+      "fill": [
+        0.3,
+        0.55
+      ],
+      "frames": [
+        96,
+        168
+      ],
+      "travel": {
+        "frames": [
+          72,
+          96
+        ],
+        "seconds": 1
+      },
+      "placed": true,
+      "outside": false,
+      "start": [
+        0.1947,
+        1.7726,
+        1.8221
+      ],
+      "inZone": true
+    },
+    {
+      "id": "s5",
+      "changes": [],
+      "warnings": [],
+      "lensMm": [
+        85,
+        85
+      ],
+      "distanceM": [
+        1.0154,
+        0.6093
+      ],
+      "fill": [
+        0.9,
+        1.5
+      ],
+      "frames": [
+        192,
+        264
+      ],
+      "travel": {
+        "frames": [
+          168,
+          192
+        ],
+        "seconds": 1
+      },
+      "placed": false,
+      "outside": false,
+      "start": [
+        -2.0892,
+        1.8175,
+        0.3065
+      ],
+      "inZone": true
+    }
+  ],
+  "takes": [
+    {
+      "shotIds": [
+        "c1",
+        "s4",
+        "s5"
+      ],
+      "frames": [
+        0,
+        264
+      ],
+      "seconds": 11
+    }
+  ]
+}

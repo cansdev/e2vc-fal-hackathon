@@ -119,7 +119,10 @@ export function shotsApi(ROOT: string): Plugin {
           if (!body.shotList?.shots?.length) return json(res, 400, { error: "there are no shots to render" });
           // The same cameras + the same product placement = the same video: rendered once, then reused.
           const scene = readJson(sceneFile);
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, v: 1 })).slice(0, 10)}-grey`;
+          // ... and the same model files: a product whose model was swapped (productGlb) renders again.
+          const fileOf = (u?: string) => (u && u.startsWith("/products/") ? join(ROOT, u) : u ? join(ROOT, "scenes", body.scene, u) : "");
+          const stamp = [scene?.subject?.proxyGlbUrl, scene?.subject?.assetUrl].map(fileOf).map((f) => (f && existsSync(f) ? [statSync(f).size, Math.round(statSync(f).mtimeMs)] : null));
+          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, v: 1 })).slice(0, 10)}-grey`;
           const dir = join(ROOT, "renders", body.scene);
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {
@@ -185,7 +188,7 @@ export function shotsApi(ROOT: string): Plugin {
           .split(/(?<=[.!?])\s+/).filter((s) => !/\b(camera|lens|mm|wide[- ]angle|photo(graph)?|shot|render(ed)?|panorama|360|view)\b/i.test(s)).join(" ").slice(0, 900);
         const cm = Math.round((subject.realSizeM ?? product.realSizeM ?? 0.3) * 100);
         const productName = product.name ?? pid;
-        const prompt = `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object on the floor is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, standing on the floor with a soft contact shadow. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
+        const prompt = `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object${subject.placement ? "" : " on the floor"} is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow"}. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
         const mood = meta.brief?.mood?.trim();
         const soundPrompt = `${mood ? `${mood.replace(/\.$/, "")}. ` : ""}Quiet room tone, a soft whoosh on camera moves and cuts, subtle product handling sounds. No music, no voices.`;
         const takes = takesOf(meta.shotList);

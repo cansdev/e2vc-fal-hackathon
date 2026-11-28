@@ -3,6 +3,8 @@
 //   GET  /api/products                      every product with its status
 //   POST /api/subject?scene=<name>          body { subject } or { subject: null }: written into scenes/<name>/scene.json.
 //                                           Only that block changes; the splat and the set are never touched.
+//   POST /api/place                         { scene, text }: "hang it on the bulletin board" -> where that is in the
+//                                           room picture (server/place.ts: Sonnet + fal-ai/sam-3/image, about a cent).
 //   POST /api/product?name=&size=&ext=      body = the photo's bytes. Starts the `product` stage (server/product.ts)
 //                                           as a child process: PAID, one cut-out call and one image-to-3D call.
 import { spawn, type ChildProcess } from "node:child_process";
@@ -11,6 +13,7 @@ import { createReadStream, existsSync, mkdirSync, openSync, readdirSync, readFil
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, normalize } from "node:path";
 import type { Plugin } from "vite";
+import { place } from "../server/place";
 
 const TYPES: Record<string, string> = { glb: "model/gltf-binary", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", json: "application/json" };
 const read = (f: string) => { try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
@@ -68,6 +71,21 @@ export function productApi(ROOT: string): Plugin {
           writeFileSync(file, JSON.stringify(subject ? { version, subject, ...others } : { version, ...others }, null, 2));
           json(res, 200, { ok: true });
         } catch (e) { json(res, 400, { error: String(e) }); }
+      });
+
+      server.middlewares.use("/api/place", async (req, res) => {
+        if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+        try {
+          const b = JSON.parse((await body(req, 20_000)).toString("utf8")) as { scene?: string; text?: string };
+          const file = join(ROOT, "scenes", b.scene ?? "", "scene.json"), text = String(b.text ?? "").trim();
+          if (!/^[\w-]+$/.test(b.scene ?? "") || !existsSync(file)) return json(res, 400, { error: "unknown scene" });
+          if (text.length < 3 || text.length > 500) return json(res, 400, { error: "say where it goes in 3 to 500 characters" });
+          const scene = read(file), pid = scene?.subject?.productId;
+          if (!scene?.set?.plateUrl) return json(res, 400, { error: "this room has no picture to look in" });
+          const p = pid ? read(join(dir, pid, "product.json")) : null;
+          const product = `${p?.name ?? "the product"}, about ${Math.round((scene?.subject?.realSizeM ?? p?.realSizeM ?? 0.3) * 100)} cm across`;
+          json(res, 200, await place({ text, room: scene.generated?.prompt ?? "an interior", product, plateUrl: scene.set.plateUrl }));
+        } catch (e) { json(res, 500, { error: String((e as Error).message ?? e) }); }
       });
 
       server.middlewares.use("/api/product", async (req, res) => {

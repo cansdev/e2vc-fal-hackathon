@@ -4,6 +4,7 @@
 export const EP = {
   subject: "fal-ai/sam-3/3d-objects",
   subjectHunyuan: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", // fal's pick; candidate, see ARCHITECTURE section 11
+  subjectMeshy: "meshy/v7.1/image-to-3d",                   // product photo -> textured GLB (server/product.ts); $0.80 a model
   finishFallback: "minimax/h3-max/reference-to-video",      // plan B if 3d-to-video fails
   setPlate: "google/nano-banana-2.1/edit",
   setGeometry: "microsoft/moge-3",
@@ -60,6 +61,30 @@ export interface SubjectHunyuanInput {
 export interface SubjectHunyuanOutput {
   model_glb: FalFile;
   model_urls: Record<string, unknown>;
+  thumbnail?: FalFile | null;
+  seed?: number | null;
+}
+
+// ---- Product mesh: meshy/v7.1/image-to-3d (schema read 28 Nov 2026; not yet run) ----
+// Meshy's latest standard model ($0.80 per generation, flat). Smart Topology (low-poly) lives at meshy/t2.5.
+export interface SubjectMeshyInput {
+  image_url: string;               // jpg / png, <= 20 MB
+  topology?: "triangle" | "quad";  // default triangle
+  target_polycount?: number;       // 100-300k, default 30k
+  symmetry_mode?: "off" | "auto" | "on"; // default auto
+  should_remesh?: boolean;         // default true
+  should_texture?: boolean;        // default true
+  enable_pbr?: boolean;            // default false
+  geometry_resolution?: "standard" | "2k" | "4k" | null; // 4k only on 7.1; unset = Meshy's default
+  texture_prompt?: string | null;  // <= 800 chars
+  texture_image_url?: string | null;
+  pose_mode?: "a-pose" | "t-pose" | "";
+  enable_safety_checker?: boolean;
+}
+export interface SubjectMeshyOutput {
+  model_glb: FalFile;
+  model_urls: Record<string, unknown>;
+  texture_urls?: unknown[];
   thumbnail?: FalFile | null;
   seed?: number | null;
 }

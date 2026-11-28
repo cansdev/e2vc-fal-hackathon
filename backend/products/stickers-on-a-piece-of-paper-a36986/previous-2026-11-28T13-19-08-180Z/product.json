@@ -1,0 +1,57 @@
+{
+  "id": "stickers-on-a-piece-of-paper-a36986",
+  "name": "stickers on a piece of paper",
+  "glb": "model.glb",
+  "proxy": "proxy.glb",
+  "thumb": "refs/front34R.png",
+  "realSizeM": 0.2,
+  "photo": "photo-upright.jpg",
+  "cutout": "cutout.png",
+  "framed": "framed.png",
+  "sourceGlbUrl": "https://v3b.fal.media/files/b/0ab4484e/ng7ZLbWwUeXQyhkqIJ1Th_model.glb",
+  "photoCoverage": 0.699,
+  "model": {
+    "trianglesIn": 500000,
+    "triangles": 40000,
+    "proxyTriangles": 7492,
+    "unitSize": [
+      0.7421,
+      0.0971,
+      1
+    ],
+    "turnDeg": 180,
+    "turnScores": [
+      {
+        "deg": 0,
+        "iou": 0.539
+      },
+      {
+        "deg": 90,
+        "iou": 0.328
+      },
+      {
+        "deg": 180,
+        "iou": 0.655
+      },
+      {
+        "deg": 270,
+        "iou": 0.38
+      }
+    ],
+    "megabytes": 3.16
+  },
+  "calls": [
+    {
+      "endpoint": "fal-ai/birefnet/v2",
+      "requestId": "01a22246-546e-7711-b10a-db02cb98949f",
+      "seconds": 1.9,
+      "cached": false
+    },
+    {
+      "endpoint": "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d",
+      "requestId": "01a22246-6d56-79e3-a113-32ff852fdf27",
+      "seconds": 139.8,
+      "cached": false
+    }
+  ]
+}

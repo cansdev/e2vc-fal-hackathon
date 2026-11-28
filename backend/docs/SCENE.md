@@ -150,7 +150,26 @@ room), **Shots** (the cameras), **Video** (preview and final). A timeline of the
 Moving around: stage rooms orbit (drag); with "stay inside the captured range" off they also slide (right-drag)
 and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W A S D, Q / E, wheel).
 
+### Product: placing and turning
+- Drag: resting on something, the product lands on whatever is under the pointer (the floor, a desk: raycast
+  against set.glb, looking just behind a front face for the object's top). Lifted, it moves through the air at
+  its height. Hung, it slides along its wall. Shift+drag lifts it. Turn, Tilt, Roll sliders (Euler YXZ, stored
+  as rotationY / tiltX / tiltZ, the same in the grey render), Height field, "On the floor", "Upright".
+- **Say where it goes** ("put it on the desk", "next to the bean bag", "hang it on the bulletin board"):
+  `server/place.ts`. Sonnet turns the sentence into a findable noun (+ synonyms, which one, a relation: on,
+  against, beside, in_front, under, above, and a phrase for the finish prompt); `fal-ai/sam-3/image` ($0.005)
+  finds it in the room picture set.glb was lifted from (`set.plateUrl`); the page casts rays through the mask's
+  deepest point and 80 inner points into set.glb, fits a plane, and places the product by the relation. About
+  a cent and 5 to 8 s. Tested in the office room: desk (0.63 m), beside the bean bag, against the board.
+  The shot planner can do the same: a brief that says where the product goes returns `placement`, and the page
+  places it before solving the cameras. The phrase replaces "standing on the floor" in the finish prompt.
+- Limits: only what the room picture shows (a 360 room: its front view only); the room mesh is one view, so
+  tops of furniture seen edge-on may be missing (the product then lands on the floor there).
+
 ### Shots: the user and the planner share one list
+- Moves also include **Move to next camera** (`to_next`): the camera glides from its position to where the next
+  shot starts, no cut, one take. On the last shot it falls back to static. Every camera has a **height slider**
+  in its card (PageUp / PageDown too); on a planner's camera it makes the camera yours at that height.
 - **Planner**: type what the ad should be. ONE chat call (`server/plan.ts`, `openrouter/router/openai/v1/chat/completions`,
   `anthropic/claude-sonnet-5`, strict JSON schema) answers in fixed words: framing, where the camera stands,
   height, lens feel, move, seconds, and cut or move into each shot. Never coordinates. Measured 5 to 15 s and

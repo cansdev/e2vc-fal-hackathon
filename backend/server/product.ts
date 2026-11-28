@@ -1,7 +1,7 @@
 // server/product.ts: one photo of a real product -> products/<id>/, a mesh that can stand in any scene.
 //   1. cut-out     fal-ai/birefnet/v2 keeps the product's own pixels and drops the background
 //   2. frame       crop to the product, pad, square, on white (what the 3D model wants: one object, filling the frame)
-//   3. mesh        fal-ai/hunyuan-3d/v3.1/pro/image-to-3d, textured, no PBR, default face count
+//   3. mesh        meshy/v7.1/image-to-3d, textured, no PBR, triangles ($0.80; was Hunyuan 3D v3.1 Pro until 28 Nov)
 //   4. optimise    simplify to ~40k triangles, textures to 1024 px, and NORMALISE: bottom centre at the origin,
 //                  Y up, longest side = 1, front toward +Z. A scene then only needs position, turn and size.
 //   5. proxy       the same mesh, grey and ~5k triangles, for the grey-box render
@@ -14,10 +14,10 @@ import { Document, getBounds, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { clearNodeTransform, dedup, flatten, join as joinMeshes, prune, simplify, textureCompress, weld } from "@gltf-transform/functions";
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { EP, type FalFile, type SubjectHunyuanOutput } from "./endpoints.js";
+import { EP, type FalFile, type SubjectMeshyInput, type SubjectMeshyOutput } from "./endpoints.js";
 import { run, upload } from "./fal.js";
 import { productRefs } from "./postprocess/productRefs.js";
 import { fetchAsset } from "./set.js";
@@ -176,6 +176,35 @@ export async function prepareModel(i: { glb: string; outDir: string; photoMask?:
   };
 }
 
+/** Swap an existing product's 3D model for a GLB made elsewhere (e.g. Meshy), FREE and local: the same steps 4
+ *  to 6 as a photo-made product (orient against the product's own cut-out if it has one, normalise, simplify,
+ *  grey proxy, reference renders). The previous model.glb, proxy.glb and refs/ are kept in previous-<time>/.
+ *  Scenes that already hold this product keep their placement: every model is normalised the same way.
+ *  Usage: npm run stage -- productGlb '{"id":"stickers-on-a-piece-of-paper-a36986","glb":"../Meshy.glb"}' */
+export async function productGlb(i: { id: string; glb: string; name?: string; realSizeM?: number; previewTris?: number; proxyTris?: number }) {
+  const dir = join("products", i.id), infoFile = join(dir, "product.json");
+  if (!/^[\w-]+$/.test(i.id) || !existsSync(infoFile)) throw new Error(`no product "${i.id}" (products/<id>/product.json)`);
+  if (!existsSync(i.glb)) throw new Error(`no file ${i.glb}`);
+  const info = JSON.parse(readFileSync(infoFile, "utf8"));
+  const keep = join(dir, `previous-${new Date().toISOString().replace(/[:.]/g, "-")}`);
+  mkdirSync(keep, { recursive: true });
+  for (const f of ["model.glb", "proxy.glb", "product.json"]) if (existsSync(join(dir, f))) copyFileSync(join(dir, f), join(keep, f));
+  if (existsSync(join(dir, "refs"))) { mkdirSync(join(keep, "refs"), { recursive: true }); for (const f of readdirSync(join(dir, "refs"))) copyFileSync(join(dir, "refs", f), join(keep, "refs", f)); }
+  const source = join(dir, "source.glb");
+  copyFileSync(i.glb, source);
+  // Orientation from the product's own photo, when there is one.
+  let photoMask: Uint8Array | undefined;
+  const cutout = info.cutout ? join(dir, info.cutout) : "";
+  if (cutout && existsSync(cutout)) photoMask = await maskGrid(sharp(cutout).ensureAlpha().extractChannel("alpha"), await alphaBox(cutout));
+  const model = await prepareModel({ glb: source, outDir: dir, photoMask, previewTris: i.previewTris, proxyTris: i.proxyTris });
+  const next = { ...info, name: i.name ?? info.name, realSizeM: i.realSizeM ?? info.realSizeM, glb: "model.glb", proxy: "proxy.glb", source: "source.glb", sourceGlbUrl: undefined, sourceFile: basename(i.glb), previous: basename(keep), model };
+  writeFileSync(infoFile, JSON.stringify(next, null, 2));
+  await productRefs({ glb: join(dir, "model.glb"), out: join(dir, "refs"), size: 1024 });
+  next.thumb = "refs/front34R.png";
+  writeFileSync(infoFile, JSON.stringify(next, null, 2));
+  return next;
+}
+
 export async function product(i: ProductInput) {
   if (!/^[\w-]+$/.test(i.id)) throw new Error("id: letters, digits, - and _ only");
   if (!(i.realSizeM >= 0.01 && i.realSizeM <= 10)) throw new Error("realSizeM: the longest side in metres, 0.01 to 10");
@@ -210,7 +239,10 @@ export async function product(i: ProductInput) {
     }
 
     status(i.id, { stage: "mesh", message: "Building the 3D model (this is the long step)" });
-    const mesh = await run<SubjectHunyuanOutput>("product_mesh", EP.subjectHunyuan, { input_image_url: await upload(framed, "image/png"), generate_type: "Normal", enable_pbr: false });
+    // Meshy 7.1: the framed cut-out on white. Its triangle count is cut to previewTris afterwards (prepareModel),
+    // so asking for more than that buys nothing in the browser.
+    const meshInput: SubjectMeshyInput = { image_url: await upload(framed, "image/png"), topology: "triangle", target_polycount: 60_000, symmetry_mode: "auto", should_remesh: true, should_texture: true, enable_pbr: false };
+    const mesh = await run<SubjectMeshyOutput>("product_mesh", EP.subjectMeshy, meshInput as unknown as Record<string, unknown>);
     const source = await fetchAsset(mesh.data.model_glb.url, ".glb");
 
     status(i.id, { stage: "optimise", message: "Making the model light enough for the browser" });
@@ -222,7 +254,7 @@ export async function product(i: ProductInput) {
       photoCoverage: round(box.cover), model,
       calls: [
         { endpoint: CUTOUT, requestId: cut.requestId, seconds: round(cut.seconds, 1), cached: cut.cached },
-        { endpoint: EP.subjectHunyuan, requestId: mesh.requestId, seconds: round(mesh.seconds, 1), cached: mesh.cached },
+        { endpoint: EP.subjectMeshy, requestId: mesh.requestId, seconds: round(mesh.seconds, 1), cached: mesh.cached },
       ],
     };
     writeFileSync(join(dir, "product.json"), JSON.stringify(info, null, 2));

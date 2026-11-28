@@ -40,7 +40,8 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
 | Stage | Endpoint | Key inputs | Pricing (public rules) |
 |---|---|---|---|
 | Subject | `fal-ai/sam-3/3d-objects` | image_url, prompt (DEFAULT "car", always set it), box_prompts/point_prompts, export_textured_glb, seed | $0.02 per unit |
-| Subject (candidate) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
+| Product mesh (since 28 Nov, not yet run) | `meshy/v7.1/image-to-3d` | image_url (framed cut-out on white), topology triangle, target_polycount 60k, symmetry auto, should_texture, enable_pbr false | $0.80 per generation |
+| Subject (old, replaced by Meshy) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
 | Set plate (optional) | `google/nano-banana-2.1/edit` | image_urls, prompt | token based, 1K default |
 | Set geometry | `microsoft/moge-3` | image_url | $0.015/MP, rounded up, min 1 MP |
 | Director | `openrouter/router` | model, prompt/system prompt (check schema) | per token |
@@ -105,12 +106,16 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
 - Product in the scene page (web/product.ts, web/productApi.ts; works in 360 and stage scenes): the product is an
   opaque mesh; Spark depth-tests the splats against it, so splat furniture in front hides it correctly (checked
   with the cap half inside the sofa of pano-living). 360 scenes light it with pano/pano.png as the environment
-  map (quarter turn about Y; checked against the splat). Drag = slide on the floor, ring = turn, size typed;
+  map (quarter turn about Y; checked against the splat). Drag = the product lands on what is under the pointer
+  (floor, desk: raycast against set.glb, looking just behind a front face for the top), Shift+drag lifts it,
+  Height field / "On the floor"; ring = turn, size typed;
   every change is written to `subject` in scene.json, and a scene rebuild keeps that block (set.ts).
 - Photo -> product (`npm run stage -- product "@products/<id>/input.json"`, server/product.ts): cut-out
-  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` -> simplify,
-  normalise (bottom centre at origin, longest side 1, front +Z), grey proxy. Steps after the mesh call were
-  tested on the cap GLB; the Hunyuan call itself has NOT been run yet (fal Agent says $0.375, unconfirmed).
+  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `meshy/v7.1/image-to-3d` ($0.80, owner's choice 28 Nov, NOT
+  run yet; Hunyuan made the stickers product before) -> simplify, normalise (bottom centre at origin, longest
+  side 1, front +Z), grey proxy, reference renders.
+  A GLB made elsewhere replaces a product's model for free: `npm run stage -- productGlb '{"id":...,"glb":...}'`
+  (old files kept in products/<id>/previous-<time>/). The stickers product now uses Meshy_AI_AI_Sticker_Sheet.
   `"cutoutOnly": true` stops before the paid mesh call.
 
 - Scene page = the whole product now (docs/SCENE.md, "The scene page: room, product, shots, video"): planner +

@@ -23,7 +23,7 @@ const ANCHOR: Record<Anchor, { yaw: number; pitch: number }> = {
 const EASING: Record<Move, Shot["easing"]> = {
   static: "linear", orbit: "linear", bullet_time: "linear",
   dolly_in: "ease-out", dolly_out: "ease-out", push_through: "ease-in",
-  crane_up: "ease-in-out", crane_down: "ease-in-out",
+  crane_up: "ease-in-out", crane_down: "ease-in-out", to_next: "ease-in-out",
 };
 
 const rad = (d: number) => (d * Math.PI) / 180;

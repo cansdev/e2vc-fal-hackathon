@@ -76,6 +76,7 @@ const shots = createShotsLayer({
   onChange: () => { video?.planChanged(); markSteps(); },
   onSelect: () => { if ($("tab-shots").hidden && $("tab-video").hidden) showTab("shots"); },
   onNext: () => showTab("video"),
+  place: (text) => product.placeByWords(text),
 });
 // Preview render and final video (web/video.ts).
 const video = createVideoPanel({ panel: $("tab-video"), plan: () => shots.plan(), saved: () => product.saved() });

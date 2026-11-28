@@ -31,7 +31,7 @@ const LABEL: Record<string, string> = {
   low: "Low", eye: "Eye level", high: "High",
   center: "Centre", top: "Top", base: "Base",
   normal: "Normal lens", tele: "Long lens",
-  static: "Static", orbit: "Orbit", dolly_in: "Push in", dolly_out: "Pull out", crane_up: "Crane up", crane_down: "Crane down",
+  static: "Static", orbit: "Orbit", dolly_in: "Push in", dolly_out: "Pull out", crane_up: "Crane up", crane_down: "Crane down", to_next: "Move to next camera",
 };
 const lensLabel = (v: string) => (v === "wide" ? "Wide lens" : LABEL[v]);
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, unknown> = {}, ...kids: (Node | string)[]): HTMLElementTagNameMap[K] => {
@@ -57,6 +57,7 @@ export function createShotsLayer(o: {
   onChange?: () => void;                  // the plan changed
   onSelect?: () => void;                  // a shot was picked in the room or the timeline
   onNext?: () => void;
+  place?: (text: string) => Promise<string>; // "hang it on the bulletin board": moves the product (web/product.ts)
 }) {
   const canvas = o.renderer.domElement;
   let sceneName = "", manifest: Manifest | null = null;
@@ -218,7 +219,9 @@ export function createShotsLayer(o: {
     #shots-ui ul.notes small { display: block; color: var(--dim); }
     #shots-ui svg.map { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
     #shots-ui svg.map text { font: 10px system-ui, sans-serif; fill: #8b93a1; }
-    #shots-ui input[type=range] { flex: 1; }`;
+    #shots-ui input[type=range] { flex: 1; }
+    #shots-ui .row.height { margin-top: 10px; font-size: 12px; color: var(--dim); }
+    #shots-ui .row.height output { flex: 0 0 52px; text-align: right; font: 12px ui-monospace, Consolas, monospace; color: #b9c2cf; }`;
   document.head.append(style);
 
   const timeline = el("div", { className: "tl", hidden: true });
@@ -229,7 +232,7 @@ export function createShotsLayer(o: {
   const track = el("div", { className: "tl-track" }, ruler, row, joins, head);
   const emptyRow = el("div", { className: "tl-empty", textContent: "No shots yet. Describe the ad in the Shots step, or double-click the floor to put a camera there." });
   const hint = el("div", { className: "tl-hint" });
-  hint.innerHTML = "Double-click the floor: new camera there · <kbd>C</kbd> camera from your view · drag a dot to move it, <kbd>Shift</kbd> for up / down · <kbd>Del</kbd> remove · <kbd>Space</kbd> play · <kbd>Esc</kbd> back · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo";
+  hint.innerHTML = "Double-click the floor: new camera there · <kbd>C</kbd> camera from your view · drag a dot to move it, <kbd>Shift</kbd>+drag or <kbd>PgUp</kbd> / <kbd>PgDn</kbd> for height · <kbd>Del</kbd> remove · <kbd>Space</kbd> play · <kbd>Esc</kbd> back · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo";
   timeline.append(el("div", { className: "tl-top" }, playBtn, timeOut, takesOut, el("span", { className: "grow" }), backBtn), track, emptyRow, hint);
   o.main.append(timeline);
 
@@ -338,7 +341,11 @@ export function createShotsLayer(o: {
       blk.addEventListener("click", () => pick(s.id));
       blk.addEventListener("dblclick", () => enter(rep.frames[0], false));
       row.append(blk);
-      if (i > 0) {
+      if (i > 0 && b.shots[i - 1].move === "to_next" && r.shotList.shots.find((x) => x.id === b.shots[i - 1].id)?.source.move === "to_next") {
+        const j = el("span", { className: "tl-join move", textContent: "glides", title: `Shot ${i} moves into this camera: no cut. Change shot ${i}'s move to cut here.` });
+        j.style.left = pct(rep.frames[0]);
+        joins.append(j);
+      } else if (i > 0) {
         const move = s.transitionIn === "move" && !!rep.travel;
         const at = move ? (rep.travel!.frames[0] + rep.travel!.frames[1]) / 2 : rep.frames[0];
         const j = el("button", { className: `tl-join${move ? " move" : ""}`, textContent: move ? "move" : "cut", title: move ? "The camera moves into this shot. Click for a cut instead." : "A cut into this shot. Click to make the camera move here instead." });
@@ -437,7 +444,8 @@ export function createShotsLayer(o: {
     const card = el("div", { className: "card" },
       el("div", { className: "head" }, dot, el("b", { textContent: `Shot ${i + 1}` }), el("span", { className: `owner${s.place ? " mine" : ""}`, textContent: s.place ? "your camera" : "planner's camera" }), el("span", { className: "grow" }), look, del));
     if (s.note) card.append(el("p", { className: "note", textContent: s.note }));
-    if (i > 0) {
+    if (i > 0 && brief.shots[i - 1].move === "to_next") card.append(el("p", { className: "note", textContent: `Shot ${i} glides into this camera, so there is no cut here.` }));
+    else if (i > 0) {
       const move = s.transitionIn === "move";
       const cutB = el("button", { className: move ? "" : "on", textContent: "Cut to it" }), moveB = el("button", { className: move ? "on" : "", textContent: "Camera moves to it" });
       cutB.addEventListener("click", () => set("transitionIn")("cut"));
@@ -452,9 +460,16 @@ export function createShotsLayer(o: {
       field("Seconds", number(s.durationS, PLAN_LIMITS.minShotS, PLAN_LIMITS.maxShotS, 0.5, set("durationS"))));
     if (!s.place) grid.append(field("Camera stands", choose(ANGLES, s.angle, (v) => LABEL[v], set("angle"))), field("Height", choose(HEIGHTS, s.height, (v) => LABEL[v], set("height"))));
     grid.append(field("Aims at", choose(FOCUSES, s.focus, (v) => LABEL[v], set("focus"))));
+    if (s.move === "to_next" && i === brief.shots.length - 1) grid.append(el("p", { className: "note", textContent: "This is the last shot, so there is no next camera to move to." }));
     if (s.move === "orbit") grid.append(field("Orbit, degrees (+ = right)", number(s.orbitDeg ?? 30, -120, 120, 5, (v) => set("orbitDeg")(v || 30))));
     if (s.move === "dolly_in" || s.move === "dolly_out") grid.append(field("Ends on", choose(FRAMINGS, s.endFraming ?? (FRAMINGS[FRAMINGS.indexOf(s.framing) + (s.move === "dolly_in" ? 1 : -1)] ?? s.framing), (v) => LABEL[v], set("endFraming"))));
     card.append(grid);
+    // Camera height: drag the slider (or PageUp / PageDown). On a planner's camera this makes it yours, at that height.
+    const hOut = el("output", { textContent: `${rep.start[1].toFixed(2)} m` });
+    const hIn = el("input", { type: "range", min: String(MIN_CAMERA_Y), max: "3", step: "0.01", value: String(rep.start[1]), id: "shotHeight" });
+    hIn.addEventListener("input", () => { hOut.textContent = `${hIn.valueAsNumber.toFixed(2)} m`; setHeight(s.id, hIn.valueAsNumber, true); });
+    hIn.addEventListener("change", () => setHeight(s.id, hIn.valueAsNumber, false));
+    card.append(el("div", { className: "row height" }, el("label", { textContent: "Camera height", htmlFor: "shotHeight" }), hIn, hOut));
     const lens = rep.lensMm[0] === rep.lensMm[1] ? `${rep.lensMm[0]} mm` : `${rep.lensMm[0]} to ${rep.lensMm[1]} mm`;
     const dist = Math.abs(rep.distanceM[0] - rep.distanceM[1]) < 0.01 ? `${rep.distanceM[0].toFixed(2)} m away` : `${rep.distanceM[0].toFixed(2)} to ${rep.distanceM[1].toFixed(2)} m away`;
     card.append(el("div", { className: "facts", textContent: `${lens} · ${dist} · ${((rep.frames[1] - rep.frames[0]) / FPS).toFixed(2)} s` }));
@@ -553,7 +568,7 @@ export function createShotsLayer(o: {
     who.textContent = ctx && !o.subject() ? "No product is in the room yet, so the shots frame a 30 cm stand-in box on the product spot." : who.textContent;
     drawOverlay();
     drawTimeline();
-    drawInspector();
+    if (!sliding) drawInspector();
     drawMap();
     showAskState();
     showTransport();
@@ -577,6 +592,23 @@ export function createShotsLayer(o: {
     if (i < 0) return;
     edit((b) => { b.shots.splice(i, 1); if (i === 0 && b.shots[0]) b.shots[0] = { ...b.shots[0], transitionIn: "cut" }; });
     say(`Shot ${i + 1} removed. Ctrl+Z brings it back.`);
+  }
+  /** Raise or lower a camera. While a slider is being dragged the card is not rebuilt (that would drop the drag). */
+  let sliding: string | null = null;
+  function setHeight(id: string, y: number, live: boolean) {
+    const i = indexOf(id), rep = result?.report[i];
+    if (i < 0 || !rep) return;
+    const position: Vec3 = [rep.start[0], +Math.max(MIN_CAMERA_Y, y).toFixed(4), rep.start[2]];
+    if (live) {
+      if (sliding !== id) { sliding = id; undo.push(structuredClone(brief)); }
+      brief!.shots[i] = { ...brief!.shots[i], place: { position } };
+      recompute(false);
+    } else {
+      if (sliding !== id) undo.push(structuredClone(brief));
+      sliding = null;
+      brief!.shots[i] = { ...brief!.shots[i], place: { position } };
+      recompute();
+    }
   }
   /** A new camera of the user's, standing at `position`. */
   function addCamera(position: Vec3, framing?: PFraming) {
@@ -641,12 +673,18 @@ export function createShotsLayer(o: {
       shots = shots.slice(0, PLAN_LIMITS.maxShots);
       if (shots[0]) shots[0] = { ...shots[0], transitionIn: "cut" };
       leave();
+      // Where the product goes, if the message said: placed first, so the cameras are solved around its new spot.
+      let placedMsg = "";
+      if (next.placement && o.place) {
+        say(`Placing the product: ${next.placement}…`);
+        try { placedMsg = ` ${await o.place(next.placement)}`; } catch (e) { placedMsg = ` Could not place the product: ${(e as Error).message}`; }
+      }
       edit((b) => { b.title = next.title; b.mood = next.mood; b.shots = shots; });
       const took = ((performance.now() - t0) / 1000).toFixed(1);
       if (out.fallback) say(`The planner did not answer, so these are three standard shots. ${out.fallback}`, true);
       else {
         const kept = mine.length ? ` Your ${mine.length === 1 ? "camera stayed" : `${mine.length} cameras stayed`} where you put ${mine.length === 1 ? "it" : "them"}.` : "";
-        say(`"${next.title}". ${next.mood}${kept}`);
+        say(`"${next.title}". ${next.mood}${kept}${placedMsg}`);
         who.textContent = `Planned by ${out.model} in ${took} s${out.cached ? " (same request as before, replayed for free)" : ""}.`;
       }
     } catch (e) {
@@ -765,6 +803,11 @@ export function createShotsLayer(o: {
     else if ((k === "delete" || k === "backspace") && selected) { e.preventDefault(); removeShot(selected); }
     else if (k === "escape") { if (driving) leave(); else pick(null); }
     else if (k === " " && result) { e.preventDefault(); togglePlay(); }
+    else if ((k === "pageup" || k === "pagedown") && selected && result) {
+      e.preventDefault();
+      const rep = result.report[indexOf(selected)];
+      if (rep) setHeight(selected, rep.start[1] + (k === "pageup" ? 1 : -1) * (e.shiftKey ? 0.2 : 0.05), false);
+    }
   });
 
   showAskState();

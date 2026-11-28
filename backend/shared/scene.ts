@@ -10,7 +10,8 @@ export interface SceneManifest {
     proxyGlbUrl?: string;      // mesh used for shadows/picking
     realSizeM: number;         // longest bbox axis after scaling
     sourcePhotoUrl: string;
-    transform: { position: Vec3; rotationY: number; scale: number };
+    // Applied to the raw model: scale, then rotation (Euler YXZ: rotationY, then tiltX, then tiltZ), then position.
+    transform: { position: Vec3; rotationY: number; scale: number; tiltX?: number; tiltZ?: number };
   };
   set: {
     plateUrl: string;          // perspective image fed to MoGe-3
@@ -30,7 +31,7 @@ export type Framing = "wide" | "medium" | "close" | "detail";
 export type Anchor = "front" | "front34L" | "front34R" | "side" | "top" | "hero_low";
 export type Move =
   | "static" | "orbit" | "dolly_in" | "dolly_out"
-  | "crane_up" | "crane_down" | "bullet_time" | "push_through";
+  | "crane_up" | "crane_down" | "bullet_time" | "push_through" | "to_next";
 
 export interface ShotIntent {
   id: string;

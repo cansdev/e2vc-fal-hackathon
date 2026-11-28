@@ -1,0 +1,48 @@
+.....................................................................................................................................................................................................
+{
+  "raw": "renders/open-office-space-area-f78ced/plan-ec677b3882-grey.mp4",
+  "final": "renders\\open-office-space-area-f78ced\\finish\\plan-ec677b3882-grey_768P_shots.mp4",
+  "proof": "renders\\open-office-space-area-f78ced\\finish\\plan-ec677b3882-grey_768P_shots_proof.mp4",
+  "work": "renders\\open-office-space-area-f78ced\\finish\\plan-ec677b3882-grey_768P_shots",
+  "fps": 24,
+  "frames": 264,
+  "seconds": 11,
+  "size": "1344x768",
+  "resolution": "768P",
+  "shots": [
+    {
+      "id": "c1+s4+s5",
+      "frames": [
+        0,
+        264
+      ],
+      "sentFrames": 264,
+      "padded": false,
+      "returned": {
+        "frames": 264,
+        "fps": 24,
+        "size": "1344x768"
+      },
+      "requestId": "01a2227e-7770-76b2-9a5a-19effb0fdddb",
+      "seconds": 123.8,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab449bc/m3cr5rleqrrJ6qRfKHQ5Q_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab449af/n68mgyBPW3ZQk7W-V8ZWM_1795875032795.png",
+        "https://v3b.fal.media/files/b/0ab44802/9VS7QwKG4lCQiYQiClCVw_oJ0Q8PZM.png"
+      ],
+      "estCostUsd": 0.88
+    }
+  ],
+  "sound": {
+    "requestId": "01a22280-a6bd-7333-bdc2-87f2ad25c217",
+    "seconds": 10.9,
+    "cached": false,
+    "url": "https://v3b.fal.media/files/b/0ab449bf/gjw2WDhn9c4JA9xx1txtX_28198baebb7148fe8e2308ac8c3090b6_var0.mp4",
+    "estCostUsd": 0.11
+  },
+  "cuts": [],
+  "cutsExact": true,
+  "estCostUsd": 0.99,
+  "notes": []
+}

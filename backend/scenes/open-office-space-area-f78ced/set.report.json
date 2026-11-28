@@ -1,0 +1,69 @@
+{
+  "name": "open-office-space-area-f78ced",
+  "mogeRequestId": "01a2223d-16e0-78d1-bd6f-066e93d840d2",
+  "plate": {
+    "width": 1376,
+    "height": 768,
+    "fovX": 96.43,
+    "fovY": 63.97
+  },
+  "source": {
+    "vertices": 1037912,
+    "triangles": 2054796,
+    "bytes": 59537644
+  },
+  "floor": {
+    "normalCameraFrame": [
+      0.009,
+      0.9966,
+      0.0818
+    ],
+    "d": 1.161,
+    "cameraHeightM": 1.161,
+    "cameraPitchDownDeg": 4.69,
+    "cameraRollDeg": -0.5181,
+    "inliers": 309278,
+    "candidates": 311390
+  },
+  "cull": {
+    "removedLongEdge": 0,
+    "removedEdgeOn": 353,
+    "kept": 2054443
+  },
+  "output": {
+    "file": "scenes\\open-office-space-area-f78ced\\set.glb",
+    "bytes": 5085996,
+    "vertices": 81639,
+    "triangles": 149993,
+    "boundsMin": [
+      -2.95,
+      -0.04,
+      -6.28
+    ],
+    "boundsMax": [
+      4.02,
+      3.16,
+      1.34
+    ],
+    "trianglesWithin3cmOfFloor": 10110
+  },
+  "subjectAnchor": {
+    "plateUv": [
+      0.5,
+      0.75
+    ],
+    "distanceFromPhotoCameraM": 3.09
+  },
+  "shell": null,
+  "checks": {
+    "vertexOverlayPx": {
+      "mean": 0.083,
+      "max": 0.914
+    },
+    "triangleTextureDriftPx": {
+      "median": 0.04,
+      "p95": 0.19,
+      "max": 1.25
+    }
+  }
+}

@@ -33,13 +33,14 @@ const Shot = z.object({
   travelS: z.number().nullish().catch(null),
   note: z.string().nullish(),
 });
-const Brief = z.object({ title: z.string().catch("Untitled"), mood: z.string().catch(""), shots: z.array(Shot).min(1) });
+const Brief = z.object({ title: z.string().catch("Untitled"), mood: z.string().catch(""), shots: z.array(Shot).min(1), placement: z.string().nullish().catch(null) });
 
 const nullable = (schema: Record<string, unknown>) => ({ anyOf: [schema, { type: "null" }] });
 const SCHEMA = {
-  type: "object", additionalProperties: false, required: ["title", "mood", "shots"],
+  type: "object", additionalProperties: false, required: ["title", "mood", "placement", "shots"],
   properties: {
     title: { type: "string" },
+    placement: { anyOf: [{ type: "string" }, { type: "null" }], description: "Where the product should be in the room, if the message says so; otherwise null." },
     mood: { type: "string", description: "One line: light, pace and sound of the ad." },
     shots: {
       type: "array",
@@ -69,7 +70,7 @@ Each shot:
 - height: low (near the floor) | eye (a little above the product) | high (looking down on it)
 - focus: center | top | base (the part of the product the camera aims at)
 - lens: wide (deep, room feels big) | normal | tele (flat, background compressed and soft)
-- move: static | orbit | dolly_in | dolly_out | crane_up | crane_down
+- move: static | orbit | dolly_in | dolly_out | crane_up | crane_down | to_next (the camera glides from this shot's position to where the next shot starts: no cut, one continuous move; not for the last shot)
 - orbitDeg: only for orbit, otherwise null. 10 to 90. Positive = the camera travels to its own right, negative = to its left.
 - endFraming: only for dolly_in / dolly_out, the framing the move ends on, otherwise null.
 - durationS: ${L.minShotS} to ${L.maxShotS} seconds.
@@ -83,9 +84,11 @@ Rules:
 - Prefer cut unless the brief asks for a continuous or flowing camera. At most 3 shots in a row joined by move.
 - Change framing or angle between neighbouring shots; two near-identical shots in a row read as a mistake.
 - A move needs time: no orbit over 30 degrees in under 3 seconds.
+- Words about the camera map to moves: closing in, pushing in, getting closer = dolly_in; pulling back, getting further back, revealing = dolly_out; circling, going around = orbit; rising = crane_up; a continuous camera from one view to the next = to_next. A fixed camera can move too: its move starts where it stands.
 - Plan inside what this scene can show (below). A word outside it is pulled back to the nearest possible view, so choosing it wastes the shot.
-- FIXED shots are cameras the user placed by hand. Keep every one of them, with its id, in the order you think best. Do not change a FIXED shot's words unless the message names that shot or says all shots. Their angle and height are ignored; their framing, lens, move, duration and join still apply.
+- FIXED shots are cameras the user placed by hand. Keep every one of them, with its id; their position never changes (their angle and height are ignored). If the message names a fixed shot, or describes the whole sequence, you may reorder fixed shots and change their framing, lens, move, duration and join to fit it; otherwise leave their words as they are. Add shots of your own for whatever the fixed ones cannot cover. Decide quickly.
 - When you are given the current plan, change only what the new message asks for and return the whole plan again.
+- placement: if the message says where the product should be in the room ("hang it on the bulletin board", "put it on the desk"), copy that instruction as one short sentence; software moves the product there before the cameras are solved. Otherwise null. Never put it in a shot's note.
 
 This scene:
 - kind: ${s.kind}. ${s.note}
@@ -94,7 +97,7 @@ This scene:
 - heights it can show: ${s.reachableHeights.join(", ") || "eye"}
 - widest possible orbit: about ${s.maxOrbitDeg} degrees
 
-Reply with one JSON object only: {"title": string, "mood": string, "shots": [ ... ]}.`;
+Reply with one JSON object only: {"title": string, "mood": string, "placement": string | null, "shots": [ ... ]}.`;
 }
 
 function parse(content: unknown, known: Set<string>): PlanBrief {
@@ -107,7 +110,7 @@ function parse(content: unknown, known: Set<string>): PlanBrief {
   let n = 1;
   const fresh = () => { while (known.has(`s${n}`) || used.has(`s${n}`)) n++; return `s${n}`; };
   return {
-    title: out.title, mood: out.mood,
+    title: out.title, mood: out.mood, placement: out.placement?.trim() || null,
     shots: out.shots.slice(0, PLAN_LIMITS.maxShots).map((s, i) => {
       const id = s.id && known.has(s.id) && !used.has(s.id) ? s.id : fresh();
       used.add(id);
@@ -135,13 +138,16 @@ export async function planBrief(req: PlanRequest): Promise<PlanReply> {
     // First with a strict schema; if the model or the router refuses that, once more with the prompt alone.
     for (const strict of [true, false]) {
       const input: Record<string, unknown> = {
-        model, temperature: 0, max_tokens: 2000,
+        // The models think before answering, and that thinking counts against max_tokens. Cap it, and leave room
+        // for the whole plan: with 2000 tokens in all, a hard request was cut off mid-way through `shots`.
+        model, temperature: 0, max_tokens: 6000, reasoning: { max_tokens: 1024 },
         messages: [{ role: "system", content: system(req.scene) }, { role: "user", content: user }],
         ...(strict ? { response_format: { type: "json_schema", json_schema: { name: "shot_plan", strict: true, schema: SCHEMA } } } : {}),
       };
       try {
-        const r = await run<{ choices?: { message?: { content?: unknown } }[]; usage?: unknown; error?: { message?: string } }>("plan", ENDPOINT, input);
+        const r = await run<{ choices?: { message?: { content?: unknown }; finish_reason?: string }[]; usage?: unknown; error?: { message?: string } }>("plan", ENDPOINT, input);
         if (r.data.error) throw new Error(r.data.error.message ?? "the router returned an error");
+        if (r.data.choices?.[0]?.finish_reason === "length") throw new Error("the reply was cut off before the plan was complete (token limit)");
         return { brief: parse(r.data.choices?.[0]?.message?.content, known), model, seconds: r.seconds, cached: r.cached, fallback: null, usage: r.data.usage };
       } catch (e) {
         errors.push(`${model}${strict ? "" : " (no schema)"}: ${String((e as Error).message ?? e).slice(0, 300)}`);

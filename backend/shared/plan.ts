@@ -161,7 +161,7 @@ function reach(zone: Zone, max: number, pos: (a: number) => Vec3) {
 }
 
 const FRAMING_ORDER: PFraming[] = ["wide", "medium", "close", "detail"];
-const EASING: Record<PlanShot["move"], Shot["easing"]> = { static: "linear", orbit: "linear", dolly_in: "ease-out", dolly_out: "ease-out", crane_up: "ease-in-out", crane_down: "ease-in-out" };
+const EASING: Record<PlanShot["move"], Shot["easing"]> = { static: "linear", orbit: "linear", dolly_in: "ease-out", dolly_out: "ease-out", crane_up: "ease-in-out", crane_down: "ease-in-out", to_next: "ease-in-out" };
 const ANGLE_LABEL: Record<PAngle, string> = { front: "front", front34L: "front, 35° to the left", front34R: "front, 35° to the right", sideL: "left side", sideR: "right side", back: "back" };
 
 interface Solved { it: PlanShot; id: string; t: Vec3; zone: Zone; poses: Pose[]; path: Shot["path"]; move: PlanShot["move"]; changes: Change[]; warnings: string[]; outside: boolean; fillOf: (p: Pose) => number }
@@ -260,14 +260,14 @@ export function planShots(brief: PlanBrief, ctx: PlanContext): PlanResult {
     return { t: r4(time), position: [r4(c[0]), r4(c[1]), r4(c[2])], target: [r4(s.t[0]), r4(s.t[1]), r4(s.t[2])], fovY: r4(p.fov) };
   };
   const stub = (keys: CameraKey[], path: Shot["path"]): Shot => ({ id: "x", startS: 0, endS: 1, keys, path, easing: "linear", transitionIn: "move", locked: false, source: {} as ShotIntent });
-  const travels: ({ path: Shot["path"]; seconds: number } | null)[] = solved.map((s, i) => {
-    if (i === 0 || s.it.transitionIn !== "move") return null;
-    const a = solved[i - 1], pa = a.poses[a.poses.length - 1], pb = s.poses[0];
-    const ca = at(a.t, pa.yaw, pa.el, pa.d), cb = at(s.t, pb.yaw, pb.el, pb.d);
-    // The room's limits apply to the way between two cameras only when both of them respect those limits.
+  /** How the camera gets from one pose to another: an arc around the product keeps it framed and the camera
+   *  out of it; a straight line is the fallback; null when neither stays above the floor and inside the room
+   *  (the room's limits apply only when both cameras respect them). */
+  const wayBetween = (a: Solved, pa: Pose, b: Solved, pb: Pose): Shot["path"] | null => {
+    const ca = at(a.t, pa.yaw, pa.el, pa.d), cb = at(b.t, pb.yaw, pb.el, pb.d);
     const strict = roomZone.contains(ca, 0.05) && roomZone.contains(cb, 0.05);
     const ok = (path: Shot["path"]) => {
-      const shot = stub([keyOf(a, pa, 0), keyOf(s, pb, 1)], path);
+      const shot = stub([keyOf(a, pa, 0), keyOf(b, pb, 1)], path);
       for (let k = 0; k <= 24; k++) {
         const p = sampleShot(shot, k / 24).position;
         if (p[1] < MIN_Y - 0.01 || Math.hypot(p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]) < Math.min(roomZone.minD, pa.d, pb.d) - 0.02) return false;
@@ -275,8 +275,19 @@ export function planShots(brief: PlanBrief, ctx: PlanContext): PlanResult {
       }
       return true;
     };
-    // An arc around the product keeps it framed and the camera out of it; a straight line is the fallback.
-    const path = ok("orbit") ? "orbit" : ok("linear") ? "linear" : null;
+    return ok("orbit") ? "orbit" : ok("linear") ? "linear" : null;
+  };
+  // "Move to the next camera": the shot ends exactly where the next shot starts.
+  const toNext: ({ path: Shot["path"] } | null)[] = solved.map((s, i) => {
+    if (s.move !== "to_next") return null;
+    const b = solved[i + 1];
+    if (!b) { s.move = "static"; s.changes.push({ field: "move", from: "move to the next camera", to: "static", why: "it is the last shot" }); return null; }
+    return { path: wayBetween(s, s.poses[0], b, b.poses[0]) ?? "linear" };
+  });
+  const travels: ({ path: Shot["path"]; seconds: number } | null)[] = solved.map((s, i) => {
+    if (i === 0 || s.it.transitionIn !== "move" || toNext[i - 1]) return null; // after a to_next shot there is nothing to travel
+    const a = solved[i - 1], pa = a.poses[a.poses.length - 1], pb = s.poses[0];
+    const path = wayBetween(a, pa, s, pb);
     if (!path) { s.changes.push({ field: "join", from: "move", to: "cut", why: "there is no way between these two cameras that stays inside what the room can show" }); return null; }
     const ua = dirVec(pa.yaw, pa.el), ub = dirVec(pb.yaw, pb.el);
     const arc = deg(Math.acos(clamp(ua[0] * ub[0] + ua[1] * ub[1] + ua[2] * ub[2], -1, 1)));
@@ -313,7 +324,7 @@ export function planShots(brief: PlanBrief, ctx: PlanContext): PlanResult {
   const shots: Shot[] = [], report: ShotReport[] = [], takes: Take[] = [];
   let frame = 0;
   solved.forEach((s, i) => {
-    const joinedBefore = !!travels[i], joinedAfter = !!travels[i + 1];
+    const joinedBefore = !!travels[i] || (i > 0 && !!toNext[i - 1]), joinedAfter = !!travels[i + 1] || !!toNext[i];
     const stillBefore = i > 0 && solved[i - 1].move === "static", still = s.move === "static";
     let travel: ShotReport["travel"] = null;
     if (travels[i]) {
@@ -331,17 +342,21 @@ export function planShots(brief: PlanBrief, ctx: PlanContext): PlanResult {
     const dur = shotFrames[i] / FPS, start = frame;
     frame += shotFrames[i];
     if (Math.abs(dur - s.it.durationS) > 0.05) s.changes.push({ field: "duration", from: `${s.it.durationS} s`, to: `${dur.toFixed(2)} s`, why: `shots run ${L.minShotS} to ${L.maxShotS} s and the ad ${L.maxTotalS} s at most` });
-    const keys = s.poses.map((p, k) => keyOf(s, p, (dur * k) / (s.poses.length - 1)));
+    const next = toNext[i] ? solved[i + 1] : null;
+    const keys = next ? [keyOf(s, s.poses[0], 0), keyOf(next, next.poses[0], dur)] : s.poses.map((p, k) => keyOf(s, p, (dur * k) / (s.poses.length - 1)));
+    // Into a shot that moves on, arrive at speed; into one that stands still, settle.
+    const glide: Shot["easing"] = next && next.move === "static" ? "ease-in-out" : "ease-in";
     // What the older parts of the pipeline call this shot. Only `id` and `transitionIn` are read downstream.
     const source: ShotIntent = {
       id: s.id, framing: s.it.framing, anchor: s.it.angle === "front34L" ? "front34L" : s.it.angle === "front34R" ? "front34R" : s.it.angle === "front" ? "front" : "side",
       move: s.move, durationS: dur, transitionIn: joinedBefore ? "move" : "cut", note: s.it.note,
     };
-    const shot: Shot = { id: s.id, startS: start / FPS, endS: frame / FPS, keys, path: s.path, easing: (joinedBefore || joinedAfter) && !still ? "linear" : EASING[s.move], transitionIn: joinedBefore ? "move" : "cut", locked: !!s.it.place, source };
+    const shot: Shot = { id: s.id, startS: start / FPS, endS: frame / FPS, keys, path: next ? toNext[i]!.path : s.path, easing: next ? glide : (joinedBefore || joinedAfter) && !still ? "linear" : EASING[s.move], transitionIn: joinedBefore ? "move" : "cut", locked: !!s.it.place, source };
     let inZone = true;
-    for (let f = 0; f <= shotFrames[i]; f++) if (!s.zone.contains(sampleShot(shot, f / FPS).position, 2e-3)) { inZone = false; break; } // 2 mm, 0.1 deg: keys are rounded
+    const zone = next ? freeZone(s.zone, s.t) : s.zone; // a glide to the next camera goes wherever that camera is
+    for (let f = 0; f <= shotFrames[i]; f++) if (!zone.contains(sampleShot(shot, f / FPS).position, 2e-3)) { inZone = false; break; } // 2 mm, 0.1 deg: keys are rounded
     shots.push(shot);
-    const first = s.poses[0], last = s.poses[s.poses.length - 1];
+    const first = s.poses[0], last = next ? next.poses[0] : s.poses[s.poses.length - 1];
     report.push({
       id: s.id, changes: s.changes, warnings: s.warnings, lensMm: [Math.round(fovToMm(first.fov)), Math.round(fovToMm(last.fov))],
       distanceM: [r4(first.d), r4(last.d)], fill: [r4(s.fillOf(first)), r4(s.fillOf(last))], frames: [start, frame], travel,

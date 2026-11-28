@@ -1,0 +1,66 @@
+{
+  "name": "open-office-space-area-f78ced",
+  "prompt": "An open office space area, with a bulletin board hung up on the wall. The bulletin board should have some pins inserted. Fit for a hackathon-themed area. The room should have some bean chairs, and a cozy area.",
+  "still": {
+    "url": "https://v3b.fal.media/files/b/0ab44802/9VS7QwKG4lCQiYQiClCVw_oJ0Q8PZM.png",
+    "size": "1376x768",
+    "fovX": 96.43,
+    "fovY": 63.97
+  },
+  "floor": {
+    "cameraHeightM": 1.16,
+    "pitchDownDeg": 4.7,
+    "inlierShare": 0.99
+  },
+  "productSpot": {
+    "uv": [
+      0.5,
+      0.75
+    ],
+    "distanceM": 3.09
+  },
+  "nearestContentM": 1.71,
+  "path": {
+    "frames": 240,
+    "arcDeg": 30,
+    "liftDeg": 8,
+    "maxCameraTravelM": 1.48
+  },
+  "video": {
+    "url": "https://v3b.fal.media/files/b/0ab4480b/2q4xhnhxIBI4QWkNMJmNU_minimax-h3.mp4",
+    "file": "scenes\\open-office-space-area-f78ced\\capture\\capture.mp4",
+    "frames": 243,
+    "fps": 24,
+    "size": "1344x768",
+    "seconds": 14
+  },
+  "cameraCheck": {
+    "framesCompared": 42,
+    "fittedScale": 3.225,
+    "positionErrorCm": {
+      "median": 7.8,
+      "max": 12.6
+    },
+    "rotationErrorDeg": {
+      "median": 1.52,
+      "max": 2.23
+    },
+    "yawRangeDeg": {
+      "wanted": [
+        -29.7,
+        29.7
+      ],
+      "recovered": [
+        -28.7,
+        31.1
+      ]
+    }
+  },
+  "requests": {
+    "still": "01a2223c-de5e-7c63-80b3-3a3d927ef678",
+    "depth": "01a2223d-16e0-78d1-bd6f-066e93d840d2",
+    "video": "01a2223e-4bf1-7162-93b3-6584acd4ac44",
+    "check": "01a2223e-98b2-7472-a66d-fac085cfd558"
+  },
+  "files": "scenes\\open-office-space-area-f78ced\\capture"
+}

@@ -1,0 +1,262 @@
+{
+  "scene": "open-office-space-area-f78ced",
+  "look": "grey",
+  "brief": {
+    "text": "Capture the piece on the bulletin board. First start by closing in on it, get further back, and then give a view of the room. End with closing in on it again.",
+    "mood": "calm, deliberate pace, intimate closeups bracketing a brief room reveal",
+    "shots": []
+  },
+  "subjectSize": [
+    0.022658924249864043,
+    0.20000004396367577,
+    0.16146246635210573
+  ],
+  "codec": "avc1.640028",
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 11,
+    "shots": [
+      {
+        "id": "c1",
+        "startS": 0,
+        "endS": 3,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.2998,
+              0.4811,
+              0.6826
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          },
+          {
+            "t": 3,
+            "position": [
+              -1.3002,
+              0.9445,
+              0.2914
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "c1",
+          "framing": "medium",
+          "anchor": "front34L",
+          "move": "dolly_in",
+          "durationS": 3,
+          "transitionIn": "cut",
+          "note": "Open by closing in on the sticker set against the board."
+        }
+      },
+      {
+        "id": "s4-in",
+        "startS": 3,
+        "endS": 4,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.3002,
+              0.9445,
+              0.2914
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 8.9178
+          },
+          {
+            "t": 1,
+            "position": [
+              0.1947,
+              1.7726,
+              1.8221
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s4-in",
+          "framing": "wide",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s4",
+        "startS": 4,
+        "endS": 7,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              0.1947,
+              1.7726,
+              1.8221
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          },
+          {
+            "t": 3,
+            "position": [
+              -1.1994,
+              1.7271,
+              0.8469
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s4",
+          "framing": "wide",
+          "anchor": "front34L",
+          "move": "dolly_out",
+          "durationS": 3,
+          "transitionIn": "move",
+          "note": "Pull back from the sticker to ease outward."
+        }
+      },
+      {
+        "id": "s5-in",
+        "startS": 7,
+        "endS": 8,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.1994,
+              1.7271,
+              0.8469
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 13.1044
+          },
+          {
+            "t": 1,
+            "position": [
+              -2.0892,
+              1.8175,
+              0.3065
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s5-in",
+          "framing": "close",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 1,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s5",
+        "startS": 8,
+        "endS": 11,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -2.0892,
+              1.8175,
+              0.3065
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          },
+          {
+            "t": 3,
+            "position": [
+              -2.4024,
+              1.7595,
+              0.0545
+            ],
+            "target": [
+              -2.8723,
+              1.6726,
+              -0.3234
+            ],
+            "fovY": 16.0714
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s5",
+          "framing": "close",
+          "anchor": "front34L",
+          "move": "dolly_in",
+          "durationS": 3,
+          "transitionIn": "move",
+          "note": "Close in once more on the sticker to end the ad."
+        }
+      }
+    ]
+  }
+}

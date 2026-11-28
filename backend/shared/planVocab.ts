@@ -7,7 +7,8 @@ export const ANGLES = ["front", "front34L", "front34R", "sideL", "sideR", "back"
 export const HEIGHTS = ["low", "eye", "high"] as const;
 export const FOCUSES = ["center", "top", "base"] as const;
 export const LENSES = ["wide", "normal", "tele"] as const;
-export const MOVES = ["static", "orbit", "dolly_in", "dolly_out", "crane_up", "crane_down"] as const;
+// to_next: the camera glides from this shot's position to where the next shot starts; no cut, one take.
+export const MOVES = ["static", "orbit", "dolly_in", "dolly_out", "crane_up", "crane_down", "to_next"] as const;
 export const JOINS = ["cut", "move"] as const;
 
 export type PFraming = (typeof FRAMINGS)[number];
@@ -39,7 +40,9 @@ export interface PlanShot {
   place?: { position: [number, number, number] } | null;
 }
 
-export interface PlanBrief { title: string; mood: string; shots: PlanShot[] }
+// placement: when the brief says where the product should be ("hang it on the bulletin board"), that instruction
+// in a short sentence; the page places the product by it (web/product.ts placeByWords) before solving the shots.
+export interface PlanBrief { title: string; mood: string; shots: PlanShot[]; placement?: string | null }
 
 export const PLAN_LIMITS = { maxShots: 6, minShotS: 2, maxShotS: 6, maxTotalS: 15, fps: 24, travelS: [1, 3] as [number, number], travelDefaultS: 1.5 } as const;
 

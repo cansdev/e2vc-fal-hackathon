@@ -60,7 +60,7 @@ if (manifest.subject) {
   const s = manifest.subject;
   const model = (await loader.loadAsync(s.proxyGlbUrl ?? s.assetUrl)).scene;
   model.scale.setScalar(s.transform.scale);
-  model.rotation.y = s.transform.rotationY;
+  model.rotation.set(s.transform.tiltX ?? 0, s.transform.rotationY, s.transform.tiltZ ?? 0, "YXZ"); // turn, tilt, roll
   model.position.set(...s.transform.position);
   subject.add(model);
 } else {
@@ -120,8 +120,8 @@ g.fillStyle = grad;
 g.fillRect(0, 0, 256, 256);
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.7, size.z * 1.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(blobCanvas), transparent: true, depthWrite: false }));
 blob.rotation.x = -Math.PI / 2;
-blob.position.set(cx, FLOOR_LIFT + 0.001, cz);
-scene.add(blob);
+blob.position.set(cx, Math.max(FLOOR_LIFT, bounds.min.y + 0.002) + 0.001, cz); // under the product, on the floor or a table
+if (Math.abs(manifest.subject?.transform.tiltX ?? 0) < 0.35 && Math.abs(manifest.subject?.transform.tiltZ ?? 0) < 0.35) scene.add(blob);
 
 // ---- shots ----
 const shotList = plan ? plan.shotList : compileShots(brief.shots, { subjectSize, photoCamera: manifest.set.photoCamera, safeVolume: manifest.safeVolume });

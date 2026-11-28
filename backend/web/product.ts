@@ -2,7 +2,9 @@
 // (the 360 room you stand in, and the stage view you orbit).
 //   - The mesh is an ordinary opaque three.js object. It is drawn first and writes depth; the splats are drawn
 //     after it and test against that depth, so the room hides the product where it is in front of it.
-//   - Drag the product: it slides on the floor. Drag the ring around it: it turns. Size is typed in the panel.
+//   - Drag the product: it lands on whatever is under the pointer (floor, table, shelf; the room's set.glb is
+//     the surface), Shift+drag lifts it straight up or down. Drag the ring around it: it turns. Size and
+//     height are typed in the panel.
 //   - Every change is written to the `subject` block of scenes/<name>/scene.json. The splat is never touched.
 //   - Light: in a 360 scene the panorama itself is the environment map, so the product is lit by its room.
 // The panel (pick a product, place it, make a new one from a photo) is built here and added to the sidebar.
@@ -10,7 +12,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import type { SceneManifest, Vec3 } from "../shared/scene";
 
-type Subject = SceneManifest["subject"] & { productId?: string };
+type Subject = SceneManifest["subject"] & { productId?: string; placement?: string };
 type Manifest = { subject?: Subject; set: SceneManifest["set"]; generated?: { kind?: string; panorama?: string } };
 interface ProductRow { id: string; name: string; glbUrl: string | null; proxyGlbUrl: string | null; realSizeM: number | null; building: boolean; stage: string | null; message: string | null; error: string | null }
 
@@ -30,6 +32,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   // pivot: the point on the floor under the middle of the product. The model hangs inside it, shifted so its
   // bounding box rests on the pivot; turning and resizing therefore never lift it off the floor.
   const pivot = new THREE.Group();
+  pivot.rotation.order = "YXZ"; // turn, then tilt, then roll (the same order the studio uses)
   const pick = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()); // hit box, never drawn
   pick.visible = false;
   pivot.add(pick);
@@ -93,7 +96,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   const turned = (v: THREE.Vector3, a: number) => v.clone().applyAxisAngle(UP, a);
 
   /** Put `subject` in the scene. Its transform is the one the studio applies to the raw model: scale, then
-   *  rotationY, then position. */
+   *  rotation (Euler YXZ: rotationY, tiltX, tiltZ), then position. */
   async function place(subject: Subject) {
     const token = (placing = {});
     const model = (await loadModel(resolveUrl(subject.assetUrl))).clone(true);
@@ -109,9 +112,9 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     pick.position.set(0, size.y / 2, 0);
     const t = subject.transform;
     pivot.scale.setScalar(t.scale);
-    pivot.rotation.y = t.rotationY;
-    pivot.position.set(...t.position).add(turned(c.clone().multiplyScalar(t.scale), t.rotationY));
-    pivot.position.y = 0; // it stands on the floor, whatever the file said
+    pivot.rotation.set(t.tiltX ?? 0, t.rotationY, t.tiltZ ?? 0, "YXZ");
+    pivot.position.set(...t.position).add(c.clone().multiplyScalar(t.scale).applyEuler(pivot.rotation));
+    pivot.position.y = Math.max(0, pivot.position.y); // on the floor or on something; never below the floor
     placed = { subject, model: holder, c, size };
     layer.visible = true;
     sync();
@@ -131,11 +134,13 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   function sync() {
     if (!placed) return;
     const s = pivot.scale.x, { size } = placed;
-    shadow.position.set(pivot.position.x, 0.004, pivot.position.z);
+    shadow.position.set(pivot.position.x, pivot.position.y + 0.004, pivot.position.z);
     shadow.rotation.z = pivot.rotation.y;
+    // A contact shadow only makes sense for a product standing on something, not one hung or tipped over.
+    shadow.visible = Math.abs(pivot.rotation.x) < 0.35 && Math.abs(pivot.rotation.z) < 0.35;
     shadow.scale.set(size.x * s * 1.9 + 0.04, size.z * s * 1.9 + 0.04, 1);
     const r = handleRadius();
-    handle.position.set(pivot.position.x, 0.006, pivot.position.z);
+    handle.position.set(pivot.position.x, pivot.position.y + 0.006, pivot.position.z);
     handle.rotation.y = pivot.rotation.y;
     handle.scale.setScalar(r);
     o.onChange?.(); // the shot plan frames the product, so it follows every move (web/shots.ts)
@@ -144,14 +149,15 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
 
   function toSubject(): Subject {
     const { subject, c, size } = placed!, s = pivot.scale.x, a = pivot.rotation.y;
-    const p = pivot.position.clone().sub(turned(c.clone().multiplyScalar(s), a));
+    const p = pivot.position.clone().sub(c.clone().multiplyScalar(s).applyEuler(pivot.rotation));
     const r = (x: number, d = 4) => Number(x.toFixed(d));
-    return { ...subject, realSizeM: r(Math.max(size.x, size.y, size.z) * s), transform: { position: [r(p.x), r(p.y), r(p.z)] as Vec3, rotationY: r(a), scale: r(s, 5) } };
+    return { ...subject, realSizeM: r(Math.max(size.x, size.y, size.z) * s), transform: { position: [r(p.x), r(p.y), r(p.z)] as Vec3, rotationY: r(a), scale: r(s, 5), tiltX: r(pivot.rotation.x), tiltZ: r(pivot.rotation.z) } };
   }
   // Saves are debounced; `saved()` resolves once scene.json holds what is on screen (the video render reads it).
   let saveTimer = 0, pendingSave: Promise<void> = Promise.resolve(), resolveSave: (() => void) | null = null;
   function save(subject: Subject | null) {
     clearTimeout(saveTimer);
+    if (DEBUG.has("nosave")) return; // checks that must not touch scene.json
     if (!resolveSave) pendingSave = new Promise<void>((r) => (resolveSave = r));
     const scene = sceneName;
     saveTimer = window.setTimeout(async () => {
@@ -168,15 +174,71 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     save(placed!.subject);
   }
 
+  // ---- what the product can stand on ----
+  // The room's grey-box mesh (set.glb, the same one the preview video is rendered from). Never drawn; only used
+  // to find the surface under the pointer. A splat has no surfaces to hit.
+  let room: THREE.Object3D | null = null, roomFor = "";
+  async function loadRoom(m: Manifest) {
+    const url = m.set?.glbUrl ? resolveUrl(m.set.glbUrl) : "";
+    if (url === roomFor) return;
+    roomFor = url;
+    room = null;
+    if (!url) return;
+    const g = (await loader.loadAsync(url)).scene;
+    if (roomFor !== url) return;
+    g.updateMatrixWorld(true);
+    room = g;
+  }
+  const n = new THREE.Vector3(), down = new THREE.Raycaster(), DOWN = new THREE.Vector3(0, -1, 0);
+  const facesUp = (h: THREE.Intersection) => !!h.face && Math.abs(n.copy(h.face.normal).transformDirection(h.object.matrixWorld).y) > 0.6;
+  /** Where the product lands for the pointer: the top of whatever it points at (floor, table, shelf). The room
+   *  mesh is built from one photo, so a desk is mostly its front face: pointing at a side looks straight down
+   *  just behind it for that object's top, and failing that puts the product on the floor there. */
+  function surfaceUnderPointer() {
+    if (!room) return null;
+    const hit = ray.intersectObject(room, true)[0];
+    if (!hit?.face) return null;
+    const camY = o.camera.position.y;
+    if (facesUp(hit) && hit.point.y < camY - 0.02) return hit.point;
+    // The single-view mesh is noisy: look a few depths behind the face and take the highest top found.
+    let best: THREE.Vector3 | null = null;
+    for (const d of [0.05, 0.12, 0.25, 0.4]) {
+      const behind = hit.point.clone().addScaledVector(ray.ray.direction, d);
+      down.set(new THREE.Vector3(behind.x, Math.min(hit.point.y + 0.35, camY - 0.02), behind.z), DOWN);
+      const top = down.intersectObject(room, true).find(facesUp);
+      if (top && (!best || top.point.y > best.y)) best = top.point;
+    }
+    return best ?? hit.point.clone().setY(0);
+  }
+
   // ---- dragging ----
   // Listeners sit on <main> in the capture phase, so a grab on the product never reaches the camera controls.
-  type Drag = { kind: "move"; plane: THREE.Plane; from: THREE.Vector3; start: THREE.Vector3 } | { kind: "turn"; from: number; start: number };
+  // move: the product's base follows the pointer over surfaces, keeping where on the product it was grabbed.
+  // lift (Shift): straight up and down, in an upright plane facing the view.
+  // plane: a lifted product moves through the air at its height; a hung one slides along its wall.
+  type Drag = { kind: "move"; offset: THREE.Vector3; y: number } | { kind: "lift"; plane: THREE.Plane; from: THREE.Vector3; start: THREE.Vector3 } | { kind: "plane"; plane: THREE.Plane; from: THREE.Vector3; start: THREE.Vector3 } | { kind: "turn"; from: number; start: number };
+  /** Is the product resting on something (the floor, a table), or lifted into the air? */
+  function resting() {
+    if (pivot.position.y < 0.01) return true;
+    if (!room) return false;
+    down.set(pivot.position.clone().setY(pivot.position.y + 0.02), DOWN);
+    const h = down.intersectObject(room, true)[0];
+    return !!h && h.distance < 0.06;
+  }
+  /** The way the product's face points, when it is hung (its thinnest side turned sideways), else null. */
+  function hungFacing() {
+    if (!placed || (Math.abs(pivot.rotation.x) < 0.35 && Math.abs(pivot.rotation.z) < 0.35)) return null;
+    const { size } = placed, dims = [size.x, size.y, size.z], thin = dims.indexOf(Math.min(...dims));
+    const d = new THREE.Vector3(thin === 0 ? 1 : 0, thin === 1 ? 1 : 0, thin === 2 ? 1 : 0).applyEuler(pivot.rotation);
+    return Math.abs(d.y) < 0.5 ? d.setY(0).normalize() : null;
+  }
   let drag: Drag | null = null;
   const aim = (e: PointerEvent) => {
     const b = canvas.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1), o.camera);
   };
-  const floorPoint = () => ray.ray.intersectPlane(new THREE.Plane(UP, 0), new THREE.Vector3());
+  /** The pointer on the horizontal plane the product stands on (its base height). */
+  const floorPoint = (y = pivot.position.y) => ray.ray.intersectPlane(new THREE.Plane(UP, -y), new THREE.Vector3());
   const bearing = (p: THREE.Vector3) => Math.atan2(p.x - pivot.position.x, p.z - pivot.position.z);
   /** What is under the pointer: the product's body, the turn ring, or nothing. */
   function under(e: PointerEvent): { kind: "move"; point: THREE.Vector3 } | { kind: "turn"; point: THREE.Vector3 } | null {
@@ -196,11 +258,19 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     e.stopPropagation();
     e.preventDefault();
     canvas.setPointerCapture(e.pointerId);
-    if (hit.kind === "move") {
-      // Slide in the horizontal plane through the grabbed point: the product then follows the pointer exactly.
-      // Close to eye level that plane is seen edge-on, so it is kept at least 25 cm below the camera.
-      const h = Math.min(hit.point.y, o.camera.position.y - 0.25), plane = new THREE.Plane(UP, -h), from = ray.ray.intersectPlane(plane, new THREE.Vector3());
-      if (from) drag = { kind: "move", plane, from, start: pivot.position.clone() };
+    if (hit.kind === "move" && e.shiftKey) {
+      const normal = o.camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point), from = ray.ray.intersectPlane(plane, new THREE.Vector3());
+      if (from) drag = { kind: "lift", plane, from, start: pivot.position.clone() };
+    } else if (hit.kind === "move" && (hungFacing() || !resting())) {
+      // Hung: slide along the wall. Lifted: move through the air at this height. Either way, never back to the floor.
+      const face = hungFacing(), plane = face ? new THREE.Plane().setFromNormalAndCoplanarPoint(face, hit.point) : new THREE.Plane(UP, -hit.point.y);
+      const from = ray.ray.intersectPlane(plane, new THREE.Vector3());
+      if (from) drag = { kind: "plane", plane, from, start: pivot.position.clone() };
+    } else if (hit.kind === "move") {
+      // Where on its base plane the pointer is now: keeping that offset, the product does not jump when grabbed.
+      const base = floorPoint() ?? hit.point.clone().setY(pivot.position.y);
+      drag = { kind: "move", offset: pivot.position.clone().sub(base).setY(0), y: pivot.position.y };
     } else drag = { kind: "turn", from: bearing(hit.point), start: pivot.rotation.y };
     handle.visible = true;
     canvas.style.cursor = "grabbing";
@@ -216,10 +286,24 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     e.stopPropagation();
     aim(e);
     if (drag.kind === "move") {
+      // Onto the surface under the pointer; where there is none (a wall, empty space), along the current height.
+      const s = surfaceUnderPointer(), p = s ?? floorPoint(drag.y);
+      if (!p) return;
+      if (s) drag.y = Math.max(0, s.y);
+      pivot.position.set(p.x + drag.offset.x, drag.y, p.z + drag.offset.z);
+      const flat = Math.hypot(pivot.position.x, pivot.position.z);
+      if (flat > MAX_REACH) { pivot.position.x *= MAX_REACH / flat; pivot.position.z *= MAX_REACH / flat; }
+    } else if (drag.kind === "plane") {
       const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
       if (!p) return;
-      pivot.position.copy(drag.start).add(p.sub(drag.from)).setY(0);
-      if (pivot.position.length() > MAX_REACH) pivot.position.setLength(MAX_REACH);
+      const q = drag.start.clone().add(p.sub(drag.from));
+      const flat = Math.hypot(q.x, q.z);
+      if (flat > MAX_REACH) { q.x *= MAX_REACH / flat; q.z *= MAX_REACH / flat; }
+      pivot.position.set(q.x, Math.min(5, Math.max(0, q.y)), q.z);
+    } else if (drag.kind === "lift") {
+      const p = ray.ray.intersectPlane(drag.plane, new THREE.Vector3());
+      if (!p) return;
+      pivot.position.set(drag.start.x, Math.min(5, Math.max(0, drag.start.y + p.y - drag.from.y)), drag.start.z);
     } else {
       const f = floorPoint();
       if (!f) return;
@@ -230,13 +314,140 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   const drop = (e: PointerEvent) => {
     if (!drag) return;
     e.stopPropagation();
+    const moved = drag.kind !== "turn";
     drag = null;
     canvas.style.cursor = "";
     pivot.rotation.y = Math.atan2(Math.sin(pivot.rotation.y), Math.cos(pivot.rotation.y)); // keep it in -180..180
+    pivot.rotation.order = "YXZ";
+    if (moved && placed) placed.subject = { ...placed.subject, placement: undefined };
     changed();
   };
   o.main.addEventListener("pointerup", drop, true);
   o.main.addEventListener("pointercancel", drop, true);
+
+  // ---- placing by words ----
+  // The server finds the object in the room picture set.glb was lifted from (server/place.ts). Here: rays from
+  // that picture's camera through the found points into set.glb, a plane fitted to the hits (one pixel's normal
+  // is noisy), and the product put on it: hung flat with its face out, or stood on top.
+  function photoCamera(m: Manifest) {
+    const pc = m.set.photoCamera, cam = new THREE.PerspectiveCamera(pc.fovY, pc.aspect, 0.01, 200);
+    cam.position.set(...pc.position);
+    cam.lookAt(...pc.target);
+    cam.rotateZ(-THREE.MathUtils.degToRad(pc.rollDeg ?? 0));
+    cam.updateMatrixWorld(true);
+    return cam;
+  }
+  /** Smallest-variance direction of a point set: the normal of the plane through them (Jacobi on the 3x3 covariance). */
+  function planeNormal(pts: THREE.Vector3[]) {
+    const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) A[i][j] += d[i] * d[j]; }
+    const V = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    for (let sweep = 0; sweep < 30; sweep++) for (const [p, q] of [[0, 1], [0, 2], [1, 2]]) {
+      if (Math.abs(A[p][q]) < 1e-12) continue;
+      const th = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]), cs = Math.cos(th), sn = Math.sin(th);
+      for (let k = 0; k < 3; k++) { const a = A[k][p], b = A[k][q]; A[k][p] = cs * a - sn * b; A[k][q] = sn * a + cs * b; }
+      for (let k = 0; k < 3; k++) { const a = A[p][k], b = A[q][k]; A[p][k] = cs * a - sn * b; A[q][k] = sn * a + cs * b; }
+      for (let k = 0; k < 3; k++) { const a = V[k][p], b = V[k][q]; V[k][p] = cs * a - sn * b; V[k][q] = sn * a + cs * b; }
+    }
+    const k = [0, 1, 2].reduce((m, i) => (A[i][i] < A[m][m] ? i : m), 0);
+    return { centre: c, normal: new THREE.Vector3(V[0][k], V[1][k], V[2][k]).normalize() };
+  }
+  interface Found { intent: { target: string; relation: "on" | "against" | "beside" | "in_front" | "under" | "above"; side: "left" | "right" | null; phrase: string }; phrase: string; score: number | null; box: [number, number, number, number]; anchor: [number, number]; samples: [number, number][]; matches: number; plateUrl: string }
+  /** Put the product where the found object is. Returns a sentence saying what happened. */
+  function placeAt(f: Found) {
+    if (!placed || !manifest) throw new Error("put a product in the room first");
+    if (!room) throw new Error("the room's surfaces are still loading; try again in a moment");
+    const cam = photoCamera(manifest), r = new THREE.Raycaster();
+    const cast = ([u, v]: [number, number]) => { r.setFromCamera(new THREE.Vector2(u * 2 - 1, -(v * 2 - 1)), cam); return r.intersectObject(room!, true)[0] ?? null; };
+    const hits = f.samples.map(cast).filter((h): h is THREE.Intersection => !!h).map((h) => h.point);
+    if (hits.length < 8) throw new Error(`found "${f.phrase}" in the picture, but the room has no surface there`);
+    // Trim the points farthest from the median depth (things in front of the object, holes behind it).
+    const dist = hits.map((q) => q.distanceTo(cam.position)).sort((x, y) => x - y), med = dist[dist.length >> 1];
+    const keep = hits.filter((q) => Math.abs(q.distanceTo(cam.position) - med) < Math.max(0.15, med * 0.08));
+    const pts = keep.length >= 6 ? keep : hits;
+    const { normal } = planeNormal(pts);
+    const anchorHit = cast(f.anchor);
+    const at = anchorHit ? anchorHit.point.clone() : pts.reduce((x, q) => x.add(q), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+    if (normal.dot(cam.position.clone().sub(at)) < 0) normal.negate(); // face the room, not what is behind
+    const obj = new THREE.Box3().setFromPoints(pts), objMid = obj.getCenter(new THREE.Vector3());
+    const s = pivot.scale.x, { size } = placed;
+    const upright = Math.abs(normal.y) > 0.7; // the found surface is a floor, table or shelf top
+    const footprint = Math.hypot(size.x, size.z) * s / 2;
+    // Horizontal directions as seen from the room picture's camera: toward it, and to its right.
+    const toCam = cam.position.clone().sub(objMid).setY(0).normalize(), right = new THREE.Vector3(-toCam.z, 0, toCam.x).negate();
+    const onFloorAt = (x: number, z: number) => { pivot.rotation.set(0, pivot.rotation.y, 0, "YXZ"); pivot.position.set(x, 0, z); };
+    const rel = f.intent.relation;
+    let said: string;
+    if (rel === "against" && !upright) {
+      // Flat against it: the product's thinnest side goes against the surface, its face out, its far edge up.
+      const yaw = Math.atan2(normal.x, normal.z), dims = [size.x, size.y, size.z], thin = dims.indexOf(Math.min(...dims));
+      const flat = Math.max(...dims) / Math.min(...dims) > 1.3;
+      if (flat && thin === 1) pivot.rotation.set(Math.PI / 2, yaw, 0, "YXZ");        // lying flat (a sheet, a card): stand it up, face out
+      else if (flat && thin === 0) pivot.rotation.set(0, yaw - Math.PI / 2, 0, "YXZ"); // thin side to side: turn it
+      else pivot.rotation.set(0, yaw, 0, "YXZ");                                     // thin front to back, or a block: front out
+      // Centre it on the spot, then slide it out along the surface's direction until its back is 3 mm off it.
+      const q = new THREE.Quaternion().setFromEuler(pivot.rotation), box = new THREE.Box3();
+      for (const x of [0, 1]) for (const y of [0, 1]) for (const z of [0, 1]) {
+        box.expandByPoint(new THREE.Vector3(x ? size.x / 2 : -size.x / 2, y ? size.y : 0, z ? size.z / 2 : -size.z / 2).multiplyScalar(s).applyQuaternion(q));
+      }
+      const mid = box.getCenter(new THREE.Vector3());
+      let back = Infinity;
+      for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) back = Math.min(back, new THREE.Vector3(x, y, z).sub(mid).dot(normal));
+      pivot.position.copy(at).sub(mid).addScaledVector(normal, 0.003 - back);
+      said = "Put it against";
+    } else if (rel === "beside") {
+      const dir = f.intent.side === "left" ? right.clone().negate() : right;
+      const half = Math.abs(obj.max.clone().sub(objMid).dot(dir)) + Math.abs(obj.min.clone().sub(objMid).dot(dir));
+      const spot = objMid.clone().addScaledVector(dir, half / 2 + footprint + 0.08);
+      onFloorAt(spot.x, spot.z);
+      said = `Put it on the floor to the ${f.intent.side ?? "right"} of`;
+    } else if (rel === "in_front") {
+      const depth = Math.max(...pts.map((q) => q.clone().sub(objMid).dot(toCam)));
+      const spot = objMid.clone().addScaledVector(toCam, depth + footprint + 0.15);
+      onFloorAt(spot.x, spot.z);
+      said = "Put it on the floor in front of";
+    } else if (rel === "under") {
+      onFloorAt(objMid.x, objMid.z);
+      said = "Put it on the floor under";
+    } else if (rel === "above") {
+      pivot.rotation.set(0, pivot.rotation.y, 0, "YXZ");
+      pivot.position.set(objMid.x, obj.max.y + 0.12, objMid.z);
+      said = "Put it in the air above";
+    } else {
+      // On it (or against a flat top): upright on the surface. Pointing at its side, it goes on that thing's top.
+      pivot.rotation.set(0, pivot.rotation.y, 0, "YXZ");
+      let top = upright ? at : null;
+      if (!top) { r.setFromCamera(new THREE.Vector2(f.anchor[0] * 2 - 1, -(f.anchor[1] * 2 - 1)), cam); ray.ray.copy(r.ray); top = surfaceUnderPointer(); }
+      pivot.position.copy(top ?? at.clone().setY(0));
+      said = "Stood it on";
+    }
+    pivot.position.y = Math.max(0, pivot.position.y);
+    placed.subject = { ...placed.subject, placement: f.intent.phrase || undefined };
+    changed();
+    return `${said} the ${f.phrase}${f.matches > 1 ? ` (${f.matches} found, picked one)` : ""}. ${f.score != null ? `Found with ${Math.round(f.score * 100)}% confidence.` : ""}`;
+  }
+  let lastFound: Found | null = null;
+  function showFound() {
+    foundBox.replaceChildren();
+    foundBox.hidden = !lastFound;
+    if (!lastFound) return;
+    const [cx, cy, w, h] = lastFound.box, mark = el("i");
+    Object.assign(mark.style, { left: `${(cx - w / 2) * 100}%`, top: `${(cy - h / 2) * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` });
+    foundBox.append(el("img", { src: lastFound.plateUrl, alt: `Where the ${lastFound.phrase} is in the room picture` }), mark);
+  }
+  /** "hang this piece on the billboard": ask the server where that is, then place the product there. */
+  async function placeByWords(text: string) {
+    if (!placed) throw new Error("put a product in the room first");
+    const res = await fetch("/api/place", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scene: sceneName, text }) });
+    const out = await res.json();
+    if (!res.ok) throw new Error(out.error);
+    if (!out.found) throw new Error(`Could not find "${out.intent.target}" (or ${out.intent.synonyms.join(", ")}) in the room picture. It may be out of view; place it by hand.`);
+    lastFound = out.found;
+    const said = placeAt(out.found);
+    showFound();
+    return said;
+  }
 
   // ---- panel ----
   const style = el("style");
@@ -252,15 +463,31 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     #product details { margin-top: 12px; }
     #product summary { cursor: pointer; }
     #product .msg { margin-top: 8px; }
-    #product .msg.bad { color: #ff8a8a; }`;
+    #product .msg.bad { color: #ff8a8a; }
+    #product .words { display: grid; gap: 8px; margin-top: 12px; padding: 10px; border: 1px solid #23324a; background: #18202c; border-radius: 8px; }
+    #product .words b { font-size: 12.5px; }
+    #product .found { position: relative; border-radius: 6px; overflow: hidden; }
+    #product .found img { display: block; width: 100%; }
+    #product .found i { position: absolute; border: 2px solid #6ea8ff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }`;
   const pickSel = el("select"), placeBtn = el("button", { textContent: "Place" });
   const sizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10" }), turnIn = el("input", { type: "range", min: "-180", max: "180", step: "1" }), turnOut = el("output");
   const resetBtn = el("button", { textContent: "Back to the spot" }), removeBtn = el("button", { textContent: "Remove" });
+  const heightIn = el("input", { type: "number", step: "0.01", min: "0", max: "5", id: "productHeight" }), floorBtn = el("button", { textContent: "On the floor" });
+  const tiltIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productTilt" }), tiltOut = el("output");
+  const rollIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productRoll" }), rollOut = el("output");
+  const uprightBtn = el("button", { textContent: "Upright" });
+  const wordsIn = el("input", { type: "text", id: "productWords", placeholder: "e.g. put it on the desk, or next to the sofa" }), wordsBtn = el("button", { textContent: "Place it" });
+  const wordsMsg = el("p", { className: "msg" }), foundBox = el("div", { className: "found", hidden: true });
+  const words = el("div", { className: "words" }, el("b", { textContent: "Say where it goes" }), el("div", { className: "row", style: "margin-top:0" }, wordsIn, wordsBtn), wordsMsg, foundBox);
   const edit = el("div", { hidden: true },
+    words,
     el("div", { className: "row" }, el("label", { textContent: "Longest side" }), sizeIn, el("label", { textContent: "m" })),
     el("div", { className: "row" }, el("label", { textContent: "Turn" }), turnIn, turnOut),
+    el("div", { className: "row" }, el("label", { textContent: "Tilt", htmlFor: "productTilt", title: "Tip it forward or back" }), tiltIn, tiltOut),
+    el("div", { className: "row" }, el("label", { textContent: "Roll", htmlFor: "productRoll", title: "Tip it to the side" }), rollIn, rollOut, uprightBtn),
+    el("div", { className: "row" }, el("label", { textContent: "Height", htmlFor: "productHeight" }), heightIn, el("label", { textContent: "m" }), floorBtn),
     el("div", { className: "row" }, resetBtn, removeBtn),
-    el("p", { className: "cost", textContent: "Drag the product to slide it on the floor. Drag the ring around it to turn it." }));
+    el("p", { className: "cost", textContent: "Drag the product to move it. Resting on something, it lands on whatever is under the pointer (the floor, a table); lifted, it moves through the air at its height; hung, it slides along its wall. Shift+drag lifts it straight up or down. Drag the ring around it to turn it." }));
   const photoIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp" }), nameIn = el("input", { type: "text", placeholder: "Name, for example: blue kettle" });
   const newSizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10", placeholder: "0.30" }), makeBtn = el("button", { textContent: "Make 3D model", className: "primary" });
   makeBtn.style.marginTop = "10px";
@@ -275,7 +502,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       el("div", { className: "row" }, nameIn),
       el("div", { className: "row" }, el("label", { textContent: "Longest side" }), newSizeIn, el("label", { textContent: "m" })),
       makeBtn,
-      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 and 1 to 3 minutes. A photo you have already used loads for free." })),
+      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.80 (Meshy 7.1) and a few minutes. A photo you have already used loads for free." })),
     msg, style);
   const tabBox = document.getElementById("tab-product");
   if (tabBox) tabBox.insertBefore(panel, tabBox.querySelector("button.next"));
@@ -290,6 +517,12 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     placeBtn.disabled = !products.some((p) => p.id === pickSel.value && p.glbUrl);
     if (!placed) return;
     if (document.activeElement !== sizeIn) sizeIn.value = (Math.max(placed.size.x, placed.size.y, placed.size.z) * pivot.scale.x).toFixed(2);
+    if (document.activeElement !== heightIn) heightIn.value = pivot.position.y.toFixed(2);
+    for (const [inp, out, v] of [[tiltIn, tiltOut, pivot.rotation.x], [rollIn, rollOut, pivot.rotation.z]] as const) {
+      const d = Math.round(THREE.MathUtils.radToDeg(v));
+      if (document.activeElement !== inp) inp.value = String(d);
+      out.textContent = `${d}°`;
+    }
     const deg = Math.round(THREE.MathUtils.radToDeg(pivot.rotation.y));
     turnIn.value = String(deg);
     turnOut.textContent = `${deg}°`;
@@ -323,7 +556,24 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     changed();
   });
   turnIn.addEventListener("input", () => { if (placed) { pivot.rotation.y = THREE.MathUtils.degToRad(Number(turnIn.value)); changed(); } });
-  resetBtn.addEventListener("click", () => { if (placed) { pivot.position.set(0, 0, 0); pivot.rotation.y = 0; changed(); } });
+  tiltIn.addEventListener("input", () => { if (placed) { pivot.rotation.x = THREE.MathUtils.degToRad(Number(tiltIn.value)); changed(); } });
+  rollIn.addEventListener("input", () => { if (placed) { pivot.rotation.z = THREE.MathUtils.degToRad(Number(rollIn.value)); changed(); } });
+  uprightBtn.addEventListener("click", () => { if (placed) { pivot.rotation.x = pivot.rotation.z = 0; changed(); } });
+  const runWords = async () => {
+    const text = wordsIn.value.trim();
+    if (text.length < 3) return wordsIn.focus();
+    wordsBtn.disabled = true;
+    wordsMsg.className = "msg";
+    wordsMsg.textContent = "Looking for it in the room… (about 5 to 10 s)";
+    try { wordsMsg.textContent = await placeByWords(text); }
+    catch (e) { wordsMsg.className = "msg bad"; wordsMsg.textContent = String((e as Error).message ?? e); }
+    finally { wordsBtn.disabled = false; }
+  };
+  wordsBtn.addEventListener("click", runWords);
+  wordsIn.addEventListener("keydown", (e) => { if (e.key === "Enter") runWords(); });
+  resetBtn.addEventListener("click", () => { if (placed) { pivot.position.set(0, 0, 0); pivot.rotation.set(0, 0, 0, "YXZ"); changed(); } });
+  heightIn.addEventListener("input", () => { const v = Number(heightIn.value); if (placed && v >= 0 && v <= 5) { pivot.position.y = v; changed(); } });
+  floorBtn.addEventListener("click", () => { if (placed) { pivot.position.y = 0; changed(); } });
   removeBtn.addEventListener("click", () => { unplace(); save(null); showPanel(); });
 
   // ---- a new product from a photo (paid; runs on the server) ----
@@ -357,7 +607,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     follow(out.id).catch((e) => { say(String(e.message ?? e), true); refreshProducts(); });
   });
 
-  if (DEBUG.has("product")) (window as unknown as Record<string, unknown>).__product = { layer, pivot, sync, scene: o.scene, camera: o.camera };
+  if (DEBUG.has("product")) (window as unknown as Record<string, unknown>).__product = { layer, pivot, sync, scene: o.scene, camera: o.camera, room: () => room, ray, surface: () => surfaceUnderPointer() };
 
   return {
     /** Call when a scene has been loaded: shows that scene's product, if it has one. */
@@ -368,19 +618,26 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       say("");
       const list = await refreshProducts(m.subject?.productId);
       await light(name, m).catch((e) => console.warn("product light:", e));
+      loadRoom(m).catch((e) => console.warn("room surfaces:", e)); // for landing the product on tables; not awaited
       if (m.subject) await place(m.subject);
       showPanel();
       const making = list.find((p) => p.building);
       if (making && !makeBtn.disabled) follow(making.id).catch((e) => say(String(e.message ?? e), true));
     },
     get manifest() { return manifest; },
+    /** "hang this piece on the billboard" (also used by the shot planner). Returns what was done. */
+    placeByWords,
     /** Resolves when the last change to the product has been written to scene.json. */
     saved: () => pendingSave,
     /** Where the product stands right now, in metres: bottom centre on the floor, width / height / depth, turn. */
     get subject(): { name: string; base: Vec3; size: Vec3; rotationY: number } | null {
       if (!placed) return null;
       const s = pivot.scale.x, { size, subject } = placed;
-      return { name: products.find((p) => p.id === subject.productId)?.name ?? "product", base: [pivot.position.x, 0, pivot.position.z], size: [size.x * s, size.y * s, size.z * s], rotationY: pivot.rotation.y };
+      if (Math.abs(pivot.rotation.x) < 1e-4 && Math.abs(pivot.rotation.z) < 1e-4) return { name: products.find((p) => p.id === subject.productId)?.name ?? "product", base: [pivot.position.x, pivot.position.y, pivot.position.z], size: [size.x * s, size.y * s, size.z * s], rotationY: pivot.rotation.y };
+      // Tilted or hung: the box it takes up in the room, so the shots still frame all of it.
+      pivot.updateMatrixWorld(true);
+      const b = new THREE.Box3().setFromObject(placed.model), bs = b.getSize(new THREE.Vector3()), bc = b.getCenter(new THREE.Vector3());
+      return { name: products.find((p) => p.id === subject.productId)?.name ?? "product", base: [bc.x, b.min.y, bc.z], size: [bs.x, bs.y, bs.z], rotationY: pivot.rotation.y };
     },
   };
 }
