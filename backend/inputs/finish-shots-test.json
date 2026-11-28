@@ -1,0 +1,8 @@
+{
+  "render": "renders/loft/test-orbit-grey.json",
+  "resolution": "480P",
+  "reference_image_urls": [
+    "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+  ],
+  "prompt": "Grey-box previs of the loft living room shown in the reference image. The lighter box standing on the floor is a stand-in for the product: a modern armchair upholstered in tan leather, about 0.9 m tall."
+}

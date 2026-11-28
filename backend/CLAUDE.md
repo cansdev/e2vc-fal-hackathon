@@ -7,6 +7,22 @@ with an exact camera path. Claims we must be able to show on stage: (1) exact ca
 Read `docs/ARCHITECTURE.md` before changing structure. The decisions there are settled; do not
 re-litigate them in code. If one seems wrong, stop and write the question down for the fal Agent chat.
 
+## fal knowledge: look it up offline first (fast, cheap on tokens)
+`docs/fal/README.md` indexes a local mirror of everything fal publishes (captured 28 Nov 2026): the 19
+official fal skills fal Agent uses, published model routing, the full catalog (1,415 endpoints with prices),
+exact schemas for our endpoints (`docs/fal/project-endpoints.md`), and all 523 pages of fal docs incl. the
+Agent SDK. `docs/fal/` is gitignored and shared by hand; if it is missing, ask the user for the zip, or
+fall back to the fal MCP. Open the index, then only the file you need. Prices and schemas drift: re-check live with the fal
+MCP before spending.
+
+## Asking fal Agent directly (free)
+`npm run fal-agent -- ask "question"` (or `--file brief.md`, `--continue <response_id> "follow-up"`) sends
+a question to fal Agent through the Agent SDK. Generation is blocked (review required, approvals rejected,
+any model run cancelled) and the run prints its generation cost (expect $0). Transcripts are written to
+`docs/fal/consults/` (local, gitignored). Use it for "is there a model on fal that..." and design questions;
+treat its parameter claims as hints and verify against the schema. Visual judgement of outputs and paid
+shootouts still go through the fal Agent chat (docs/HANDOFF.md).
+
 ## Hard rules
 - FAL_KEY lives only in `server/` (.env, loaded with `import "dotenv/config"`). Never ship it to the browser.
 - Before calling or changing any fal endpoint, read its schema via the fal MCP. Never guess field names.
@@ -15,7 +31,9 @@ re-litigate them in code. If one seems wrong, stop and write the question down f
   and caches the response in `.cache/<sha256(endpoint+canonical input)>.json`. Demo mode replays the cache.
 - Budget: $20 total across this repo AND the fal Agent chat. Ask the user before any single call > $3.
   The H3 Max finish at 1080P for 15 s is likely over $3. Dev finish runs use 480P or 768P.
-- Don't call the finish model in a loop or per shot. One call per ad (see ARCHITECTURE section 7).
+- Finish is one call PER SHOT, joined locally (`finishShots`; ARCHITECTURE 13 reversed section 7 because one
+  call per ad lands cuts 8 to 14 frames late). Every call gets identical references and prompt. Each call is
+  billed for at least 5 s, so do not re-run shots casually; re-runs of unchanged shots come from the cache.
 - Windows + PowerShell dev box: pass JSON to the CLI via files (`npm run stage -- moge "@inputs/x.json"`).
 
 ## Endpoints (schemas verified 28 Nov 2026)
@@ -49,9 +67,39 @@ re-litigate them in code. If one seems wrong, stop and write the question down f
 - Finish tests 2 and 3, grey-box render, 480P: with no references (122 s) and with [plate] (69 s) the camera
   IS followed. Grey-box + plate is the working recipe. Cuts land 8 and 14 frames late, so frame-exact cuts
   need one finish call per shot joined locally (ARCHITECTURE 13).
+- Per-shot finish (`npm run stage -- finishShots "@inputs/finish-shots-test.json"`, server/postprocess/finishShots.ts), same
+  grey test, 480P, [plate] only: 2 s and 3 s clips are ACCEPTED unpadded and return exactly the frames sent
+  (48 and 72, 24 fps, 832x480), ~68 s each. Joined locally the cut is on frame 72 in raw and finished: offset
+  0. Camera followed in both shots. BUT the shots do not match each other: the armchair (smooth leather vs
+  tufted, different legs), the light (hard sun patches vs soft) and the background chairs all change at the
+  cut. Exact cuts are solved; consistency now needs a product reference in every call, then (fal Agent, not
+  tested) one approved hero frame as a second reference and a word-for-word identical prompt that fixes light,
+  materials and a closed furniture list. The Agent's "same seed" advice does not apply: the schema has no seed.
+  Sound: mirelo on the joined clip, 5 s, 7 s wall clock, mono AAC; only its audio is muxed onto our frames.
+- Hero-frame chaining (`chain` in the finishShots input; inputs/finish-shots-chain.json and -chain-crop.json):
+  shot 2 was re-run with a frame of finished shot 1 as an extra reference, [hero frame, plate]. Look: FIXED,
+  same armchair, same sun patches, same room. Camera: BROKEN at the start of the shot. Shot 2 opens on the
+  hero frame's viewpoint instead of raw frame 72 and only then pushes in; the cut is still on frame 72 but
+  barely changes the view. A crop of the hero frame (chair + floor + window slice) behaves the same. So a
+  reference that shows the room from a shot's viewpoint is used as a start keyframe, the same failure as the
+  lone plate on the textured render. Do not chain room-context frames. Compare
+  renders/loft/finish/test-orbit-grey_480P_shots{,-chain,-chain-crop}_proof.mp4.
+- WORKING RECIPE, real product (GPU Poor cap, Meshy GLB in products/gpu-poor-cap/, 28 cm assumed): raw grey
+  render with a product-SHAPED grey proxy (scenes/loft-cap/, new scene that reuses loft's set), one finish
+  call per shot, NO chaining, identical references [clean product render on white, plate] and one prompt that
+  names the product and pins light, materials and a closed furniture list (inputs/finish-shots-cap.json).
+  Result at 480P: cut on frame 72 in raw and finished, camera followed in both shots, the cap (black, white
+  "gpu poor." lettering) and the warm sun on the oak floor match across the cut. Remaining drift is small:
+  the sun-patch pattern and the background chairs differ a little between shots. Proof:
+  renders/loft-cap/finish/test-orbit-grey_480P_shots_proof.mp4. Not yet checked at 768P.
+- Product references are rendered locally from the GLB, free: `npm run stage -- productRefs
+  "@inputs/product-refs-cap.json"` (server/postprocess/productRefs.ts, headless Chrome + three.js) writes six
+  views on white plus the grey proxy GLB and its scene.json transform. A reference with no room in it cannot
+  be used as a start keyframe, which is why this works where the hero frame did not.
 - Holes in the set show a ROOM SHELL behind the mesh: fitted floor + wall planes textured with a clean,
   outpainted plate (ARCHITECTURE 14). Enabled by `"shell"` in inputs/set-*.json; costs one
   `fal-ai/bria/eraser` call (13 s) and one `fal-ai/flux-2-pro/outpaint` call (20-34 s) per distinct mask, then cached.
+  The live orbit is a preview with gaps: no inpainting fill (tried and removed for cost, ARCHITECTURE 15).
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 
 ## Schema notes (fal MCP, 28 Nov, not yet measured)

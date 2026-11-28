@@ -5,6 +5,10 @@
 - Single fal calls during development (via your scripts or the fal MCP), schema lookups, pricing lookups.
 - Anything that needs your files or your machine.
 
+- Text questions to fal Agent without leaving the repo: `npm run fal-agent -- ask "..."` (free, no
+  generation; transcript in `docs/fal/consults/`). Paste the transcript into the chat if you want the
+  chat agent to see it.
+
 ## Come back to the fal Agent chat when
 1. You need eyes on a result: raw vs finished frames, did the camera path hold, did the product keep its
    identity, does the set have parallax. Paste the fal URLs; I build comparison sheets and check them.

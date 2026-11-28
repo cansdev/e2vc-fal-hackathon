@@ -4,9 +4,11 @@
 import { readFileSync } from "node:fs";
 import * as P from "./pipeline.js";
 import { buildSet } from "./set.js";
+import { finishShots } from "./postprocess/finishShots.js";
+import { productRefs } from "./postprocess/productRefs.js";
 
 const [stage, raw] = process.argv.slice(2);
-const fns: Record<string, (i: any) => Promise<unknown>> = { ...P, set: buildSet };
+const fns: Record<string, (i: any) => Promise<unknown>> = { ...P, set: buildSet, finishShots, productRefs };
 if (!stage || !fns[stage]) {
   console.error("stages:", Object.keys(fns).join(", "));
   process.exit(1);

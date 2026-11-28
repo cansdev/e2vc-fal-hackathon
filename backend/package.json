@@ -7,7 +7,8 @@
     "web": "vite web",
     "ask": "tsx server/ask.ts",
     "export": "tsx server/export.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "fal-agent": "tsx --env-file=.env scripts/fal-agent.mts"
   },
   "dependencies": {
     "@fal-ai/client": "1.11.0-alpha.4",
@@ -15,6 +16,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "dotenv": "^18.0.10",
+    "fal-agent-sdk": "npm:@fal-ai/client@1.11.0-alpha.4",
     "meshoptimizer": "^1.3.0",
     "mp4-muxer": "^5.2.2",
     "sharp": "^0.35.5",
@@ -24,6 +26,7 @@
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/three": "^0.187.0",
+    "ffmpeg-static": "^5.3.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0",
     "vite": "^8.4.0"

@@ -12,6 +12,7 @@
   "include": [
     "server",
     "shared",
-    "web"
+    "web",
+    "scripts"
   ]
 }

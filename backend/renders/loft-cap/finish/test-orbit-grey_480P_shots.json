@@ -1,0 +1,88 @@
+{
+  "raw": "renders/loft-cap/test-orbit-grey.mp4",
+  "final": "renders\\loft-cap\\finish\\test-orbit-grey_480P_shots.mp4",
+  "proof": "renders\\loft-cap\\finish\\test-orbit-grey_480P_shots_proof.mp4",
+  "cutSheet": "renders\\loft-cap\\finish\\test-orbit-grey_480P_shots_cuts.png",
+  "work": "renders\\loft-cap\\finish\\test-orbit-grey_480P_shots",
+  "fps": 24,
+  "frames": 120,
+  "seconds": 5,
+  "size": "832x480",
+  "resolution": "480P",
+  "shots": [
+    {
+      "id": "orbit",
+      "frames": [
+        0,
+        72
+      ],
+      "sentFrames": 72,
+      "padded": false,
+      "returned": {
+        "frames": 72,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22161-85e8-7530-9280-a3680fca340c",
+      "seconds": 53.8,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab44269/Lcz5D-HwSOz3Zmm2rM1df_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab4425e/iZ3ZXqFyYDo95UMPgCyVZ_1795856301769.png",
+        "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+      ],
+      "estCostUsd": 0.25
+    },
+    {
+      "id": "push",
+      "frames": [
+        72,
+        120
+      ],
+      "sentFrames": 48,
+      "padded": false,
+      "returned": {
+        "frames": 48,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22160-912c-7881-812a-8e9712c74034",
+      "seconds": 58.7,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab44264/zAOkso2GeXIBZCS_WUHtw_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab4425e/iZ3ZXqFyYDo95UMPgCyVZ_1795856301769.png",
+        "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+      ],
+      "estCostUsd": 0.25
+    }
+  ],
+  "sound": {
+    "requestId": "01a22162-6a94-7452-a124-6355172a3d86",
+    "seconds": 7.5,
+    "cached": false,
+    "url": "https://v3b.fal.media/files/b/0ab4426b/tyX1qXXzMBaJtRdFWbupa_7a9ae595a77a450b84b3e11fa5dea577_var0.mp4",
+    "estCostUsd": 0.05
+  },
+  "cuts": [
+    {
+      "expectedFrame": 72,
+      "rawFrame": 72,
+      "finishedFrame": 72,
+      "offsetFrames": 0,
+      "rawStrength": {
+        "frame": 72,
+        "diff": 5.73,
+        "timesMedian": 11.8
+      },
+      "finishedStrength": {
+        "frame": 72,
+        "diff": 38.27,
+        "timesMedian": 11.6
+      }
+    }
+  ],
+  "cutsExact": true,
+  "estCostUsd": 0.55,
+  "notes": []
+}

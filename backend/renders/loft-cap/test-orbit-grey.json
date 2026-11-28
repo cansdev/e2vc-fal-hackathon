@@ -1,0 +1,151 @@
+{
+  "scene": "loft-cap",
+  "look": "grey",
+  "brief": {
+    "text": "5 s finish test: one orbit inside the safe volume, then a hard cut to a push-in.",
+    "mood": "quiet loft interior, soft room tone",
+    "shots": [
+      {
+        "id": "orbit",
+        "framing": "medium",
+        "anchor": "front",
+        "move": "orbit",
+        "orbitDeg": 40,
+        "durationS": 3,
+        "transitionIn": "cut"
+      },
+      {
+        "id": "push",
+        "framing": "close",
+        "anchor": "front34L",
+        "move": "dolly_in",
+        "durationS": 2,
+        "transitionIn": "cut"
+      }
+    ]
+  },
+  "subjectSize": [
+    0.21726857721567155,
+    0.13892603338301185,
+    0.28000033667683605
+  ],
+  "codec": "avc1.640028",
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 5,
+    "shots": [
+      {
+        "id": "orbit",
+        "startS": 0,
+        "endS": 3,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.4,
+              0.3675,
+              1.0989
+            ],
+            "target": [
+              0,
+              0.0695,
+              0
+            ],
+            "fovY": 32
+          },
+          {
+            "t": 1.5,
+            "position": [
+              0,
+              0.3675,
+              1.1695
+            ],
+            "target": [
+              0,
+              0.0695,
+              0
+            ],
+            "fovY": 32
+          },
+          {
+            "t": 3,
+            "position": [
+              0.4,
+              0.3675,
+              1.0989
+            ],
+            "target": [
+              0,
+              0.0695,
+              0
+            ],
+            "fovY": 32
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": false,
+        "source": {
+          "id": "orbit",
+          "framing": "medium",
+          "anchor": "front",
+          "move": "orbit",
+          "orbitDeg": 40,
+          "durationS": 3,
+          "transitionIn": "cut"
+        }
+      },
+      {
+        "id": "push",
+        "startS": 3,
+        "endS": 5,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.4645,
+              0.3062,
+              0.8046
+            ],
+            "target": [
+              0,
+              0.0695,
+              0
+            ],
+            "fovY": 32
+          },
+          {
+            "t": 2,
+            "position": [
+              -0.2859,
+              0.2152,
+              0.4951
+            ],
+            "target": [
+              0,
+              0.0695,
+              0
+            ],
+            "fovY": 32
+          }
+        ],
+        "path": "linear",
+        "easing": "ease-out",
+        "transitionIn": "cut",
+        "locked": false,
+        "source": {
+          "id": "push",
+          "framing": "close",
+          "anchor": "front34L",
+          "move": "dolly_in",
+          "durationS": 2,
+          "transitionIn": "cut"
+        }
+      }
+    ]
+  }
+}

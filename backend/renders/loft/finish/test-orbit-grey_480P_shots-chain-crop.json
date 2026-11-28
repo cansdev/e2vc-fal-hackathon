@@ -1,0 +1,86 @@
+{
+  "raw": "renders/loft/test-orbit-grey.mp4",
+  "final": "renders\\loft\\finish\\test-orbit-grey_480P_shots-chain-crop.mp4",
+  "proof": "renders\\loft\\finish\\test-orbit-grey_480P_shots-chain-crop_proof.mp4",
+  "cutSheet": "renders\\loft\\finish\\test-orbit-grey_480P_shots-chain-crop_cuts.png",
+  "work": "renders\\loft\\finish\\test-orbit-grey_480P_shots",
+  "fps": 24,
+  "frames": 120,
+  "seconds": 5,
+  "size": "832x480",
+  "resolution": "480P",
+  "shots": [
+    {
+      "id": "orbit",
+      "frames": [
+        0,
+        72
+      ],
+      "sentFrames": 72,
+      "padded": false,
+      "returned": {
+        "frames": 72,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22141-3b1d-70c0-9087-1ee746681877",
+      "seconds": 67.5,
+      "cached": true,
+      "url": "https://v3b.fal.media/files/b/0ab44197/N6ELHuZp5HwFjcRfgh0kL_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+      ],
+      "estCostUsd": 0.25
+    },
+    {
+      "id": "push",
+      "frames": [
+        72,
+        120
+      ],
+      "sentFrames": 48,
+      "padded": false,
+      "returned": {
+        "frames": 48,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a2214f-7816-7610-8834-b71d764d5435",
+      "seconds": 104.2,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab441f8/U0hAwKb7WNmKngJJE-g-7_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab441ee/UsLg-heXJsY3yGbp24CNn_1795855183170.png",
+        "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+      ],
+      "estCostUsd": 0.25
+    }
+  ],
+  "chain": {
+    "hero": "orbit",
+    "frame": 54,
+    "file": "renders\\loft\\finish\\test-orbit-grey_480P_shots\\hero.01a22141.f54.c0.3_0_0.42_0.9.png",
+    "url": "https://v3b.fal.media/files/b/0ab441ee/UsLg-heXJsY3yGbp24CNn_1795855183170.png"
+  },
+  "cuts": [
+    {
+      "expectedFrame": 72,
+      "rawFrame": 72,
+      "finishedFrame": 72,
+      "offsetFrames": 0,
+      "rawStrength": {
+        "frame": 72,
+        "diff": 16.61,
+        "timesMedian": 25.3
+      },
+      "finishedStrength": {
+        "frame": 72,
+        "diff": 34.95,
+        "timesMedian": 7.7
+      }
+    }
+  ],
+  "cutsExact": true,
+  "estCostUsd": 0.5,
+  "notes": []
+}
