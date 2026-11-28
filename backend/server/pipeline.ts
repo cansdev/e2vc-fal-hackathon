@@ -3,6 +3,7 @@ import {
   EP,
   type SubjectInput, type SubjectOutput,
   type SubjectHunyuanInput, type SubjectHunyuanOutput,
+  type SubjectRodinInput, type SubjectRodinOutput,
   type SetPlateInput, type SetPlateOutput,
   type SetGeometryInput, type SetGeometryOutput,
   type FinishInput, type FinishOutput,
@@ -17,6 +18,8 @@ const dot = () => process.stdout.write(".");
 export const subject = (i: SubjectInput) => run<SubjectOutput>("subject", EP.subject, R(i), dot);
 export const subjectHunyuan = (i: SubjectHunyuanInput) =>
   run<SubjectHunyuanOutput>("subject", EP.subjectHunyuan, R(i), dot);
+export const subjectRodin = (i: SubjectRodinInput) =>
+  run<SubjectRodinOutput>("subject", EP.subjectRodin, R({ geometry_file_format: "glb", material: "PBR", tier: "Gen-2.5-High", ...i }), dot);
 export const plate = (i: SetPlateInput) =>
   run<SetPlateOutput>("set_plate", EP.setPlate, R({ aspect_ratio: "16:9", ...i }), dot);
 export const moge = (i: SetGeometryInput) => run<SetGeometryOutput>("set_geometry", EP.setGeometry, R(i), dot);

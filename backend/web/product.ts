@@ -468,10 +468,12 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     #product .words b { font-size: 12.5px; }
     #product .found { position: relative; border-radius: 6px; overflow: hidden; }
     #product .found img { display: block; width: 100%; }
-    #product .found i { position: absolute; border: 2px solid #6ea8ff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }`;
+    #product .found i { position: absolute; border: 2px solid #6ea8ff; border-radius: 3px; box-shadow: 0 0 0 9999px rgba(0,0,0,.35); }
+    #product a.dl { display: inline-block; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: #1c2028; color: inherit; text-decoration: none; font: inherit; white-space: nowrap; }
+    #product a.dl:hover { border-color: #3a404a; }`;
   const pickSel = el("select"), placeBtn = el("button", { textContent: "Place" });
   const sizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10" }), turnIn = el("input", { type: "range", min: "-180", max: "180", step: "1" }), turnOut = el("output");
-  const resetBtn = el("button", { textContent: "Back to the spot" }), removeBtn = el("button", { textContent: "Remove" });
+  const resetBtn = el("button", { textContent: "Back to the spot" }), removeBtn = el("button", { textContent: "Remove" }), dlBtn = el("a", { className: "dl", textContent: "Download .glb", hidden: true });
   const heightIn = el("input", { type: "number", step: "0.01", min: "0", max: "5", id: "productHeight" }), floorBtn = el("button", { textContent: "On the floor" });
   const tiltIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productTilt" }), tiltOut = el("output");
   const rollIn = el("input", { type: "range", min: "-180", max: "180", step: "1", id: "productRoll" }), rollOut = el("output");
@@ -486,7 +488,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     el("div", { className: "row" }, el("label", { textContent: "Tilt", htmlFor: "productTilt", title: "Tip it forward or back" }), tiltIn, tiltOut),
     el("div", { className: "row" }, el("label", { textContent: "Roll", htmlFor: "productRoll", title: "Tip it to the side" }), rollIn, rollOut, uprightBtn),
     el("div", { className: "row" }, el("label", { textContent: "Height", htmlFor: "productHeight" }), heightIn, el("label", { textContent: "m" }), floorBtn),
-    el("div", { className: "row" }, resetBtn, removeBtn),
+    el("div", { className: "row", style: "flex-wrap:wrap" }, resetBtn, removeBtn, dlBtn),
     el("p", { className: "cost", textContent: "Drag the product to move it. Resting on something, it lands on whatever is under the pointer (the floor, a table); lifted, it moves through the air at its height; hung, it slides along its wall. Shift+drag lifts it straight up or down. Drag the ring around it to turn it." }));
   const photoIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp" }), nameIn = el("input", { type: "text", placeholder: "Name, for example: blue kettle" });
   const newSizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10", placeholder: "0.30" }), makeBtn = el("button", { textContent: "Make 3D model", className: "primary" });
@@ -502,7 +504,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       el("div", { className: "row" }, nameIn),
       el("div", { className: "row" }, el("label", { textContent: "Longest side" }), newSizeIn, el("label", { textContent: "m" })),
       makeBtn,
-      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.80 (Meshy 7.1) and a few minutes. A photo you have already used loads for free." })),
+      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 (Hyper3D Rodin V2.5) and a few minutes. A photo you have already used loads for free." })),
     msg, style);
   const tabBox = document.getElementById("tab-product");
   if (tabBox) tabBox.insertBefore(panel, tabBox.querySelector("button.next"));
@@ -526,6 +528,12 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     const deg = Math.round(THREE.MathUtils.radToDeg(pivot.rotation.y));
     turnIn.value = String(deg);
     turnOut.textContent = `${deg}°`;
+    const glbHref = placed.subject.assetUrl ? resolveUrl(placed.subject.assetUrl) : "";
+    dlBtn.hidden = !glbHref;
+    if (glbHref) {
+      dlBtn.href = glbHref;
+      dlBtn.download = `${placed.subject.productId ?? "product"}.glb`;
+    }
   }
   async function refreshProducts(select?: string) {
     products = ((await (await fetch("/api/products")).json()) as { products: ProductRow[] }).products;

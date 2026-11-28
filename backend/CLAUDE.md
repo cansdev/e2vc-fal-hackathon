@@ -40,7 +40,8 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
 | Stage | Endpoint | Key inputs | Pricing (public rules) |
 |---|---|---|---|
 | Subject | `fal-ai/sam-3/3d-objects` | image_url, prompt (DEFAULT "car", always set it), box_prompts/point_prompts, export_textured_glb, seed | $0.02 per unit |
-| Product mesh (since 28 Nov, not yet run) | `meshy/v7.1/image-to-3d` | image_url (framed cut-out on white), topology triangle, target_polycount 60k, symmetry auto, should_texture, enable_pbr false | $0.80 per generation |
+| Product mesh | `fal-ai/hyper3d/rodin/v2.5` | image_urls (framed cut-out on white), tier Gen-2.5-High, geometry_file_format glb, material PBR, quality_mesh_option 50K Triangle | $0.40 per generation (+$0.80 HighPack) |
+| Product mesh (old) | `meshy/v7.1/image-to-3d` | image_url (framed cut-out on white), topology triangle, target_polycount 60k, symmetry auto, should_texture, enable_pbr false | $0.80 per generation |
 | Subject (old, replaced by Meshy) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
 | Set plate (optional) | `google/nano-banana-2.1/edit` | image_urls, prompt | token based, 1K default |
 | Set geometry | `microsoft/moge-3` | image_url | $0.015/MP, rounded up, min 1 MP |
@@ -111,9 +112,9 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   Height field / "On the floor"; ring = turn, size typed;
   every change is written to `subject` in scene.json, and a scene rebuild keeps that block (set.ts).
 - Photo -> product (`npm run stage -- product "@products/<id>/input.json"`, server/product.ts): cut-out
-  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `meshy/v7.1/image-to-3d` ($0.80, owner's choice 28 Nov, NOT
-  run yet; Hunyuan made the stickers product before) -> simplify, normalise (bottom centre at origin, longest
-  side 1, front +Z), grey proxy, reference renders.
+  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `fal-ai/hyper3d/rodin/v2.5` (Hyper3D Rodin V2.5 Image to 3D,
+  $0.40, returns `.glb` in `model_mesh.url`, saved as `source.glb`) -> simplify, normalise (bottom centre at origin,
+  longest side 1, front +Z), grey proxy, reference renders.
   A GLB made elsewhere replaces a product's model for free: `npm run stage -- productGlb '{"id":...,"glb":...}'`
   (old files kept in products/<id>/previous-<time>/). The stickers product now uses Meshy_AI_AI_Sticker_Sheet.
   `"cutoutOnly": true` stops before the paid mesh call.
