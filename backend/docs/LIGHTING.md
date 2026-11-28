@@ -18,7 +18,8 @@ Nothing here calls fal. With no lights and the room light at 100% every page beh
   brightness 0 to 400%, height, beam width (spot), shadows on / off. "show" unticked = the room as captured.
 - Up to 6 lights. Saved on every change to `scenes/<name>/lights.json`.
 - Links and checks: `&lights=open`, `&look=<name of a look>`, `&nosave=1`, `&shot=<url>&wait=<ms>` (posts a frame),
-  `&lightonly=1` (the light by itself), `&proxy=1` (the mesh the lights shine on).
+  `&lightonly=1` (the light by itself), `&proxy=1` (the mesh the lights shine on), `&lights=off` (as captured).
+- The objects page has the same button: http://localhost:5173/objects.html?scene=pano-living
 
 ## The file: `scenes/<name>/lights.json` (`shared/lights.ts`)
 
@@ -37,6 +38,7 @@ the room, in front of a window.
 |---|---|---|
 | Live view | `web/lighting.ts` | A splat has no surfaces, so a plain white mesh of the room plus the product is lit with real shadow maps into an off-screen picture; the normal view is multiplied by `room + that picture`; handles and camera markers are drawn afterwards, undimmed |
 | The room mesh | `web/roomProxy.ts` | Stage scene: `set.glb`. 360 scene: `set.glb` only covers the view ahead, so the mesh is built in the browser from `scene.ply`: nearest Gaussian in each of 768 x 384 directions from the capture point, cut where the distance jumps, floor fitted as one smooth surface |
+| Objects page | `web/objects.ts` | The same `lights.json`. The lights shine on the room WITHOUT its furniture (mesh from the filled background splat) plus one shell per object, made from that object's splat as seen from the capture point and hung in the object's group: a moved object takes its shading and its shadow with it |
 | The rig | `web/lightRig.ts` | lights.json -> three.js PointLight / SpotLight / DirectionalLight with shadows; shared by the live view and the studio |
 | Grey preview video | `web/studio.ts` | The same rig, in WHITE, lights the grey-box render: cast shadows of the room and the product, falloff. The room's own flat light follows the dimmer but never drops below 35%. In a 360 scene with lights on, the whole-room mesh replaces `set.glb` (otherwise most of the frame is an empty hole and a shadow has nothing to fall on). `?lights=0` renders without, `?room=full` / `?room=set` forces the mesh |
 | Preview name | `web/shotsApi.ts` | The lighting is part of the render's hash, so changing a light asks for a new preview; a scene without lights keeps its old name |
@@ -57,6 +59,8 @@ the model less to follow, and references are what the model takes appearance fro
   2.5 to 4 m, with a step where the look-down view meets the side views. Left as it is, that step casts a long
   shadow under any low lamp, hence the fitted floor.
 - Grey preview, 10 s, with lights: 11 s to render for the 360 scene (6 s without), 7 s for the stage scene.
+- Objects page, both test scenes: a sideboard moved 1.1 m and a sofa moved 1.7 m are lit where they now stand and
+  cast their shadow from there (checked on screenshots).
 - Dragging checked with real mouse input in headless Chrome: slide, Shift-lift and aim change the document; the
   view only orbits when the drag starts on empty space.
 
@@ -76,4 +80,7 @@ the model less to follow, and references are what the model takes appearance fro
 - Colour is multiplied: a red light on a blue sofa goes dark, as it would, but there is no glow in the air,
   no reflections and no bounce light.
 - A lamp very close to a surface burns out in the grey video (the live view rolls off, the studio does not).
-- The objects page (`objects.html`) is not lit yet; moved furniture is not in the grey video either.
+- Objects page: on the 360 test scene a patch of the sofa right beside the capture point comes out blocky under a
+  lamp close to it (cell-sized light and dark squares). Not found yet: it is not holes in the shell, not the
+  shell's roughness and not the background showing through.
+- Moved furniture is still not in the grey video or the final video: the studio does not read `objects.json`.

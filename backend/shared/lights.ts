@@ -47,6 +47,9 @@ export function cleanLights(raw: unknown): LightsDoc {
     coneDeg: num(l?.coneDeg, 8, 120, 45),
     shadows: l?.shadows !== false,
   }));
+  // Two lights must never share an id (everything is keyed by it).
+  const seen = new Set<string>();
+  for (const l of lights) { let n = 1; while (seen.has(l.id)) l.id = `light-${n++}`; seen.add(l.id); }
   return { version: 1, room: num(d.room, 0, MAX_ROOM, 1), softness: num(d.softness, 0, 1, 0.4), lights };
 }
 

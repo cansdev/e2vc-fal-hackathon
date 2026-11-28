@@ -52,6 +52,9 @@ export function createLighting(o: {
   scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; main: HTMLElement;
   product?: () => Vec3 | null;      // where the product stands on the floor; new lights start near it
   onChange?: () => void;            // the lighting changed (the preview video no longer matches)
+  room?: (name: string, m: Manifest) => Promise<THREE.Object3D>; // the mesh the lights shine on, when it is not the scene's own
+  refs?: boolean;                   // false: this page does not render the relit room pictures
+  shotHook?: boolean;               // false: the page posts its own check frames
 }) {
   const { renderer, scene, camera } = o, canvas = renderer.domElement;
   let sceneName = "", manifest: Manifest | null = null, doc: LightsDoc = emptyLights();
@@ -91,6 +94,8 @@ export function createLighting(o: {
   const hasLit = (r: THREE.Object3D) => { let y = false; r.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh && m.material && isLitMaterial(m.material)) y = true; }); return y; };
   const onlyLights = (r: THREE.Object3D) => { let l = false, other = false; r.traverse((x) => { if ((x as THREE.Light).isLight) l = true; else if ((x as THREE.Mesh).isMesh || (x as THREE.Line).isLine) other = true; }); return l && !other; };
 
+  // Things that move (the objects page: one shell per piece of furniture). Each follows an object of the page.
+  const followers: { mesh: THREE.Mesh; source: THREE.Object3D; offset: THREE.Matrix4 }[] = [];
   const size = new THREE.Vector2(), clear = new THREE.Color();
   let shadowSig = "";
   /** Light and shadow on the white room, seen through `cam`, into `target`. `props`: also the product. */
@@ -98,6 +103,14 @@ export function createLighting(o: {
     // The product joins the white room for this pass: it casts and receives shadows like everything else.
     const undo: (() => void)[] = [];
     let sig = `${version}`;
+    for (const f of followers) {
+      f.source.updateWorldMatrix(true, false);
+      f.mesh.matrix.multiplyMatrices(f.source.matrixWorld, f.offset);
+      f.mesh.matrixWorldNeedsUpdate = true;
+      f.mesh.visible = f.source.visible;
+      const e = f.mesh.matrix.elements;
+      sig += `|${e[0].toFixed(4)},${e[8].toFixed(4)},${e[12].toFixed(4)},${e[13].toFixed(4)},${e[14].toFixed(4)},${f.mesh.visible ? 1 : 0}`;
+    }
     for (const root of props) {
       root.updateMatrixWorld(true);
       root.traverse((x) => {
@@ -134,6 +147,7 @@ export function createLighting(o: {
   function render() {
     gizmos.visible = open;
     if (open) syncGizmos();
+    if (Q.get("lights") === "off") return renderer.render(scene, camera); // ?lights=off: as captured, whatever lights.json says (for checks)
     if (Q.has("proxy") && proxy) { // ?proxy=1: the room mesh the lights shine on, coloured by the direction it faces (for checks)
       const was = proxyScene.overrideMaterial;
       proxyScene.overrideMaterial = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
@@ -211,7 +225,7 @@ export function createLighting(o: {
   const images = new Map<string, Promise<THREE.Texture>>();
   async function renderRefs() {
     if (refsBusy) { refsAgain = true; return; }
-    if (!proxy || !lightsActive(doc) || NOSAVE) return;
+    if (!proxy || !lightsActive(doc) || NOSAVE || o.refs === false) return;
     refsBusy = true;
     const scene0 = sceneName, key = await sha(lightsKey(doc)), cam = new THREE.PerspectiveCamera(), u = (relit.material as THREE.ShaderMaterial).uniforms;
     try {
@@ -472,8 +486,9 @@ export function createLighting(o: {
    *  light is pulled back to 25 cm in front of it. */
   function inside(l: LightDoc): LightDoc {
     if (!proxy) return l;
-    const from = new THREE.Vector3(l.target[0], 0.4, l.target[2]), to = new THREE.Vector3(...l.position), d = to.clone().sub(from), len = d.length();
-    const hit = new THREE.Raycaster(from, d.normalize(), 0.05, len + 0.25).intersectObject(proxy, true)[0];
+    const from = new THREE.Vector3(l.target[0], 0.6, l.target[2]), to = new THREE.Vector3(...l.position), d = to.clone().sub(from), len = d.length();
+    // Hits within 60 cm of the product are specks of the mesh, not a wall.
+    const hit = new THREE.Raycaster(from, d.normalize(), 0.6, len + 0.25).intersectObject(proxy, true)[0];
     if (!hit) return l;
     const at = from.addScaledVector(d, Math.max(0.3, hit.distance - 0.25));
     return { ...l, position: [+at.x.toFixed(3), +Math.max(0.2, at.y).toFixed(3), +at.z.toFixed(3)] };
@@ -494,13 +509,21 @@ export function createLighting(o: {
     ["Low sun", "Warm, low light with long shadows", () => ({ version: 1, room: 0.6, softness: 0.2, lights: [newLight("sun", { name: "Low sun", color: "#ffb46b", intensity: 1.7, position: add(near(), [-1.7, 0.95, -0.9]) })] })],
     ["Neon", "A dark room, magenta from one side, cyan from the other", () => {
       const a = newLight("lamp", { name: "Magenta", color: "#ff3fa4", intensity: 0.9, position: add(near(), [-1.1, 1.1, 0.5]) });
-      return { version: 1, room: 0.22, softness: 0.5, lights: [a, { ...newLight("lamp", { name: "Cyan", color: "#35d9ff", intensity: 0.9, position: add(near(), [1.1, 1.3, -0.4]) }), id: "light-2" }] };
+      return { version: 1, room: 0.22, softness: 0.5, lights: [a, newLight("lamp", { name: "Cyan", color: "#35d9ff", intensity: 0.9, position: add(near(), [1.1, 1.3, -0.4]) })] };
     }],
     ["As captured", "Remove all lights and put the room light back to 100%", () => emptyLights()],
   ];
+  /** A look replaces everything. Its lights are numbered afresh, whatever was there before. */
+  function applyLook(make: () => LightsDoc) {
+    doc = emptyLights();
+    const next = make();
+    doc = cleanLights({ ...next, lights: next.lights.map((l, k) => ({ ...l, id: `light-${k + 1}` })) });
+    selected = doc.lights[0]?.id ?? null;
+    changed();
+  }
   for (const [name, title, make] of LOOKS) {
     const b = el("button", { textContent: name, title });
-    b.addEventListener("click", () => { doc = { ...emptyLights(), lights: [] }; doc = cleanLights(make()); selected = doc.lights[0]?.id ?? null; changed(); });
+    b.addEventListener("click", () => applyLook(make));
     looks.append(b);
   }
 
@@ -586,7 +609,8 @@ export function createLighting(o: {
       version++;
       rig.update(doc);
       showPanel();
-      const next = await loadRoomProxy(name, m);
+      for (const f of followers.splice(0)) { proxyScene.remove(f.mesh); f.mesh.geometry.dispose(); }
+      const next = await (o.room ?? loadRoomProxy)(name, m);
       if (sceneName !== name) return;
       next.traverse((x) => { const mesh = x as THREE.Mesh; if (mesh.isMesh) { mesh.material = placeholder; mesh.castShadow = mesh.receiveShadow = true; } });
       proxy = next;
@@ -596,8 +620,8 @@ export function createLighting(o: {
       // ?shot=<url>[&wait=<ms>] posts one frame as PNG (combine with ?nosave=1 to leave lights.json alone).
       if (Q.get("lights") === "open") { open = true; showPanel(); }
       const look = LOOKS.find(([n]) => n.toLowerCase() === (Q.get("look") ?? "").toLowerCase());
-      if (look) { doc = cleanLights(look[2]()); selected = doc.lights[0]?.id ?? null; changed(); }
-      const shot = Q.get("shot");
+      if (look) applyLook(look[2]);
+      const shot = o.shotHook === false ? null : Q.get("shot");
       if (shot) setTimeout(async () => {
         render();
         const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/png")); // same task as the render: the frame is still there
@@ -609,6 +633,17 @@ export function createLighting(o: {
     saved: async () => { await pending; await new Promise((r) => setTimeout(r, 0)); clearTimeout(refTimer); refsDone = renderRefs(); await refsDone; },
     get doc() { return doc; },
     get active() { return lightsActive(doc); },
+    /** A shell that goes wherever `source` goes: it casts and receives shadows there. `geometry` is in world
+     *  coordinates as loaded; `offset` moves it into the source's own frame (minus its pivot). */
+    follow(source: THREE.Object3D, geometry: THREE.BufferGeometry, offset: Vec3 = [0, 0, 0]) {
+      const mesh = new THREE.Mesh(geometry, placeholder);
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
+      proxyScene.add(mesh);
+      followers.push({ mesh, source, offset: new THREE.Matrix4().makeTranslation(...offset) });
+      shadowSig = "";
+    },
     /** For checks: where a light's handles are on the page, in CSS pixels. */
     where(id: string) {
       const l = doc.lights.find((x) => x.id === id), b = canvas.getBoundingClientRect();

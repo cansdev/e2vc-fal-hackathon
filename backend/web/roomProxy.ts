@@ -33,9 +33,9 @@ function readPly(buf: ArrayBuffer) {
   return { data, count, stride, x: ix("x"), y: ix("y"), z: ix("z"), opacity: ix("opacity") };
 }
 
-/** The room as seen from `centre`, as one surface: a W x H grid over all directions. */
-export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): THREE.BufferGeometry {
-  const g = readPly(ply), N = W * H, depth = new Float32Array(N).fill(Infinity);
+/** The distance to the nearest Gaussian in each of W x H directions from `centre` (Infinity where there is none). */
+export function nearestDepth(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): Float32Array {
+  const g = readPly(ply), depth = new Float32Array(W * H).fill(Infinity);
   for (let i = 0; i < g.count; i++) {
     const o = i * g.stride;
     if (g.opacity >= 0 && g.data[o + g.opacity] < -1.5) continue; // nearly transparent
@@ -44,7 +44,45 @@ export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): TH
     const u = Math.min(W - 1, Math.floor((Math.atan2(dx, -dz) / (2 * Math.PI) + 0.5) * W)), v = Math.min(H - 1, Math.max(0, Math.floor((0.5 - Math.asin(dy / r) / Math.PI) * H)));
     if (r < depth[v * W + u]) depth[v * W + u] = r;
   }
+  return depth;
+}
+
+/** Whatever the .ply holds, as seen from `centre`, as one surface: a W x H grid over all directions.
+ *  A room (`floor` true) gets its floor smoothed; a single object is left as it is. */
+export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384, floor = true, behind?: Float32Array): THREE.BufferGeometry {
+  const N = W * H, depth = nearestDepth(ply, centre, W, H);
+  // `behind`: the nearest OBJECT in every direction (objects page). The room cannot be in front of what the
+  // camera saw there; where the filled background is, that cell is wrong and is left out.
+  // (Only where it is clearly in front: a wall right behind a sideboard, or the floor under it, must stay.)
+  if (behind) for (let i = 0; i < N; i++) if (Number.isFinite(behind[i]) && depth[i] < behind[i] * 0.85) depth[i] = Infinity;
   const at = (u: number, v: number) => (v < 0 || v >= H ? Infinity : depth[v * W + ((u + W) % W)]);
+  if (!floor) {
+    // One object, seen from close by, covers more cells than it has Gaussians: the shell comes out full of
+    // holes and the light shows through. Close them: grow the shell three cells into every gap, then take
+    // the growth back wherever it still touches empty space, so the outline stays what it was.
+    const orig = depth.slice(), near: number[] = [], REACH = 3;
+    for (let pass = 0; pass < REACH; pass++) {
+      const next = depth.slice();
+      for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+        if (Number.isFinite(depth[v * W + u])) continue;
+        near.length = 0;
+        for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const n = at(u + a, v + b); if (Number.isFinite(n)) near.push(n); }
+        if (near.length >= 2) { near.sort((p, q) => p - q); next[v * W + u] = near[near.length >> 1]; }
+      }
+      depth.set(next);
+    }
+    for (let pass = 0; pass < REACH; pass++) {
+      const next = depth.slice();
+      for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
+        const i = v * W + u;
+        if (Number.isFinite(orig[i]) || !Number.isFinite(depth[i])) continue;
+        let open = false;
+        for (let b = -1; b <= 1 && !open; b++) for (let a = -1; a <= 1; a++) if (!Number.isFinite(at(u + a, v + b))) { open = true; break; }
+        if (open) next[i] = Infinity;
+      }
+      depth.set(next);
+    }
+  }
   // A single cell much nearer than everything around it is a floating speck, not a surface.
   const fixed = depth.slice(), ring: number[] = [];
   for (let v = 0; v < H; v++) for (let u = 0; u < W; u++) {
@@ -69,6 +107,9 @@ export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): TH
     }
     smooth = next;
   }
+  // An object's splat is a fuzzy layer, not a clean surface: cell by cell the nearest Gaussian jumps a little, and
+  // under a light close by every jump casts a cell-sized shadow. An object's shell therefore uses the smoothed surface.
+  if (!floor) depth.set(smooth);
   const dir = (u: number, v: number, out: THREE.Vector3) => {
     const lon = ((u + 0.5) / W - 0.5) * 2 * Math.PI, lat = (0.5 - (v + 0.5) / H) * Math.PI, c = Math.cos(lat);
     return out.set(Math.sin(lon) * c, Math.sin(lat), -Math.cos(lon) * c);
@@ -102,7 +143,8 @@ export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): TH
   const dirY = (v: number) => Math.sin((0.5 - (v + 0.5) / H) * Math.PI);
   const coef = [0, 0, 0, 0, 0, 0];
   const S = (x: number, z: number) => coef[0] + coef[1] * x + coef[2] * z + coef[3] * x * x + coef[4] * x * z + coef[5] * z * z;
-  for (const band of [0.3, 0.1, 0.06]) { // each pass keeps only what is close to the previous fit
+  // (loor false: the .ply is one object, not a room; nothing is fitted or moved.)
+  for (const band of floor ? [0.3, 0.1, 0.06] : []) { // each pass keeps only what is close to the previous fit
     const M = Array.from({ length: 6 }, () => new Float64Array(7));
     for (let v = 0; v < H; v++) {
       const dy = dirY(v);
@@ -129,7 +171,7 @@ export function sphereMesh(ply: ArrayBuffer, centre: Vec3, W = 768, H = 384): TH
   const onFloor = new Uint8Array(N);
   // Two rounds. First what is clearly floor: at most 3 cm above the fit (higher is the skirting board), or up to
   // 10 cm off it but facing up. Then the ridges left along the seams: a low cell with floor nearly all round it.
-  for (const round of [1, 2]) for (let v = 0; v < H; v++) {
+  for (const round of floor ? [1, 2] : []) for (let v = 0; v < H; v++) {
     const dy = dirY(v);
     if (dy > -0.03) continue;
     for (let u = 0; u < W; u++) {

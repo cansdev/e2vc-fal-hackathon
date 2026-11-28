@@ -114,3 +114,5 @@ Page options: `&move=<id>:<dx>,<dz>,<rotDeg>;...`, `&select=<id>`, `&completed=0
   finish prompt as a closed list. Not yet tested against the finish model.
 - Moving objects changes this page only. The grey-box render and the finished video do not read
   `objects.json` yet.
+- Lights (the "Light" button, docs/LIGHTING.md) work on this page too: moved objects are lit and cast shadows
+  where they stand.

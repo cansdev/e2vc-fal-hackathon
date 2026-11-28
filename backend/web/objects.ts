@@ -12,6 +12,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { TransformControls } from "three/addons/controls/TransformControls.js";
 import type { SceneManifest, Vec3 } from "../shared/scene";
+import { createLighting } from "./lighting";
+import { nearestDepth, sphereMesh } from "./roomProxy";
 
 interface Transform { position: Vec3; rotationY: number; scale: number }
 interface ObjectDoc {
@@ -60,6 +62,24 @@ let background: SplatMesh;
 const items: Item[] = [];
 let selected: Item | null = null;
 let mode: "translate" | "rotate" = "translate";
+
+// Lights (web/lighting.ts, docs/LIGHTING.md): the same scenes/<name>/lights.json as the scene page. Here they
+// shine on the room WITHOUT its furniture plus one shell per object, each made from that object's own splat as
+// seen from the capture point, so a moved object takes its shading and its shadow with it.
+const plys = new Map<string, Promise<ArrayBuffer>>(); // each .ply is needed twice (room, then its own shell)
+const plyOf = (url: string) => { if (!plys.has(url)) plys.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); })); return plys.get(url)!; };
+const lighting = createLighting({
+  scene, camera, renderer, main: main as HTMLElement, refs: false, shotHook: false,
+  room: async (name, m) => {
+    const bg = doc.background.filled && q.get("fill") !== "0" ? doc.background.filled : doc.background, centre = m.set.photoCamera.position;
+    // Nothing of the room can be in front of an object as it was captured: the nearest object in every direction.
+    const front = new Float32Array(768 * 384).fill(Infinity);
+    for (const o of doc.objects) { const d = nearestDepth(await plyOf(`/${name}/${shownOf(o).splatUrl}`), centre); for (let i = 0; i < d.length; i++) if (d[i] < front[i]) front[i] = d[i]; }
+    return new THREE.Mesh(sphereMesh(await plyOf(`/${name}/${bg.splatUrl}`), centre, 768, 384, true, front), new THREE.MeshBasicMaterial());
+  },
+});
+/** The splat an object is shown with: the completed one when there is one (and ?completed=0 is not set). */
+const shownOf = (o: ObjectDoc) => (!o.fixed && o.completed && q.get("completed") !== "0" ? o.completed : o);
 
 function resize() {
   const w = main.clientWidth, h = main.clientHeight;
@@ -236,6 +256,19 @@ async function load() {
   $("empty").hidden = true;
   document.title = `Objects: ${sceneName}`;
   document.body.dataset.ready = "1";
+  // The lights and what they shine on. Not awaited: the page is usable while the shells are being made.
+  lighting.load(sceneName, manifest).then(async () => {
+    const centre = manifest.set.photoCamera.position, still = new THREE.Object3D();
+    for (const o of doc.objects) {
+      const it = items.find((i) => i.doc === o), shown = shownOf(o);
+      const shell = sphereMesh(await plyOf(`/${sceneName}/${shown.splatUrl}`), centre, 768, 384, false);
+      // A fixed thing (a radiator) stays where it is; an object's shell hangs in its group, like its splat.
+      if (it) lighting.follow(it.group, shell, [-o.pivot[0], -o.pivot[1], -o.pivot[2]]);
+      else lighting.follow(still, shell);
+    }
+    plys.clear();
+    document.body.dataset.lit = "1";
+  }).catch((e) => console.warn("lights:", e));
 }
 
 // ---- interaction ----
@@ -315,13 +348,13 @@ $("download").addEventListener("click", () => {
 
 // For automated checks that drive the page with real mouse input.
 (window as unknown as Record<string, unknown>).__objectsPage = { camera, gizmo, items, renderer, selected: () => selected?.doc.id ?? null };
-renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { orbit.update(); lighting.render(); });
 load().then(async () => {
   // ?shot=<url>: post one frame as PNG once the splats have been sorted (used by automated checks).
   const shot = q.get("shot");
   if (!shot) return;
   await new Promise((r) => setTimeout(r, Number(q.get("wait") ?? 4000)));
-  renderer.render(scene, camera);
+  lighting.render();
   const blob = await new Promise<Blob | null>((r) => renderer.domElement.toBlob(r, "image/png"));
   if (blob) await fetch(shot, { method: "POST", body: blob });
 }).catch((e) => { $("empty").hidden = false; $("empty").textContent = String(e instanceof Error ? e.message : e); });
