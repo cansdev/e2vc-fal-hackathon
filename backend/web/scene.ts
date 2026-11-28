@@ -103,6 +103,56 @@ const video = createVideoPanel({
   }, list, onProgress, look, still),
 });
 
+// ---- furniture: split the room into movable pieces (server/objectsBuild.ts), then move them on the objects page ----
+// One control in the top bar, per room: "move furniture" when the pieces are on this machine; "Rebuild furniture"
+// when the room was split before (the stored results make it free); "Split into furniture" (paid, two clicks)
+// for a room never split; the running step while a build runs.
+type FurnitureStatus = { split: boolean; files: boolean; objects: number; stored: boolean; canBuild: boolean; python: string; running: boolean; build?: { state: string; step: string; k: number; n: number; error?: string } | null };
+const furnitureLink = $<HTMLAnchorElement>("furniture"), furnitureBtn = $<HTMLButtonElement>("furnitureBuild");
+let furnitureScene = "", furnitureTimer = 0, furnitureStatus: FurnitureStatus | null = null;
+async function furnitureFor(name: string) {
+  furnitureScene = name;
+  clearTimeout(furnitureTimer);
+  furnitureLink.hidden = furnitureBtn.hidden = true;
+  const r = await fetch(`/api/objects/status?scene=${name}`).catch(() => null);
+  if (furnitureScene !== name || !r?.ok) return;
+  const s = furnitureStatus = (await r.json()) as FurnitureStatus;
+  furnitureBtn.classList.remove("bad");
+  if (s.running) {
+    furnitureBtn.hidden = false;
+    furnitureBtn.disabled = true;
+    furnitureBtn.textContent = `Furniture ${s.build?.k ?? 0}/${s.build?.n ?? 6}: ${s.build?.step ?? "starting"}…`;
+    furnitureBtn.title = `Building the furniture of this room. The log is in scenes/${name}/objects/build.log.`;
+    furnitureTimer = window.setTimeout(() => furnitureFor(name), 3000);
+    return;
+  }
+  if (s.split && s.files) {
+    furnitureLink.href = `/objects.html?scene=${name}`;
+    furnitureLink.textContent = `move furniture ↗ (${s.objects})`;
+    furnitureLink.title = "This room is split into its pieces of furniture. Move, turn and light them on the objects page.";
+    furnitureLink.hidden = false;
+    return;
+  }
+  furnitureBtn.hidden = false;
+  furnitureBtn.disabled = !s.canBuild;
+  furnitureBtn.textContent = s.split ? "Rebuild furniture" : "Split into furniture";
+  const failed = s.build?.state === "failed" ? ` The last build stopped at "${s.build.step}": ${s.build.error ?? ""} (scenes/${name}/objects/build.log)` : "";
+  if (failed) furnitureBtn.classList.add("bad");
+  furnitureBtn.title = (!s.canBuild
+    ? `This machine cannot split rooms: it needs the GPU environment of local-gpu/README.md (an NVIDIA GPU, CUDA PyTorch, SAM 2). Looked for ${s.python}; set PYTHON_GPU in .env.`
+    : s.split
+      ? `This room was split before, but its pieces (the .ply files) are not on this machine. Rebuild them here: a few minutes on the GPU${s.stored ? "; the stored paid results are reused, so it should be free" : ""}.`
+      : "Find the furniture in this room and cut it into movable pieces: completed on the back, the holes behind them filled. A few minutes; paid, about $0.30 to $0.70.") + failed;
+}
+twoClicks(furnitureBtn, { armed: () => paidText("about $0.30 to $0.70"), when: () => !!furnitureStatus && !(furnitureStatus.split && furnitureStatus.stored) });
+furnitureBtn.addEventListener("click", async () => {
+  const name = furnitureScene;
+  furnitureBtn.disabled = true;
+  const r = await fetch(`/api/objects/build?scene=${name}`, { method: "POST" }).catch(() => null);
+  if (!r?.ok) { furnitureBtn.disabled = false; furnitureBtn.classList.add("bad"); furnitureBtn.title = (await r?.json().catch(() => null))?.error ?? "could not start"; return; }
+  furnitureFor(name);
+});
+
 function markSteps() {
   const has = !!current;
   for (const b of tabButtons) {
@@ -276,21 +326,7 @@ async function loadScene(name: string) {
   $("where").textContent = `${manifest.generated?.kind === "panorama" ? "360° room" : "Stage room"} · ${name}`;
   $("empty").hidden = true;
   $("hud").hidden = false;
-  // Rooms split into furniture by the object pipeline (objects.json) open on the objects page too.
-  const furniture = $<HTMLAnchorElement>("furniture");
-  furniture.hidden = true;
-  const isFile = (u: string, type: RegExp) => fetch(u, { method: "HEAD" }).then((r) => r.ok && type.test(r.headers.get("content-type") ?? "")).catch(() => false);
-  (async () => {
-    if (!(await isFile(`/${name}/objects.json`, /json/))) return;
-    // The split splats are made on a GPU machine and are not in git (local-gpu/README.md).
-    const here = await isFile(`/${name}/objects/background.ply`, /^(?!.*html)/);
-    if (current?.name !== name) return;
-    furniture.href = `/objects.html?scene=${name}`;
-    furniture.textContent = here ? "move furniture ↗" : "move furniture ↗ (files missing)";
-    furniture.title = here ? "This room was split into its pieces of furniture (local-gpu/). Move, turn and light them on the objects page."
-      : "This room was split into furniture on another machine, but the split splats (scenes/" + name + "/objects/*.ply) are not here. They are made by local-gpu/ (see local-gpu/README.md) and are not in git.";
-    furniture.hidden = false;
-  })();
+  furnitureFor(name);
   const still = $<HTMLImageElement>("still");
   still.src = manifest.generated?.stillUrl ?? "";
   still.style.display = manifest.generated?.stillUrl && !isLook() ? "block" : "none";

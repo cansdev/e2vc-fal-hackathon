@@ -5,7 +5,19 @@ with a complete object, fill the holes the objects leave, and move the objects i
 Works for both kinds of generated scene: sweep (`sceneBuild`) and 360 degree panorama (`scenePano`).
 Segmentation runs on this machine's GPU. Two steps use fal and are cheap: completion and the erase.
 
-## Run it (from `backend/`)
+## From the scene page (any scene, one button)
+
+The scene page's top bar has a furniture control for every room (server/objectsBuild.ts, web/objectsApi.ts):
+**Split into furniture** for a room never split (paid, about $0.30 to $0.70, two clicks), **Rebuild furniture**
+for a room whose `objects.json` is in git but whose `.ply` pieces are not on this machine, and **move furniture**
+once the pieces are there. It runs every step below in order, shows the running step, and skips what is done.
+The paid stages reuse their stored answers when their input has not changed (`labels/result.json`,
+`sam3d/<variant>/<call>/response.json` whose files are fetched again from fal, `fill/clean*.png` with the mask
+they were made from noted beside them), so a rebuild of a committed scene makes no paid call.
+The same from the command line: `npm run stage -- objectsBuild '{"scene":"pano-living"}'` (`"fresh": true` redoes
+everything). It needs the Python environment below; set `PYTHON_GPU` in `.env` if it is not at the default path.
+
+## Run it step by step (from `backend/`)
 
     # once: a Python environment with CUDA PyTorch (about 5 GB; keep it outside OneDrive)
     uv venv %USERPROFILE%\.venvs\coverage-gpu --python 3.12

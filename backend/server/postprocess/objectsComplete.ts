@@ -7,7 +7,7 @@
 // Usage: npm run stage -- objectsComplete '{"scene":"gen-living"}'      (PAID, $0.02 per unit, per call)
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { FalFile } from "../endpoints.js";
+import type { FalFile, SubjectOutput } from "../endpoints.js";
 import { upload } from "../fal.js";
 import { subject } from "../pipeline.js";
 
@@ -16,6 +16,7 @@ export interface ObjectsCompleteInput {
   pointmap?: boolean;   // send the metric point map (default true)
   seed?: number;        // default 1
   only?: string[];      // call keys to run (default: all)
+  fresh?: boolean;      // call again even when a stored response.json covers the same objects (a rebuild reuses it)
 }
 
 // `fal`: what is actually sent, when it differs from the full image (a retry call sends a crop zoomed onto one object).
@@ -42,6 +43,20 @@ export async function objectsComplete(i: ObjectsCompleteInput) {
   const results = await Promise.all(calls.map(async (c) => {
     const out = join(dir, variant, c.key);
     mkdirSync(out, { recursive: true });
+    const saver = (files: string[]) => async (f: FalFile | null | undefined, name: string) => { if (f?.url) { await download(f.url, join(out, name)); files.push(name); } };
+    // A stored answer for the same objects (a rebuild of the same segmentation): fetch its files again, no call.
+    const stored = join(out, "response.json");
+    if (!i.fresh && existsSync(stored)) {
+      const old = JSON.parse(readFileSync(stored, "utf8")) as { requestId: string; objects: string[]; data: SubjectOutput };
+      if (JSON.stringify(old.objects) === JSON.stringify(c.masks.map((m) => m.id))) {
+        try {
+          const files: string[] = [], keep = saver(files);
+          await keep(old.data.gaussian_splat, "combined.ply");
+          for (const [k, f] of (old.data.individual_splats ?? []).entries()) await keep(f, `${c.masks[k]?.id ?? `object-${k}`}.ply`);
+          return { key: c.key, objects: old.objects, requestId: old.requestId, seconds: 0, cached: true, files: files.length };
+        } catch (e) { console.warn(`${c.key}: the stored result could not be fetched again (${(e as Error).message}); calling again`); }
+      }
+    }
     const r = await subject({
       image_url: c.fal ? await upload(c.fal.image, "image/png") : c.image_url ?? (await upload(c.image!, "image/png")),
       mask_urls: await Promise.all((c.fal?.masks ?? c.masks.map((m) => m.file)).map((m) => upload(m, "image/png"))),

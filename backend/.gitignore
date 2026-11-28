@@ -19,3 +19,7 @@ scenes/*/lights/
 
 # Python bytecode (local-gpu/)
 __pycache__/
+
+# furniture builds (server/objectsBuild.ts): progress and logs
+scenes/*/objects/status.json
+scenes/*/objects/*.log

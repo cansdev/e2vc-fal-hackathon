@@ -6,7 +6,7 @@
 //   fixed     true for a radiator, window, door...: stays where it is, is not movable, is not listed as furniture
 //
 // Usage: npm run stage -- objectsLabel '{"scene":"gen-living"}'      (PAID, per token, a fraction of a cent)
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { run, upload } from "../fal.js";
 
@@ -31,11 +31,12 @@ function parse(text: string, items: Item[]): Answer[] {
   });
 }
 
-export async function objectsLabel(i: { scene: string; model?: string }) {
+/** `fresh`: ask again even when labels/result.json already answers the same numbered objects (a rebuild reuses it). */
+export async function objectsLabel(i: { scene: string; model?: string; fresh?: boolean }) {
   const dir = join("scenes", i.scene, "objects", "labels");
   const prep = JSON.parse(readFileSync(join(dir, "input.json"), "utf8")) as { sheet: string; items: Item[] };
   const model = i.model ?? "google/gemini-3.8-flash";
-  const image = await upload(prep.sheet, "image/png");
+  const image = () => upload(prep.sheet, "image/png");
   const ask = (extra: string) =>
     `The image is a contact sheet of ${prep.items.length} numbered crops from one room. In each crop ONE object is outlined in magenta; ` +
     `name that object, not what surrounds it.\n` +
@@ -46,9 +47,16 @@ export async function objectsLabel(i: { scene: string; model?: string }) {
     `Answer with one JSON array, one item per number, in order: [{"n":1,"label":"...","fixed":false}]${extra}`;
 
   let answers: Answer[] | undefined, raw = "", requestId = "", lastError = "";
+  // A rebuild of the same segmentation numbers the same objects with the same detector names: reuse the answers.
+  const stored = join(dir, "result.json");
+  if (!i.fresh && existsSync(stored)) {
+    const old = JSON.parse(readFileSync(stored, "utf8")) as { requestId: string; table: { n: number; id: string; detector: string; label: string; fixed: boolean }[] };
+    const same = old.table.length === prep.items.length && prep.items.every((it) => old.table.some((t) => t.n === it.n && t.id === it.id && t.detector === it.label));
+    if (same) { answers = old.table.map((t) => ({ n: t.n, label: t.label, fixed: t.fixed })); requestId = old.requestId; }
+  }
   // No JSON mode on this endpoint: validate, and ask once more if the answer does not parse.
-  for (const extra of ["", "\nYour previous answer could not be read. Output only the JSON array."]) {
-    const r = await run<{ output: string }>("objects_label", "openrouter/router/vision", { model, image_urls: [image], system_prompt: SYSTEM, prompt: ask(extra), temperature: 0,
+  for (const extra of answers ? [] : ["", "\nYour previous answer could not be read. Output only the JSON array."]) {
+    const r = await run<{ output: string }>("objects_label", "openrouter/router/vision", { model, image_urls: [await image()], system_prompt: SYSTEM, prompt: ask(extra), temperature: 0,
       reasoning: true, // measured: this model answers 422 "Reasoning is mandatory" with reasoning off
     });
     raw = r.data.output;

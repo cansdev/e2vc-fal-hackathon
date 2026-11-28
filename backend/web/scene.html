@@ -68,6 +68,7 @@
       .pill.warn { color: var(--warn); }
       a.pill { color: inherit; text-decoration: none; }
       a.pill[hidden] { display: none; }
+      button.pill.bad { border-color: var(--bad, #e5484d); }
       #still { position: absolute; right: 14px; top: 52px; width: 200px; border-radius: 8px; border: 1px solid var(--line); display: none; }
       #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); text-align: center; padding: 24px; }
       label.check { display: flex; gap: 6px; align-items: center; }
@@ -134,7 +135,8 @@
         <span class="pill" id="orbitHint">drag to orbit · right-drag to slide · scroll to zoom</span>
         <label class="pill check"><input id="spot" type="checkbox" checked /> product spot</label>
         <button class="pill" id="home">start view</button>
-        <a class="pill" id="furniture" hidden target="_blank" title="This room was split into its pieces of furniture (local-gpu/). Move, turn and light them on the objects page.">move furniture ↗</a>
+        <a class="pill" id="furniture" hidden target="_blank">move furniture ↗</a>
+        <button class="pill" id="furnitureBuild" hidden>Split into furniture</button>
       </div>
       <img id="still" alt="The generated image the room was built from" title="The generated image the room was built from" />
     </main>

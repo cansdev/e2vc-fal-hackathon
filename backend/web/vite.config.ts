@@ -4,6 +4,7 @@ import { cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, ren
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { lightsApi } from "./lightsApi";
+import { objectsApi } from "./objectsApi";
 import { productApi } from "./productApi";
 import { shotsApi } from "./shotsApi";
 
@@ -119,4 +120,4 @@ const sceneApi: Plugin = {
 };
 
 // scenes/<name>/{scene.json,set.glb,scene.ply} are served at /<name>/... until the server hosts them.
-export default defineConfig({ publicDir: "../scenes", server: { port: 5173, strictPort: true }, plugins: [saveRenders, sceneApi, productApi(ROOT), shotsApi(ROOT), lightsApi(ROOT)] });
+export default defineConfig({ publicDir: "../scenes", server: { port: 5173, strictPort: true }, plugins: [saveRenders, sceneApi, productApi(ROOT), shotsApi(ROOT), lightsApi(ROOT), objectsApi(ROOT)] });
