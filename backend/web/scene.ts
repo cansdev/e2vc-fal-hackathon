@@ -5,6 +5,7 @@ import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
+import { createLighting } from "./lighting";
 import { createProductLayer } from "./product";
 import { createShotsLayer } from "./shots";
 import { createVideoPanel } from "./video";
@@ -61,6 +62,8 @@ const look = { on: false, yaw: 0, pitch: 0, keys: new Set<string>(), drag: null 
 const isLook = () => current?.manifest.generated?.kind === "panorama";
 const free = () => !$<HTMLInputElement>("limit").checked;
 
+// Lights the user places (web/lighting.ts). Made first: its handles get the pointer before the other layers.
+const lighting = createLighting({ scene, camera, renderer, main, product: () => product?.subject?.base ?? null, onChange: () => video?.planChanged() });
 // The product standing in the room (web/product.ts). The spot marker steps aside while a product is on it.
 const product = createProductLayer({
   scene, camera, renderer, main,
@@ -78,7 +81,7 @@ const shots = createShotsLayer({
   onNext: () => showTab("video"),
 });
 // Preview render and final video (web/video.ts).
-const video = createVideoPanel({ panel: $("tab-video"), plan: () => shots.plan(), saved: () => product.saved() });
+const video = createVideoPanel({ panel: $("tab-video"), plan: () => shots.plan(), saved: async () => { await product.saved(); await lighting.saved(); } });
 
 function markSteps() {
   const has = !!current;
@@ -162,7 +165,7 @@ renderer.setAnimationLoop(() => {
     }
     if (!look.on) controls.update();
   }
-  renderer.render(scene, camera);
+  lighting.render(); // the view, times the user's lights when there are any
 });
 
 /** The start view is the generated image's own camera: same position, same aim, and a lens no wider than
@@ -243,6 +246,7 @@ async function loadScene(name: string) {
   scene.add(splat);
   current = { name, manifest };
   await product.load(name, manifest).catch(showError);
+  lighting.load(name, manifest).catch(showError);
   await shots.load(name, manifest).catch(showError);
   video.load(name);
   let count = 0;

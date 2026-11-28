@@ -17,6 +17,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { join, normalize } from "node:path";
 import type { Plugin } from "vite";
 import { planBrief, type PlanRequest } from "../server/plan";
+import { sceneLights } from "./lightsApi";
 import type { ShotList, Vec3 } from "../shared/scene";
 
 const json = (res: ServerResponse, code: number, body: unknown) => {
@@ -119,7 +120,8 @@ export function shotsApi(ROOT: string): Plugin {
           if (!body.shotList?.shots?.length) return json(res, 400, { error: "there are no shots to render" });
           // The same cameras + the same product placement = the same video: rendered once, then reused.
           const scene = readJson(sceneFile);
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, v: 1 })).slice(0, 10)}-grey`;
+          // The user's lights are part of the picture too (web/lighting.ts); a scene without any keeps its old name.
+          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined })).slice(0, 10)}-grey`;
           const dir = join(ROOT, "renders", body.scene);
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {
@@ -164,6 +166,8 @@ export function shotsApi(ROOT: string): Plugin {
         const productRef = PRODUCT_VIEWS.length ? farthest(PRODUCT_VIEWS, around).file : views[0];
 
         // Room reference: a view of the room no shot looks along, so it cannot become a shot's start frame.
+        // With lights placed, the same view relit (rendered by the page, web/lighting.ts), if it shows the current lighting.
+        const lit = sceneLights(ROOT, sceneName);
         const kind = scene?.generated?.kind === "panorama" ? "panorama" : "stage";
         let room: { path: string; shown: string; label: string };
         if (kind === "panorama") {
@@ -172,11 +176,14 @@ export function shotsApi(ROOT: string): Plugin {
             .filter((x) => existsSync(join(ROOT, "scenes", sceneName, "pano", `${x.f}.png`)));
           if (!faces.length) throw new Error("this 360 room has no side views (scenes/<name>/pano)");
           const face = farthest(faces, looking).f;
-          room = { path: `scenes/${sceneName}/pano/${face}.png`, shown: `/${sceneName}/pano/${face}.png`, label: `the room, looking ${face === "front" ? "ahead" : face === "back" ? "behind" : `to the ${face}`} from the capture point` };
+          const relit = lit.picture(face), where = `looking ${face === "front" ? "ahead" : face === "back" ? "behind" : `to the ${face}`} from the capture point`;
+          room = relit ? { path: relit, shown: `/${sceneName}/lights/${face}.png`, label: `the room under your lights, ${where}` } : { path: `scenes/${sceneName}/pano/${face}.png`, shown: `/${sceneName}/pano/${face}.png`, label: `the room, ${where}` };
         } else {
           const still = scene?.generated?.stillUrl as string | undefined;
           const local = `scenes/${sceneName}/capture/still.png`;
-          room = still && /^https?:/.test(still) ? { path: still, shown: still, label: "the room picture the scene was built from" }
+          const relit = lit.picture("still");
+          room = relit ? { path: relit, shown: `/${sceneName}/lights/still.png`, label: "the room picture, under your lights" }
+            : still && /^https?:/.test(still) ? { path: still, shown: still, label: "the room picture the scene was built from" }
             : { path: local, shown: `/${sceneName}/capture/still.png`, label: "the room picture the scene was built from" };
         }
 
@@ -184,8 +191,10 @@ export function shotsApi(ROOT: string): Plugin {
         const roomWords = String(scene?.generated?.prompt ?? "the room in the reference image")
           .split(/(?<=[.!?])\s+/).filter((s) => !/\b(camera|lens|mm|wide[- ]angle|photo(graph)?|shot|render(ed)?|panorama|360|view)\b/i.test(s)).join(" ").slice(0, 900);
         const cm = Math.round((subject.realSizeM ?? product.realSizeM ?? 0.3) * 100);
+        // Light: the room's own, or the user's lights in words (shared/lights.ts) next to the relit room picture.
+        const light = lit.active ? `Match the room's materials from the reference. ${lit.words([pos[0], 0, pos[2]])}` : "Match the room's light and materials from the reference.";
         const productName = product.name ?? pid;
-        const prompt = `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object on the floor is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, standing on the floor with a soft contact shadow. Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.`;
+        const prompt = `The video is a grey-box layout of the room shown in the second reference image: ${roomWords} The darker grey shapes are that room's walls, floor and furniture. The light grey object on the floor is the product shown in the first reference image: ${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, standing on the floor with a soft contact shadow. ${light} Add no new objects or people. Camera, timing and cuts come from the video.`;
         const mood = meta.brief?.mood?.trim();
         const soundPrompt = `${mood ? `${mood.replace(/\.$/, "")}. ` : ""}Quiet room tone, a soft whoosh on camera moves and cuts, subtle product handling sounds. No music, no voices.`;
         const takes = takesOf(meta.shotList);

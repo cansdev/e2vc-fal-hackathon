@@ -10,7 +10,10 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { compileShots, sampleFrame, sampleShot, SHOT_FOV_Y } from "../shared/compile";
+import { GREY_FLOOR, lightsActive } from "../shared/lights";
 import type { Brief, SceneManifest, ShotList, Vec3 } from "../shared/scene";
+import { createRig, fetchLights, STUDIO_UNIT } from "./lightRig";
+import { loadRoomProxy } from "./roomProxy";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const qs = new URLSearchParams(location.search);
@@ -38,7 +41,17 @@ const manifest = (await (await fetch(`/${sceneName}/scene.json`)).json()) as Pic
 // ---- scene ----
 const scene = new THREE.Scene();
 const loader = new GLTFLoader();
-const setMesh = (await loader.loadAsync(`/${sceneName}/${manifest.set.glbUrl}`)).scene;
+// The user's lights (scenes/<name>/lights.json, placed in the scene page: web/lighting.ts). Grey look only:
+// the same rig as the live view, in white, with real shadows from the room and the product. The room's own
+// flat light is dimmed with the room dimmer, but never below GREY_FLOOR, so the model can still read the shapes.
+const userLights = look === "grey" ? await fetchLights(sceneName) : null;
+const relit = lightsActive(userLights) && qs.get("lights") !== "0";
+const roomLight = relit ? Math.max(GREY_FLOOR, userLights!.room) : 1;
+// A 360 scene's set.glb only covers the view ahead; everywhere else the grey render is an empty hole. A shadow
+// needs a floor to fall on, so with lights on, the whole-room mesh made from the splat (web/roomProxy.ts) stands
+// in for set.glb. ?room=full uses it without lights, ?room=set never.
+const fullRoom = look === "grey" && (manifest as { generated?: { kind?: string } }).generated?.kind === "panorama" && qs.get("room") !== "set" && (relit || qs.get("room") === "full");
+const setMesh = fullRoom ? await loadRoomProxy(sceneName, manifest) : (await loader.loadAsync(`/${sceneName}/${manifest.set.glbUrl}`)).scene;
 scene.add(setMesh);
 setMesh.updateMatrixWorld(true);
 // Room shell: real floor and wall behind the mesh, so its holes show the room instead of nothing. ?shell=0 hides it.
@@ -49,7 +62,7 @@ if (look === "grey") {
   [setMesh, shellMesh].forEach((root) => root?.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
-    m.geometry.computeVertexNormals(); // set.glb ships without normals
+    if (!m.geometry.attributes.normal) m.geometry.computeVertexNormals(); // set.glb ships without normals
     m.material = matte;
     m.receiveShadow = true;
   }));
@@ -92,8 +105,15 @@ const size = bounds.getSize(new THREE.Vector3());
 const subjectSize: Vec3 = [size.x, size.y, size.z];
 
 // Grounding (ARCHITECTURE 5): flat fill + one key light that only exists to cast the contact shadow.
-scene.add(new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.6));
-const key = new THREE.DirectionalLight(0xffffff, 1.4);
+// With the user's lights: the same rig as the live view (white light, gentle on top), and the room casts shadows too.
+if (relit) {
+  const rig = createRig({ unit: STUDIO_UNIT, neutral: true, gentle: true, mapSize: 2048 });
+  rig.update(userLights!);
+  scene.add(rig.group);
+  [setMesh, shellMesh].forEach((root) => root?.traverse((o) => { o.castShadow = true; }));
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.6 * roomLight));
+const key = new THREE.DirectionalLight(0xffffff, 1.4 * roomLight);
 key.position.set(cx - 1.2, 4, cz - 2.2); // from behind, like the plate's windows, so the shadow falls toward the camera side
 key.target.position.set(cx, 0, cz);
 scene.add(key.target);
@@ -230,6 +250,7 @@ const composite = new FullScreenQuad(new THREE.ShaderMaterial({
       #include <colorspace_fragment>
     }`,
 }));
+if (relit) for (const q of [push, composite]) ((q.material as THREE.ShaderMaterial).uniforms.hole.value as THREE.Color).multiplyScalar(roomLight); // holes dim with the room
 function renderFrame(camera: THREE.PerspectiveCamera, fill: boolean) {
   renderer.setRenderTarget(sceneRT);
   renderer.render(scene, camera);
