@@ -13,7 +13,11 @@ One product photo and a brief in, a multi-shot ad out, with the camera exactly w
 
 fal x e2vc hackathon, Istanbul, November 2026
 
-[Demo film](frontend/assets/video/billboard_demo.mp4) · [Architecture](backend/docs/ARCHITECTURE.md) · [Call log](backend/calls.jsonl)
+[Architecture](backend/docs/ARCHITECTURE.md) · [Call log](backend/calls.jsonl)
+
+<a href="frontend/assets/video/billboard_demo.mp4?raw=true"><img src="frontend/assets/video/billboard_demo.webp" width="800" alt="ZeroShot demo film: wide on a cork board, then in to a close-up of a sticker sheet"></a>
+
+Made with ZeroShot. [Download the film with sound](frontend/assets/video/billboard_demo.mp4?raw=true)
 
 </div>
 
