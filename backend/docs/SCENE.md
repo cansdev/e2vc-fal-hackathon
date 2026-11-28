@@ -77,8 +77,21 @@ and the mesh, so `scene.ply` and `set.glb` line up.
 - The fal CDN keeps generated files for a limited time (at least 7 days); after that the committed cache
   cannot rebuild the scene.
 
+## The scene page
+
+    npm run web        # then open http://localhost:5173/scene.html
+
+Type a description, press Generate, watch the six build steps, then orbit the result. Built scenes are listed
+and load for free; a prompt that was already built is recognised and not paid for again.
+- `web/scene.html`, `web/scene.ts`: the page. Splat rendering is Spark (`@sparkjsdev/spark`) inside three.js.
+- `web/vite.config.ts`: `GET /api/scenes` lists scene folders; `POST /api/scene {prompt}` starts `sceneBuild`
+  as a child process, one at a time, and the page polls `/<name>/status.json`. The fal key stays on the server.
+- The start view is the generated image's own camera and lens. With "stay inside the captured range" on, the
+  orbit is limited to +-30 degrees, up to 10 degrees higher, and no farther back than the start; panning is
+  off. Areas nothing captured show as neutral grey.
+- `?scene=<name>&az=<deg>&el=<deg>&dist=<m>&free=1` set the scene and view from the URL.
+
 ## Not done yet
 
-- The scene page (prompt box, progress, orbit view) exists locally and is not committed.
 - The studio (shots, export) does not load `set.splatUrl` yet; a generated scene currently shows its mesh there.
 - Product placement into a generated scene uses the same `subject` block as any other scene, untested here.

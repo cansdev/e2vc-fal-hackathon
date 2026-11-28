@@ -18,6 +18,9 @@ Everything lives in `backend/`; run all commands from there.
                                                       # + sound + raw|finished proof (paid; ffmpeg via ffmpeg-static)
     npm run stage -- productRefs "@inputs/product-refs-cap.json"   # product GLB -> reference images on white
                                                       # + grey proxy GLB for the raw render (free, headless Chrome)
+    npm run stage -- sceneBuild "@inputs/scene-capture-test.json"  # text prompt -> scenes/<name>/scene.ply, a Gaussian
+                                                      # splat of a generated room (free for this input; docs/SCENE.md)
+    # scene page: type a prompt, generate, orbit the splat.  http://localhost:5173/scene.html
     npm run ask -- "@inputs/agent/01-open-questions.md"        # ask the fal Agent; log in agent.jsonl
     npm run typecheck
     npm run fal-agent -- ask "question"               # ask fal Agent (free, generation blocked) -> docs/fal/consults/

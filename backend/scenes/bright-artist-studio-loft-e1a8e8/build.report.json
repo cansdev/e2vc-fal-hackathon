@@ -1,0 +1,92 @@
+{
+  "name": "bright-artist-studio-loft-e1a8e8",
+  "prompt": "A bright artist's studio loft. Wide whitewashed wooden floorboards. Rough white-painted concrete walls. A long wooden workbench against the back wall with a few ceramic vases on it, a tall leafy plant in the left corner, a large blank canvas leaning against the right wall. Tall industrial windows on the left.",
+  "splat": {
+    "file": "scenes\\bright-artist-studio-loft-e1a8e8\\scene.ply",
+    "gaussians": 1189978,
+    "megabytes": 80.9,
+    "fromStill": 1039762,
+    "fromOtherViews": 150216
+  },
+  "fill": {
+    "metresPerVggtUnit": 4.399,
+    "depthAgreementP90overP10": 1.073,
+    "lensRatio": [
+      1.183,
+      1.181
+    ],
+    "framesUsed": 42,
+    "rejectedAsFloating": 79492,
+    "alreadyInStill": 5260672
+  },
+  "capture": {
+    "name": "bright-artist-studio-loft-e1a8e8",
+    "prompt": "A bright artist's studio loft. Wide whitewashed wooden floorboards. Rough white-painted concrete walls. A long wooden workbench against the back wall with a few ceramic vases on it, a tall leafy plant in the left corner, a large blank canvas leaning against the right wall. Tall industrial windows on the left.",
+    "still": {
+      "url": "https://v3b.fal.media/files/b/0ab44464/cCyOqT12XLBVaN3tEDU0e_NId7FCbo.png",
+      "size": "1376x768",
+      "fovX": 83.45,
+      "fovY": 52.92
+    },
+    "floor": {
+      "cameraHeightM": 0.68,
+      "pitchDownDeg": 1.6,
+      "inlierShare": 1
+    },
+    "productSpot": {
+      "uv": [
+        0.5,
+        0.75
+      ],
+      "distanceM": 2.54
+    },
+    "nearestContentM": 1.34,
+    "path": {
+      "frames": 240,
+      "arcDeg": 30,
+      "liftDeg": 8,
+      "maxCameraTravelM": 1.26
+    },
+    "video": {
+      "url": "https://v3b.fal.media/files/b/0ab4446d/XFOHMKPWB-AlkT-gBUuT__minimax-h3.mp4",
+      "file": "scenes\\bright-artist-studio-loft-e1a8e8\\capture\\capture.mp4",
+      "frames": 243,
+      "fps": 24,
+      "size": "1344x768",
+      "seconds": 42
+    },
+    "cameraCheck": {
+      "framesCompared": 42,
+      "fittedScale": 2.9002,
+      "positionErrorCm": {
+        "median": 12.6,
+        "max": 19
+      },
+      "rotationErrorDeg": {
+        "median": 2.96,
+        "max": 6.5
+      },
+      "yawRangeDeg": {
+        "wanted": [
+          -29.9,
+          29.9
+        ],
+        "recovered": [
+          -23.9,
+          27.4
+        ]
+      }
+    },
+    "requests": {
+      "still": "01a221af-9cd9-7a20-97bb-8b2f3b30527f",
+      "depth": "01a221af-d495-7601-b6e0-b687f0c67699",
+      "video": "01a221b0-7d55-71f3-a8a6-d7029458023e",
+      "check": "01a221b1-32e9-78a3-9a2d-9a6da1f92f33"
+    },
+    "files": "scenes\\bright-artist-studio-loft-e1a8e8\\capture"
+  },
+  "set": {
+    "triangles": 149997,
+    "megabytes": 5.2
+  }
+}
