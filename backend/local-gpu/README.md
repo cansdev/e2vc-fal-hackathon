@@ -68,8 +68,12 @@ The "Skipping the post-processing step" warning from SAM 2 is harmless.
                      "completed": { "splatUrl", "gaussians", "bbox", "silhouetteIoU", ... },
                      "transform": { "position": [x,y,z], "rotationY": radians, "scale": 1 } } ] }
 
-An object is placed with `p' = pivot + position + rotY(rotationY) * scale * (p - pivot)`. The page edits a copy
-("Download objects.json"); it does not write it back to disk.
+An object is placed with `p' = pivot + position + rotY(rotationY) * scale * (p - pivot)`. "Save room" on the page
+writes the places into `objects.json` (`POST /api/objects/save`, transforms only). Once something is moved, the
+scene page loads the room in pieces at their saved places instead of `scene.ply` (`web/roomObjects.ts`): its live
+view, its lights and the "Room in grey" / "Room in colour" previews then show the moves, and the arrangement is
+part of those previews' names. The "Grey box" preview is drawn from the room mesh and does NOT show them.
+A rebuild of the split starts from zero.
 Page options: `&move=<id>:<dx>,<dz>,<rotDeg>;...`, `&select=<id>`, `&completed=0` (captured shells),
 `&fill=0` (background with holes), `&yaw=<deg>` (360 scenes: turn the start view).
 

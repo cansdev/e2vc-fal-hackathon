@@ -21,6 +21,7 @@ import { ffmpeg } from "../server/postprocess/ffmpeg";
 import { objectRefs } from "../server/objectRefs";
 import { objectInventory } from "../server/postprocess/finishShots";
 import { sceneLights } from "./lightsApi";
+import { roomKey } from "./objectsApi";
 import type { ShotList, Vec3 } from "../shared/scene";
 
 const json = (res: ServerResponse, code: number, body: unknown) => {
@@ -128,7 +129,9 @@ export function shotsApi(ROOT: string): Plugin {
           const fileOf = (u?: string) => (u && u.startsWith("/products/") ? join(ROOT, u) : u ? join(ROOT, "scenes", body.scene, u) : "");
           const stamp = [scene?.subject?.proxyGlbUrl, scene?.subject?.assetUrl].map(fileOf).map((f) => (f && existsSync(f) ? [statSync(f).size, Math.round(statSync(f).mtimeMs)] : null));
           // The user's lights are part of the picture too (web/lighting.ts); a scene without any keeps its old name.
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined })).slice(0, 10)}-${look}`;
+          // So is furniture the user moved (objects page, "Save room"): it is in the two previews drawn from the
+          // splats. The grey box is drawn from the room mesh, which does not have the moves.
+          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined, room: look === "grey" ? undefined : roomKey(ROOT, body.scene) })).slice(0, 10)}-${look}`;
           const dir = join(ROOT, "renders", body.scene);
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {

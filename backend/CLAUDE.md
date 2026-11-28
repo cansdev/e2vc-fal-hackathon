@@ -146,6 +146,13 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   objects.html; the split splats (`objects/*.ply`) are made by local-gpu/ and are NOT in git, so on another
   machine the link says the files are missing.
 
+- Moved furniture reaches the scene page (28 Nov night; web/roomObjects.ts, `POST /api/objects/save`): the objects
+  page saves every move into `objects.json` (transforms only; "Save room" saves at once). Once something is moved
+  the scene page loads the room in pieces at their saved places instead of `scene.ply`, so the live view, product
+  placement, lights and the "Room in grey" / "Room in colour" previews show the moves; the arrangement is part of
+  those previews' names. Checked on screenshots of pano-living. NOT run: a preview render or a finish with moved
+  furniture. The "Grey box" preview (room mesh) does not show the moves.
+
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
 - SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
 - `openrouter/router` has no JSON-mode / response_format input. Enforce JSON by prompt + validation + retry.

@@ -6,7 +6,10 @@
 //   &completed=0                          show the captured shells instead of the completed objects
 //   &fill=0                               show the background with its holes instead of the filled one
 //   &yaw=<deg>                            360 degree scenes: turn the start view
-// The scene document is scenes/<name>/objects.json; "Download" gives the edited copy.
+//   &nosave=1                             write nothing to disk (checks)
+// The scene document is scenes/<name>/objects.json. Every move is saved into it shortly after the object is let
+// go ("Save room" saves at once; POST /api/objects/save): the places are there again when the page is opened,
+// and the scene page shows the room that way (web/roomObjects.ts).
 import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -222,7 +225,8 @@ async function load() {
     const bb = shown.bbox;
     const size = new THREE.Vector3(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]);
     const box = new THREE.BoxGeometry(size.x, size.y, size.z);
-    const proxy = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false }));
+    // Both sides: an object moved onto the viewpoint has the camera inside its box, and must still be grabbable.
+    const proxy = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
     proxy.position.set((bb.min[0] + bb.max[0]) / 2 - o.pivot[0], (bb.min[1] + bb.max[1]) / 2 - o.pivot[1], (bb.min[2] + bb.max[2]) / 2 - o.pivot[2]);
     const color = new THREE.Color(o.color[0] / 255, o.color[1] / 255, o.color[2] / 255);
     const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 }));
@@ -257,6 +261,15 @@ async function load() {
   select(items.find((i) => i.doc.id === q.get("select")) ?? null);
   $("info").textContent = `${sceneName} · ${items.filter((i) => !i.locked).length} movable objects · ${(bgDoc.gaussians + items.reduce((s, i) => s + i.gaussians, 0)).toLocaleString()} Gaussians`;
   $("empty").hidden = true;
+  const kept = items.filter((i) => !i.locked && moved(i.doc.transform)).length;
+  $<HTMLAnchorElement>("back").href = `/scene.html?scene=${sceneName}&tab=shots`;
+  if (q.has("move") && canSave) { // places from the address: saved now, and out of the address, so a later reload shows what was saved
+    const p = new URLSearchParams(location.search);
+    p.delete("move");
+    history.replaceState(null, "", `?${p}`);
+    changed();
+  } else if (!canSave) say("Saving is off (nosave in the address).");
+  else say(kept ? `Saved room: ${kept} object${kept > 1 ? "s" : ""} moved.` : "The room as it was captured.");
   document.title = `Objects: ${sceneName}`;
   document.body.dataset.ready = "1";
   // The lights and what they shine on. Not awaited: the page is usable while the shells are being made.
@@ -274,8 +287,56 @@ async function load() {
   }).catch((e) => console.warn("lights:", e));
 }
 
+// ---- saving: "Save room" writes where everything stands to scenes/<name>/objects.json (POST /api/objects/save).
+// The scene page (room, product, shots, video) then shows the room that way: web/roomObjects.ts. ----
+const saveBtn = $<HTMLButtonElement>("save");
+// The room saves itself: half a second after an object is let go (or turned, or reset). "Save room" saves at once.
+// ?nosave=1 writes nothing (links and checks).
+const canSave = !q.has("nosave");
+let edits = 0, savedAt = 0, saveTimer = 0, saving = false; // edits > savedAt: something moved since the last save
+const say = (text: string, kind: "" | "ok" | "warn" = "") => { $("saved").textContent = text; $("saved").className = kind; };
+/** Something moved (a drag calls this on every pointer move). */
+function changed() {
+  edits++;
+  if (!canSave) return say("Saving is off (nosave in the address).");
+  saveBtn.disabled = false;
+  saveBtn.classList.add("primary");
+  say("Saving…");
+  clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(autosave, 500);
+}
+/** Not in the middle of a drag: the room is saved once the object has been let go. */
+function autosave() {
+  if (grab || gizmo.dragging || saving) { saveTimer = window.setTimeout(autosave, 250); return; }
+  void save();
+}
+async function save(keepalive = false) {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (!canSave || saving) return;
+  const upTo = edits;
+  saving = true;
+  saveBtn.disabled = true;
+  say("Saving…");
+  try {
+    const r = await fetch(`/api/objects/save?scene=${sceneName}`, { method: "POST", headers: { "content-type": "application/json" }, keepalive,
+      body: JSON.stringify({ transforms: Object.fromEntries(items.map((i) => [i.doc.id, i.doc.transform])) }) });
+    if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `${r.status}`);
+    savedAt = upTo;
+    new BroadcastChannel("coverage-room").postMessage({ scene: sceneName }); // a scene page that is open loads the room again
+    if (edits > savedAt) { saveBtn.disabled = false; saveTimer = window.setTimeout(autosave, 250); return; } // moved again while saving
+    saveBtn.classList.remove("primary");
+    say(`Room saved ${new Date().toLocaleTimeString()}. The shots page shows it like this.`, "ok");
+  } catch (e) {
+    saveBtn.disabled = false; // press it to try again
+    say(`Not saved: ${e instanceof Error ? e.message : e}`, "warn");
+  } finally { saving = false; }
+}
+saveBtn.addEventListener("click", () => save());
+window.addEventListener("pagehide", () => { if (edits > savedAt) void save(true); }); // closing the tab right after a move
+
 // ---- interaction ----
-gizmo.addEventListener("objectChange", () => { if (selected) { record(selected); refresh(); } });
+gizmo.addEventListener("objectChange", () => { if (selected) { record(selected); refresh(); changed(); } });
 // Direct manipulation: press on an object and drag it across the floor. The handles work too, but they sit at
 // the object's base, which is often out of view when the camera stands inside the room (360 degree scenes).
 const pointerRay = (e: PointerEvent) => {
@@ -305,6 +366,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
   grab.it.group.position.set(p.x + grab.offset.x, grab.it.group.position.y, p.z + grab.offset.z);
   record(grab.it);
   refresh();
+  changed();
 });
 renderer.domElement.addEventListener("pointerup", (e) => {
   const pressedObject = grab !== null;
@@ -321,21 +383,27 @@ window.addEventListener("keydown", (e) => {
     selected.doc.transform.rotationY = round(selected.doc.transform.rotationY + THREE.MathUtils.degToRad(e.key === "ArrowLeft" ? 10 : -10));
     place(selected);
     refresh();
+    changed();
   }
 });
 $("mode-move").addEventListener("click", () => setMode("translate"));
 $("mode-rotate").addEventListener("click", () => setMode("rotate"));
 const reset = (it: Item) => { it.doc.transform = { position: [0, 0, 0], rotationY: 0, scale: 1 }; place(it); };
-$("reset").addEventListener("click", () => { if (selected) { reset(selected); refresh(); } });
-$("reset-all").addEventListener("click", () => { items.forEach(reset); refresh(); });
+$("reset").addEventListener("click", () => { if (selected) { reset(selected); refresh(); changed(); } });
+$("reset-all").addEventListener("click", () => { items.forEach(reset); refresh(); changed(); });
 $("show-bg").addEventListener("change", (e) => { background.visible = (e.target as HTMLInputElement).checked; });
 $("show-proxy").addEventListener("change", refresh);
 // Swapping splats is a reload: keep the scene and where the objects were moved to.
-const reloadWith = (key: string, on: boolean) => {
+const reloadWith = async (key: string, on: boolean) => {
   const p = new URLSearchParams(location.search);
   if (on) p.delete(key); else p.set(key, "0");
-  const mv = items.filter((i) => moved(i.doc.transform)).map((i) => `${i.doc.id}:${i.doc.transform.position[0]},${i.doc.transform.position[2]},${THREE.MathUtils.radToDeg(i.doc.transform.rotationY).toFixed(1)}`);
-  if (mv.length) p.set("move", mv.join(";")); else p.delete("move");
+  // The places are saved first, so the reloaded page shows them. With saving off they travel in the address.
+  p.delete("move");
+  if (canSave) { if (edits > savedAt) await save(); }
+  else {
+    const mv = items.filter((i) => !i.locked && moved(i.doc.transform)).map((i) => `${i.doc.id}:${i.doc.transform.position[0]},${i.doc.transform.position[2]},${THREE.MathUtils.radToDeg(i.doc.transform.rotationY).toFixed(1)}`);
+    if (mv.length) p.set("move", mv.join(";"));
+  }
   location.search = p.toString();
 };
 $("show-completed").addEventListener("change", (e) => reloadWith("completed", (e.target as HTMLInputElement).checked));

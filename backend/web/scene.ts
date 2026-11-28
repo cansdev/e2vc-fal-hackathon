@@ -6,6 +6,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
 import { createLighting } from "./lighting";
+import { loadRoomProxy } from "./roomProxy";
+import { loadRearranged, type Rearranged } from "./roomObjects";
 import { createProductLayer } from "./product";
 import { createShotsLayer } from "./shots";
 import { createVideoPanel } from "./video";
@@ -57,6 +59,8 @@ spot.add(ring, pole);
 scene.add(spot);
 
 let splat: SplatMesh | null = null;
+// The room with furniture the user moved and saved on the objects page (web/roomObjects.ts); then `splat` is null.
+let rearranged: Rearranged | null = null;
 let current: { name: string; manifest: Manifest } | null = null;
 
 // Look-around mode, for 360 degree scenes: the camera stands inside the room. Drag turns the head, right-drag
@@ -66,13 +70,17 @@ const isLook = () => current?.manifest.generated?.kind === "panorama";
 const free = () => !$<HTMLInputElement>("limit").checked;
 
 // Lights the user places (web/lighting.ts). Made first: its handles get the pointer before the other layers.
-const lighting = createLighting({ scene, camera, renderer, main, product: () => product?.subject?.base ?? null, onChange: () => video?.planChanged() });
+const lighting = createLighting({
+  scene, camera, renderer, main, product: () => product?.subject?.base ?? null, onChange: () => video?.planChanged(),
+  // A rearranged room is lit as on the objects page: the room without its furniture, plus one shell per object.
+  room: (name, m) => (rearranged ? rearranged.room(m.set.photoCamera.position) : loadRoomProxy(name, m)),
+});
 // The product standing in the room (web/product.ts). The spot marker steps aside while a product is on it.
 const product = createProductLayer({
   scene, camera, renderer, main,
   onPlaced: (has) => { spot.visible = !has && $<HTMLInputElement>("spot").checked; markSteps(); },
   onChange: () => shots?.refresh(),
-  splat: () => splat, // clicks and found points land on what the user sees
+  splat: () => rearranged?.group ?? splat, // clicks and found points land on what the user sees
 });
 // The shot plan: cameras that frame the product (web/shots.ts). While one of them is being looked through, it
 // owns the view and the orbit / walk controls wait.
@@ -309,21 +317,31 @@ async function loadScene(name: string) {
   const manifest = (await res.json()) as Manifest;
   if (!manifest.set.splatUrl) throw new Error(`room "${name}" has no splat (it was not built from a prompt)`);
   if (splat) { scene.remove(splat); splat.dispose(); splat = null; }
+  if (rearranged) { scene.remove(rearranged.group); rearranged.dispose(); rearranged = null; }
   $("empty").textContent = "Loading the room…";
   $("empty").hidden = false;
-  const next = new SplatMesh({ url: `/${name}/${manifest.set.splatUrl}` });
-  await next.initialized;
-  splat = next;
-  scene.add(splat);
+  // Furniture moved and saved on the objects page: the room in pieces, each at its saved place. If a piece is
+  // not on this machine (they are not in git), the room as it was captured.
+  const pieces = await loadRearranged(name).catch((e) => { console.warn("the rearranged room could not be loaded:", e); return null; });
+  let count = 0;
+  if (pieces) {
+    rearranged = pieces;
+    scene.add(pieces.group);
+    count = pieces.gaussians;
+  } else {
+    const next = new SplatMesh({ url: `/${name}/${manifest.set.splatUrl}` });
+    await next.initialized;
+    splat = next;
+    scene.add(splat);
+    splat.forEachSplat(() => { count++; });
+  }
   current = { name, manifest };
   await product.load(name, manifest).catch(showError);
-  lighting.load(name, manifest).catch(showError);
+  lighting.load(name, manifest).then(() => pieces?.shells(manifest.set.photoCamera.position, lighting.follow)).catch(showError);
   await shots.load(name, manifest).catch(showError);
   video.load(name);
-  let count = 0;
-  splat.forEachSplat(() => { count++; });
   $("info").textContent = `${count.toLocaleString()} Gaussians`;
-  $("where").textContent = `${manifest.generated?.kind === "panorama" ? "360° room" : "Stage room"} · ${name}`;
+  $("where").textContent = `${manifest.generated?.kind === "panorama" ? "360° room" : "Stage room"} · ${name}${pieces ? ` · ${pieces.moved} moved` : ""}`;
   $("empty").hidden = true;
   $("hud").hidden = false;
   furnitureFor(name);
@@ -454,6 +472,15 @@ $("go").addEventListener("click", async () => {
 $("limit").addEventListener("change", applyLimits);
 $("spot").addEventListener("change", (e) => (spot.visible = (e.target as HTMLInputElement).checked && !product.subject));
 $("home").addEventListener("click", home);
+// "Save room" on the objects page (another tab): load the room again, with the furniture where it now stands.
+// A changed room also means a new preview (the arrangement is part of the preview's name, web/shotsApi.ts).
+// The objects page saves after every move: a tab in the background waits until it is looked at again.
+let roomStale = false;
+const reloadRoom = () => { if (roomStale && current && !document.hidden) { roomStale = false; loadScene(current.name).catch(showError); } };
+new BroadcastChannel("coverage-room").onmessage = (e) => {
+  if (current && (e.data as { scene?: string } | null)?.scene === current.name) { roomStale = true; reloadRoom(); }
+};
+document.addEventListener("visibilitychange", reloadRoom);
 
 // ---- start ----
 const start = new URLSearchParams(location.search);
