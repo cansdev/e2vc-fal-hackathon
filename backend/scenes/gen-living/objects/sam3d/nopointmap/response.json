@@ -1,0 +1,227 @@
+{
+  "requestId": "01a221ca-0203-7452-a48b-42fa16797524",
+  "seconds": 91.371,
+  "objects": [
+    "sofa-1",
+    "table-1",
+    "potted-plant-1",
+    "potted-plant-2",
+    "lamp-1"
+  ],
+  "data": {
+    "gaussian_splat": {
+      "url": "https://v3b.fal.media/files/b/0ab4451a/j8CBAl_CN_ogfxjuS9C3E_combined_splat.ply",
+      "content_type": "model/ply",
+      "file_name": "combined_splat.ply",
+      "file_size": 100379297
+    },
+    "model_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab4451a/W0Qgz4kBi4tdPvTgNV6KH_combined_scene.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "combined_scene.glb",
+      "file_size": 36464160
+    },
+    "metadata": [
+      {
+        "object_index": 0,
+        "scale": [
+          [
+            0.7535227537155151,
+            0.7535227537155151,
+            0.7535227537155151
+          ]
+        ],
+        "rotation": [
+          [
+            0.47721365094184875,
+            0.5105419754981995,
+            0.512324869632721,
+            0.4991222620010376
+          ]
+        ],
+        "translation": [
+          [
+            0.6834530234336853,
+            -0.12788626551628113,
+            1.6631197929382324
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 1,
+        "scale": [
+          [
+            0.5897557735443115,
+            0.5897557735443115,
+            0.5897557735443115
+          ]
+        ],
+        "rotation": [
+          [
+            0.007016416639089584,
+            0.009967459365725517,
+            -0.7203515768051147,
+            -0.6935020685195923
+          ]
+        ],
+        "translation": [
+          [
+            0.00536346435546875,
+            -0.08233642578125,
+            2.40625
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 2,
+        "scale": [
+          [
+            0.3117683529853821,
+            0.3117683529853821,
+            0.3117683529853821
+          ]
+        ],
+        "rotation": [
+          [
+            0.23770561814308167,
+            0.19109392166137695,
+            0.6541631817817688,
+            0.6921428442001343
+          ]
+        ],
+        "translation": [
+          [
+            -0.59521484375,
+            -0.07501220703125,
+            2.291015625
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 3,
+        "scale": [
+          [
+            0.5092585682868958,
+            0.5092585682868958,
+            0.5092585682868958
+          ]
+        ],
+        "rotation": [
+          [
+            0.30477815866470337,
+            0.29706281423568726,
+            0.6353707909584045,
+            0.6443008780479431
+          ]
+        ],
+        "translation": [
+          [
+            -0.44775390625,
+            0.050323486328125,
+            2.353515625
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 4,
+        "scale": [
+          [
+            0.4723662734031677,
+            0.4723662734031677,
+            0.4723662734031677
+          ]
+        ],
+        "rotation": [
+          [
+            0.027987966313958168,
+            0.03434564918279648,
+            -0.7183425426483154,
+            -0.6942780017852783
+          ]
+        ],
+        "translation": [
+          [
+            -0.7041015625,
+            0.01044464111328125,
+            2.384765625
+          ]
+        ],
+        "camera_pose": null
+      }
+    ],
+    "individual_splats": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/I6BPFxhcRXR81q68s1VuJ_splat_0.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_0.ply",
+        "file_size": 32039840
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/ghTfylkW8LmDAPJRsG3nD_splat_1.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_1.ply",
+        "file_size": 20696352
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/5zo-9HFmobwBN74eKFcwB_splat_2.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_2.ply",
+        "file_size": 24260640
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/SjF_2TmzkXsb_JkxmoV9B_splat_3.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_3.ply",
+        "file_size": 13182624
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/xwjGr9oEgRtEPU4E6VSb2_splat_4.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_4.ply",
+        "file_size": 10201504
+      }
+    ],
+    "individual_glbs": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/OJPW-ehd4rPUTUTPnIGpl_mesh_0.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_0.glb",
+        "file_size": 10615288
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/8uTy_5iFlDePA_icu7H9D_mesh_1.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_1.glb",
+        "file_size": 6601716
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/XS1wwMfu25jPqQmeLSaNO_mesh_2.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_2.glb",
+        "file_size": 10010208
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/YWxSeDuyr2DYq6g8Ax-3p_mesh_3.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_3.glb",
+        "file_size": 6142972
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab4451a/pC77mclcTSIrwSVrfervQ_mesh_4.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_4.glb",
+        "file_size": 3147460
+      }
+    ],
+    "artifacts_zip": {
+      "url": "https://v3b.fal.media/files/b/0ab4451a/E0MTSPhAfUFaUEmyhBo1w_objects_bundle.zip",
+      "content_type": "application/zip",
+      "file_name": "objects_bundle.zip",
+      "file_size": 110537570
+    }
+  }
+}

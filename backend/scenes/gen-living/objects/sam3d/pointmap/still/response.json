@@ -1,0 +1,227 @@
+{
+  "requestId": "01a221f7-6b9b-7fb1-9651-fb4489c18e9a",
+  "seconds": 70.909,
+  "objects": [
+    "sofa-1",
+    "table-1",
+    "potted-plant-1",
+    "potted-plant-2",
+    "lamp-1"
+  ],
+  "data": {
+    "gaussian_splat": {
+      "url": "https://v3b.fal.media/files/b/0ab44641/t8WelkPq0rMyXunpqh2Z7_combined_splat.ply",
+      "content_type": "model/ply",
+      "file_name": "combined_splat.ply",
+      "file_size": 105247009
+    },
+    "model_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab44641/cRYXF6GjMojUUDgq1ZKjj_combined_scene.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "combined_scene.glb",
+      "file_size": 35761328
+    },
+    "metadata": [
+      {
+        "object_index": 0,
+        "scale": [
+          [
+            2.1734111309051514,
+            2.1734111309051514,
+            2.1734111309051514
+          ]
+        ],
+        "rotation": [
+          [
+            0.49285832047462463,
+            0.5020298361778259,
+            0.509488046169281,
+            0.49545904994010925
+          ]
+        ],
+        "translation": [
+          [
+            2.0369811058044434,
+            -0.42519697546958923,
+            4.550337791442871
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 1,
+        "scale": [
+          [
+            1.947265863418579,
+            1.947265863418579,
+            1.947265863418579
+          ]
+        ],
+        "rotation": [
+          [
+            0.03335970267653465,
+            0.031194521114230156,
+            0.6821418404579163,
+            0.7297930121421814
+          ]
+        ],
+        "translation": [
+          [
+            0.022403910756111145,
+            -0.2485121339559555,
+            6.38742733001709
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 2,
+        "scale": [
+          [
+            0.9188508987426758,
+            0.9188508987426758,
+            0.9188508987426758
+          ]
+        ],
+        "rotation": [
+          [
+            0.2343733310699463,
+            0.18889500200748444,
+            0.6560264825820923,
+            0.6921115517616272
+          ]
+        ],
+        "translation": [
+          [
+            -1.8295137882232666,
+            -0.22450265288352966,
+            5.987727165222168
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 3,
+        "scale": [
+          [
+            1.543696403503418,
+            1.543696403503418,
+            1.543696403503418
+          ]
+        ],
+        "rotation": [
+          [
+            0.3227737545967102,
+            0.3144124746322632,
+            0.6279361844062805,
+            0.634577751159668
+          ]
+        ],
+        "translation": [
+          [
+            -1.3940082788467407,
+            0.1513282060623169,
+            6.223573207855225
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 4,
+        "scale": [
+          [
+            1.4478106498718262,
+            1.4478106498718262,
+            1.4478106498718262
+          ]
+        ],
+        "rotation": [
+          [
+            0.03613811731338501,
+            0.04657972604036331,
+            -0.7196506857872009,
+            -0.6918310523033142
+          ]
+        ],
+        "translation": [
+          [
+            -2.1684377193450928,
+            0.04525761306285858,
+            6.340012073516846
+          ]
+        ],
+        "camera_pose": null
+      }
+    ],
+    "individual_splats": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/iVJ2NOd-t4-i7K0bfkRpD_splat_0.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_0.ply",
+        "file_size": 36983712
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/agM4yr8HS-KQTz7p6clC1_splat_1.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_1.ply",
+        "file_size": 20696352
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/eGZmGypgxwOHEjqH2TnYB_splat_2.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_2.ply",
+        "file_size": 24267168
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/X5S9U2C6do8a-LSYmeujv_splat_3.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_3.ply",
+        "file_size": 13099936
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/QNlOS5icu5fiTPj5Koy1l_splat_4.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_4.ply",
+        "file_size": 10201504
+      }
+    ],
+    "individual_glbs": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/n4RptqAE2IRReMrvFqKpd_mesh_0.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_0.glb",
+        "file_size": 9982600
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/GvZt0xXa5wt8kHpHZZ0ih_mesh_1.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_1.glb",
+        "file_size": 6604276
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/GV4LHkG4bkLNcEdbsBPx__mesh_2.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_2.glb",
+        "file_size": 9975516
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/4_V7DFtyG2_oXASHJDlER_mesh_3.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_3.glb",
+        "file_size": 6102244
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44641/bIEXimkZP9Jmn2qtJr_1z_mesh_4.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_4.glb",
+        "file_size": 3150180
+      }
+    ],
+    "artifacts_zip": {
+      "url": "https://v3b.fal.media/files/b/0ab44641/zS1R5xbzN8iuSpEqcRZmA_objects_bundle.zip",
+      "content_type": "application/zip",
+      "file_name": "objects_bundle.zip",
+      "file_size": 113307467
+    }
+  }
+}

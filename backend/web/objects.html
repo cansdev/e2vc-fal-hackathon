@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Objects</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #15171a; color: #e8e8ea; font: 13px/1.45 system-ui, sans-serif; }
+      body { display: grid; grid-template-columns: 290px 1fr; }
+      aside { padding: 14px; overflow: auto; border-right: 1px solid #2a2d33; }
+      main { position: relative; min-width: 0; }
+      canvas { display: block; width: 100%; height: 100%; }
+      h1 { font-size: 15px; margin: 0 0 2px; }
+      p { margin: 4px 0 10px; color: #9a9ea7; }
+      ul { list-style: none; margin: 10px 0; padding: 0; }
+      li button { width: 100%; text-align: left; margin-bottom: 4px; display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: center; }
+      li small { grid-column: 2; color: #9a9ea7; }
+      button { background: #23262b; color: inherit; border: 1px solid #353941; border-radius: 6px; padding: 6px 9px; font: inherit; cursor: pointer; }
+      button:hover { border-color: #5b6270; }
+      button.active { border-color: #6ea8ff; background: #1d2a3d; }
+      .dot { width: 10px; height: 10px; border-radius: 50%; }
+      .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+      label { display: block; margin: 4px 0; color: #c5c8cf; }
+      #status { margin-top: 10px; min-height: 2.9em; color: #c5c8cf; white-space: pre-line; }
+      #status.warn { color: #ffb86b; }
+      #empty { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9ea7; pointer-events: none; }
+      [hidden] { display: none !important; }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>Movable objects</h1>
+      <p id="info">Loading…</p>
+      <ul id="list"></ul>
+      <div class="row">
+        <button id="mode-move" class="active" title="W">Move</button>
+        <button id="mode-rotate" title="E">Rotate</button>
+        <button id="reset">Reset object</button>
+        <button id="reset-all">Reset all</button>
+      </div>
+      <label><input id="show-bg" type="checkbox" checked /> background</label>
+      <label><input id="show-proxy" type="checkbox" checked /> object boxes</label>
+      <label id="completed-row" hidden><input id="show-completed" type="checkbox" /> completed objects (off = captured shells)</label>
+      <label id="fill-row" hidden><input id="show-fill" type="checkbox" /> filled background (off = holes)</label>
+      <div class="row">
+        <button id="home">Start view</button>
+        <button id="download">Download objects.json</button>
+      </div>
+      <div id="status"></div>
+      <p>Drag an object to slide it across the floor. Left / Right arrow keys turn the selected object; the handles do the same. Drag empty space to look around. Grey areas are holes: nothing was captured behind the object.</p>
+    </aside>
+    <main><div id="empty">Loading the splats…</div></main>
+    <script type="module" src="./objects.ts"></script>
+  </body>
+</html>

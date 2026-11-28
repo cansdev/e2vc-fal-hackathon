@@ -1,0 +1,69 @@
+{
+  "scene": "gen-living",
+  "kind": "sweep",
+  "calls": [
+    {
+      "key": "still",
+      "image": "scenes/gen-living/capture/still.png",
+      "image_url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+      "size": [
+        1376,
+        768
+      ],
+      "fovY": 53.29,
+      "aspect": 1.791667,
+      "R": [
+        [
+          0.9999972,
+          0.0022879,
+          -0.0005856
+        ],
+        [
+          -0.0022577,
+          0.9988773,
+          0.0473189
+        ],
+        [
+          0.0006932,
+          -0.0473174,
+          0.9988797
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9868,
+        3.2694
+      ],
+      "masks": [
+        {
+          "id": "sofa-1",
+          "file": "scenes/gen-living/objects/sam3d/still_mask_1.png",
+          "pixels": 55071
+        },
+        {
+          "id": "table-1",
+          "file": "scenes/gen-living/objects/sam3d/still_mask_2.png",
+          "pixels": 16575
+        },
+        {
+          "id": "potted-plant-1",
+          "file": "scenes/gen-living/objects/sam3d/still_mask_3.png",
+          "pixels": 6181
+        },
+        {
+          "id": "potted-plant-2",
+          "file": "scenes/gen-living/objects/sam3d/still_mask_4.png",
+          "pixels": 6732
+        },
+        {
+          "id": "lamp-1",
+          "file": "scenes/gen-living/objects/sam3d/still_mask_5.png",
+          "pixels": 3595
+        }
+      ],
+      "pointmap": "scenes/gen-living/objects/sam3d/still_pointmap.npy"
+    }
+  ],
+  "skipped": [],
+  "pointmapConvention": "float32 HxWx3, metres, camera frame, x left, y up, z forward (PyTorch3D)"
+}

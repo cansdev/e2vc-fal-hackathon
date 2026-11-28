@@ -1,0 +1,110 @@
+{
+  "requestId": "01a221f8-d8c3-7c80-92bc-b288a265fe4d",
+  "seconds": 178.975,
+  "objects": [
+    "sofa-1",
+    "lamp-2"
+  ],
+  "data": {
+    "gaussian_splat": {
+      "url": "https://v3b.fal.media/files/b/0ab44656/fi3iWix1Z04MWe8pdngZQ_combined_splat.ply",
+      "content_type": "model/ply",
+      "file_name": "combined_splat.ply",
+      "file_size": 23163936
+    },
+    "model_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab44656/pulJUMswEEWEr-ujL7m_f_combined_scene.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "combined_scene.glb",
+      "file_size": 9684404
+    },
+    "metadata": [
+      {
+        "object_index": 0,
+        "scale": [
+          [
+            2.42596697807312,
+            2.42596697807312,
+            2.42596697807312
+          ]
+        ],
+        "rotation": [
+          [
+            0.22208094596862793,
+            0.28446680307388306,
+            -0.7854914665222168,
+            -0.5027788281440735
+          ]
+        ],
+        "translation": [
+          [
+            0.29984283447265625,
+            -0.061542682349681854,
+            1.7438088655471802
+          ]
+        ],
+        "camera_pose": null
+      },
+      {
+        "object_index": 1,
+        "scale": [
+          [
+            1.525670051574707,
+            1.525670051574707,
+            1.525670051574707
+          ]
+        ],
+        "rotation": [
+          [
+            0.3415123224258423,
+            0.43680182099342346,
+            0.660417377948761,
+            0.5063477754592896
+          ]
+        ],
+        "translation": [
+          [
+            1.838293433189392,
+            0.7375689744949341,
+            2.664767265319824
+          ]
+        ],
+        "camera_pose": null
+      }
+    ],
+    "individual_splats": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44656/zPWFF-ARY5JlPQ5-TSnFq_splat_0.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_0.ply",
+        "file_size": 20929184
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44656/q4hxo67qd2BJx-yRjz-HS_splat_1.ply",
+        "content_type": "model/ply",
+        "file_name": "splat_1.ply",
+        "file_size": 2235167
+      }
+    ],
+    "individual_glbs": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44656/xlr4RH_DwDSFY4EL743tm_mesh_0.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_0.glb",
+        "file_size": 8725016
+      },
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44656/1f_MzhcctHj9v5l4YpnvD_mesh_1.glb",
+        "content_type": "model/gltf-binary",
+        "file_name": "mesh_1.glb",
+        "file_size": 972764
+      }
+    ],
+    "artifacts_zip": {
+      "url": "https://v3b.fal.media/files/b/0ab44656/tEDyv-tDRQU0kHhRJP_QM_objects_bundle.zip",
+      "content_type": "application/zip",
+      "file_name": "objects_bundle.zip",
+      "file_size": 26469277
+    }
+  }
+}

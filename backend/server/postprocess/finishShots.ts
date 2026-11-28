@@ -33,6 +33,32 @@ export interface FinishShotsInput {
     at?: number;                     // index among the references; default 1 if there are 2+ references, else 0
   };
   tag?: string;                      // appended to the output names, so experiments do not overwrite each other
+  // scenes/<name>/objects.json: the objects found in the scene (local-gpu/). Their labels and sizes are added to
+  // the prompt as a closed list, so the finish model knows what each grey proxy is, even a thin or rough one,
+  // and every shot gets the same furniture.
+  objects?: string;
+}
+
+const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+/** "The furniture in the room, shown as grey proxies: one sofa about 2.9 m long, two potted plants 0.9 to 1.6 m tall. ..." */
+export function objectInventory(file: string): string {
+  const doc = JSON.parse(readFileSync(file, "utf8")) as { objects: { label: string; fixed?: boolean; bbox: { min: number[]; max: number[] }; completed?: { bbox: { min: number[]; max: number[] } } }[] };
+  const groups = new Map<string, { tall: boolean; size: number }[]>();
+  for (const o of doc.objects) {
+    if (o.fixed) continue; // a radiator is part of the room, not furniture
+    const b = (o.completed ?? o).bbox, w = Math.max(b.max[0] - b.min[0], b.max[2] - b.min[2]), h = b.max[1] - b.min[1];
+    if (!groups.has(o.label)) groups.set(o.label, []);
+    groups.get(o.label)!.push({ tall: h >= w, size: Math.max(w, h) });
+  }
+  const m = (x: number) => x.toFixed(1).replace(/\.0$/, "");
+  const parts = [...groups].map(([label, g]) => {
+    const lo = Math.min(...g.map((x) => x.size)), hi = Math.max(...g.map((x) => x.size));
+    const dim = g.filter((x) => x.tall).length * 2 >= g.length ? "tall" : "long";
+    const size = m(lo) === m(hi) ? `about ${m(hi)} m ${dim}` : `${m(lo)} to ${m(hi)} m ${dim}`;
+    return `${COUNT[g.length] ?? g.length} ${label}${g.length > 1 ? "s" : ""} ${size}`;
+  });
+  if (!parts.length) return "";
+  return `The furniture in the room, shown as grey proxies: ${parts.join(", ")}. Nothing else stands in the room.`;
 }
 
 const RATE = { "480P": 0.05, "768P": 0.08, "1080P": 0.16 } as const; // $/s, CLAUDE.md endpoint table
@@ -59,6 +85,9 @@ export async function finishShots(i: FinishShotsInput) {
   const work = join(outDir, `${name}_${resolution}_shots`);
   mkdirSync(work, { recursive: true });
   const tag = i.tag ? `-${i.tag}` : "";
+  // One prompt for every shot: what the proxies are, plus the object list when the scene has one.
+  const prompt = [i.prompt, i.objects ? objectInventory(i.objects) : ""].filter(Boolean).join(" ") || undefined;
+  if (prompt && prompt.length > 2000) throw new Error(`the finish prompt is ${prompt.length} characters; the limit is 2000`);
   // References may be local files (e.g. product renders): uploaded once, cached by content.
   const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
   const baseRefs = i.reference_image_urls && await Promise.all(i.reference_image_urls.map((u) =>
@@ -117,7 +146,7 @@ export async function finishShots(i: FinishShotsInput) {
       const clip = await split(s, pad);
       const billedS = Math.max(MIN_BILLED_S, clip.sent / fps);
       if (billedS * RATE[resolution] > 3) throw new Error(`shot ${s.id}: one call would cost about $${(billedS * RATE[resolution]).toFixed(2)} (> $3). Ask first.`);
-      const r = await finishRender({ video: clip.file, reference_image_urls: refs, prompt: i.prompt, resolution });
+      const r = await finishRender({ video: clip.file, reference_image_urls: refs, prompt, resolution });
       return { clip, r, billedS };
     };
     let res;
@@ -249,7 +278,7 @@ export async function finishShots(i: FinishShotsInput) {
   if (extraCuts.length) notes.push(`the finished video has cut-like jumps the raw render does not have, at frames ${extraCuts.join(", ")}.`);
 
   const report = {
-    raw, final, proof, cutSheet, work,
+    raw, final, proof, cutSheet, work, prompt,
     fps, frames: total, seconds: total / fps, size: `${W}x${H}`, resolution,
     shots: done.map((d) => ({
       id: d.id, frames: [d.start, d.end], sentFrames: d.clip.sent, padded: d.clip.sent > d.end - d.start,

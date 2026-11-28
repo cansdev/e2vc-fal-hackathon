@@ -1,0 +1,12 @@
+{
+  "scene": "pano-living",
+  "kind": "panorama",
+  "size": [
+    2048,
+    1024
+  ],
+  "mask": "scenes/pano-living/objects/fill/mask.png",
+  "grownByPx": 25,
+  "image": "scenes/pano-living/pano/pano.png",
+  "image_url": null
+}

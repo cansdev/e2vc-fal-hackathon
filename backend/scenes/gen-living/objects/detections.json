@@ -1,0 +1,370 @@
+{
+  "scene": "gen-living",
+  "kind": "sweep",
+  "labels": "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool",
+  "threshold": 0.3,
+  "models": {
+    "detector": "IDEA-Research/grounding-dino-base",
+    "segmenter": "facebook/sam2.1-hiera-base-plus"
+  },
+  "viewSize": [
+    1344,
+    768
+  ],
+  "stillSize": [
+    1376,
+    768
+  ],
+  "step": 6,
+  "views": [
+    {
+      "view": 0,
+      "videoFrame": null,
+      "image": "views/00000.jpg",
+      "mask": "masks/00000.png"
+    },
+    {
+      "view": 1,
+      "videoFrame": 0,
+      "image": "views/00001.jpg",
+      "mask": "masks/00001.png"
+    },
+    {
+      "view": 2,
+      "videoFrame": 6,
+      "image": "views/00002.jpg",
+      "mask": "masks/00002.png"
+    },
+    {
+      "view": 3,
+      "videoFrame": 12,
+      "image": "views/00003.jpg",
+      "mask": "masks/00003.png"
+    },
+    {
+      "view": 4,
+      "videoFrame": 18,
+      "image": "views/00004.jpg",
+      "mask": "masks/00004.png"
+    },
+    {
+      "view": 5,
+      "videoFrame": 24,
+      "image": "views/00005.jpg",
+      "mask": "masks/00005.png"
+    },
+    {
+      "view": 6,
+      "videoFrame": 30,
+      "image": "views/00006.jpg",
+      "mask": "masks/00006.png"
+    },
+    {
+      "view": 7,
+      "videoFrame": 36,
+      "image": "views/00007.jpg",
+      "mask": "masks/00007.png"
+    },
+    {
+      "view": 8,
+      "videoFrame": 42,
+      "image": "views/00008.jpg",
+      "mask": "masks/00008.png"
+    },
+    {
+      "view": 9,
+      "videoFrame": 48,
+      "image": "views/00009.jpg",
+      "mask": "masks/00009.png"
+    },
+    {
+      "view": 10,
+      "videoFrame": 54,
+      "image": "views/00010.jpg",
+      "mask": "masks/00010.png"
+    },
+    {
+      "view": 11,
+      "videoFrame": 60,
+      "image": "views/00011.jpg",
+      "mask": "masks/00011.png"
+    },
+    {
+      "view": 12,
+      "videoFrame": 66,
+      "image": "views/00012.jpg",
+      "mask": "masks/00012.png"
+    },
+    {
+      "view": 13,
+      "videoFrame": 72,
+      "image": "views/00013.jpg",
+      "mask": "masks/00013.png"
+    },
+    {
+      "view": 14,
+      "videoFrame": 78,
+      "image": "views/00014.jpg",
+      "mask": "masks/00014.png"
+    },
+    {
+      "view": 15,
+      "videoFrame": 84,
+      "image": "views/00015.jpg",
+      "mask": "masks/00015.png"
+    },
+    {
+      "view": 16,
+      "videoFrame": 90,
+      "image": "views/00016.jpg",
+      "mask": "masks/00016.png"
+    },
+    {
+      "view": 17,
+      "videoFrame": 96,
+      "image": "views/00017.jpg",
+      "mask": "masks/00017.png"
+    },
+    {
+      "view": 18,
+      "videoFrame": 102,
+      "image": "views/00018.jpg",
+      "mask": "masks/00018.png"
+    },
+    {
+      "view": 19,
+      "videoFrame": 108,
+      "image": "views/00019.jpg",
+      "mask": "masks/00019.png"
+    },
+    {
+      "view": 20,
+      "videoFrame": 114,
+      "image": "views/00020.jpg",
+      "mask": "masks/00020.png"
+    },
+    {
+      "view": 21,
+      "videoFrame": 120,
+      "image": "views/00021.jpg",
+      "mask": "masks/00021.png"
+    },
+    {
+      "view": 22,
+      "videoFrame": 126,
+      "image": "views/00022.jpg",
+      "mask": "masks/00022.png"
+    },
+    {
+      "view": 23,
+      "videoFrame": 132,
+      "image": "views/00023.jpg",
+      "mask": "masks/00023.png"
+    },
+    {
+      "view": 24,
+      "videoFrame": 138,
+      "image": "views/00024.jpg",
+      "mask": "masks/00024.png"
+    },
+    {
+      "view": 25,
+      "videoFrame": 144,
+      "image": "views/00025.jpg",
+      "mask": "masks/00025.png"
+    },
+    {
+      "view": 26,
+      "videoFrame": 150,
+      "image": "views/00026.jpg",
+      "mask": "masks/00026.png"
+    },
+    {
+      "view": 27,
+      "videoFrame": 156,
+      "image": "views/00027.jpg",
+      "mask": "masks/00027.png"
+    },
+    {
+      "view": 28,
+      "videoFrame": 162,
+      "image": "views/00028.jpg",
+      "mask": "masks/00028.png"
+    },
+    {
+      "view": 29,
+      "videoFrame": 168,
+      "image": "views/00029.jpg",
+      "mask": "masks/00029.png"
+    },
+    {
+      "view": 30,
+      "videoFrame": 174,
+      "image": "views/00030.jpg",
+      "mask": "masks/00030.png"
+    },
+    {
+      "view": 31,
+      "videoFrame": 180,
+      "image": "views/00031.jpg",
+      "mask": "masks/00031.png"
+    },
+    {
+      "view": 32,
+      "videoFrame": 186,
+      "image": "views/00032.jpg",
+      "mask": "masks/00032.png"
+    },
+    {
+      "view": 33,
+      "videoFrame": 192,
+      "image": "views/00033.jpg",
+      "mask": "masks/00033.png"
+    },
+    {
+      "view": 34,
+      "videoFrame": 198,
+      "image": "views/00034.jpg",
+      "mask": "masks/00034.png"
+    },
+    {
+      "view": 35,
+      "videoFrame": 204,
+      "image": "views/00035.jpg",
+      "mask": "masks/00035.png"
+    },
+    {
+      "view": 36,
+      "videoFrame": 210,
+      "image": "views/00036.jpg",
+      "mask": "masks/00036.png"
+    },
+    {
+      "view": 37,
+      "videoFrame": 216,
+      "image": "views/00037.jpg",
+      "mask": "masks/00037.png"
+    },
+    {
+      "view": 38,
+      "videoFrame": 222,
+      "image": "views/00038.jpg",
+      "mask": "masks/00038.png"
+    },
+    {
+      "view": 39,
+      "videoFrame": 228,
+      "image": "views/00039.jpg",
+      "mask": "masks/00039.png"
+    },
+    {
+      "view": 40,
+      "videoFrame": 234,
+      "image": "views/00040.jpg",
+      "mask": "masks/00040.png"
+    },
+    {
+      "view": 41,
+      "videoFrame": 240,
+      "image": "views/00041.jpg",
+      "mask": "masks/00041.png"
+    }
+  ],
+  "objects": [
+    {
+      "id": 1,
+      "name": "sofa-1",
+      "label": "sofa",
+      "score": 0.96,
+      "boxInStill": [
+        92.9,
+        370.2,
+        468.1,
+        571.6
+      ],
+      "pixelsInStill": 55634,
+      "viewsSeen": 42,
+      "color": [
+        230,
+        57,
+        70
+      ]
+    },
+    {
+      "id": 2,
+      "name": "table-1",
+      "label": "table",
+      "score": 0.837,
+      "boxInStill": [
+        559.5,
+        355.9,
+        808.2,
+        467.0
+      ],
+      "pixelsInStill": 17522,
+      "viewsSeen": 42,
+      "color": [
+        42,
+        157,
+        143
+      ]
+    },
+    {
+      "id": 3,
+      "name": "potted-plant-1",
+      "label": "potted plant",
+      "score": 0.541,
+      "boxInStill": [
+        871.3,
+        352.3,
+        980.0,
+        473.8
+      ],
+      "pixelsInStill": 6833,
+      "viewsSeen": 42,
+      "color": [
+        244,
+        162,
+        97
+      ]
+    },
+    {
+      "id": 4,
+      "name": "potted-plant-2",
+      "label": "potted plant",
+      "score": 0.52,
+      "boxInStill": [
+        805.1,
+        263.0,
+        907.2,
+        466.2
+      ],
+      "pixelsInStill": 7834,
+      "viewsSeen": 42,
+      "color": [
+        69,
+        123,
+        157
+      ]
+    },
+    {
+      "id": 5,
+      "name": "lamp-1",
+      "label": "lamp",
+      "score": 0.493,
+      "boxInStill": [
+        933.4,
+        277.6,
+        977.2,
+        463.4
+      ],
+      "pixelsInStill": 4481,
+      "viewsSeen": 42,
+      "color": [
+        168,
+        85,
+        247
+      ]
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+// Objects page: the scene splat split into a background and one splat per object (local-gpu/split_splat.py),
+// each object movable. Phase one of the movable-objects plan: holes stay visible where an object stood.
+// URL: /objects.html?scene=<name>
+//   &move=<id>:<dx>,<dz>,<rotDeg>[;...]   start with objects already moved (for links and checks)
+//   &select=<id>
+//   &completed=0                          show the captured shells instead of the completed objects
+//   &fill=0                               show the background with its holes instead of the filled one
+//   &yaw=<deg>                            360 degree scenes: turn the start view
+// The scene document is scenes/<name>/objects.json; "Download" gives the edited copy.
+import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { TransformControls } from "three/addons/controls/TransformControls.js";
+import type { SceneManifest, Vec3 } from "../shared/scene";
+
+interface Transform { position: Vec3; rotationY: number; scale: number }
+interface ObjectDoc {
+  id: string; label: string; splatUrl: string; gaussians: number;
+  bbox: { min: Vec3; max: Vec3 }; pivot: Vec3; footprint: [number, number][]; color: [number, number, number];
+  transform: Transform;
+  fixed?: boolean; // part of the building (a radiator): checked by a vision model, shown in place, not movable
+  // The object regenerated whole by fal-ai/sam-3/3d-objects and placed back (local-gpu/place_sam3d.py).
+  completed?: { splatUrl: string; gaussians: number; bbox: { min: Vec3; max: Vec3 } };
+}
+// background.filled: the background with the holes behind the objects filled in (local-gpu/fill_background.py).
+interface SceneDoc { version: 1; scene: string; background: { splatUrl: string; gaussians: number; filled?: { splatUrl: string; gaussians: number } }; objects: ObjectDoc[] }
+interface Item { doc: ObjectDoc; group: THREE.Group; proxy: THREE.Mesh; outline: THREE.LineSegments; button: HTMLButtonElement; readout: HTMLElement; gaussians: number }
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const q = new URLSearchParams(location.search);
+const sceneName = q.get("scene") ?? "gen-living";
+const json = async <T>(url: string) => {
+  const r = await fetch(`${url}?t=${Date.now()}`);
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return (await r.json()) as T;
+};
+
+// ---- viewer (same conventions as the scene page) ----
+const main = document.querySelector("main")!;
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: q.has("shot") });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x6b6f76); // holes read as "not built", not as black
+main.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.add(new SparkRenderer({ renderer }));
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 200);
+const orbit = new OrbitControls(camera, renderer.domElement);
+orbit.enableDamping = true;
+const gizmo = new TransformControls(camera, renderer.domElement);
+gizmo.setSpace("world");
+scene.add(gizmo.getHelper());
+gizmo.addEventListener("dragging-changed", (e) => { orbit.enabled = !(e as unknown as { value: boolean }).value; });
+
+let manifest: Pick<SceneManifest, "set"> & { generated?: { kind?: "panorama" } };
+const isPano = () => manifest?.generated?.kind === "panorama"; // a 360 degree scene: the camera stands inside the room
+let doc: SceneDoc;
+let background: SplatMesh;
+const items: Item[] = [];
+let selected: Item | null = null;
+let mode: "translate" | "rotate" = "translate";
+
+function resize() {
+  const w = main.clientWidth, h = main.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  if (manifest && isPano()) camera.fov = 70; // inside the room: a normal wide lens (same as the scene page)
+  else if (manifest) {
+    const pc = manifest.set.photoCamera, half = THREE.MathUtils.degToRad(pc.fovY) / 2;
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.min(half, Math.atan((Math.tan(half) * pc.aspect) / camera.aspect)));
+  }
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(main);
+
+function home() {
+  const pc = manifest.set.photoCamera;
+  camera.position.set(...pc.position);
+  if (isPano()) {
+    // Stand where the panorama was taken. The orbit pivot sits just in front of the eye, so dragging turns the
+    // head instead of circling a far point. ?yaw=<deg> turns the start view (0 = facing the product spot).
+    const d = new THREE.Vector3(...pc.target).sub(camera.position).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), THREE.MathUtils.degToRad(Number(q.get("yaw") ?? 0)));
+    orbit.target.copy(camera.position).addScaledVector(d, 0.05);
+    orbit.enableZoom = false; // the wheel walks instead (below)
+  } else orbit.target.set(...pc.target);
+  orbit.update();
+}
+renderer.domElement.addEventListener("wheel", (e) => {
+  if (!manifest || !isPano()) return;
+  e.preventDefault();
+  const step = camera.getWorldDirection(new THREE.Vector3()).multiplyScalar(-e.deltaY * 0.002);
+  camera.position.add(step);
+  orbit.target.add(step);
+}, { passive: false });
+
+// ---- objects ----
+/** doc.transform -> the object's group. The group sits at the pivot, so it turns and scales about the pivot. */
+function place(it: Item) {
+  const { pivot, transform: t } = it.doc;
+  it.group.position.set(pivot[0] + t.position[0], pivot[1] + t.position[1], pivot[2] + t.position[2]);
+  it.group.rotation.set(0, t.rotationY, 0);
+  it.group.scale.setScalar(t.scale);
+}
+/** The group (after a drag) -> doc.transform. */
+function record(it: Item) {
+  const { pivot, transform: t } = it.doc, p = it.group.position;
+  t.position = [round(p.x - pivot[0]), round(p.y - pivot[1]), round(p.z - pivot[2])];
+  t.rotationY = round(new THREE.Euler().setFromQuaternion(it.group.quaternion, "YXZ").y);
+}
+const round = (x: number) => Math.round(x * 1e4) / 1e4;
+const moved = (t: Transform) => t.position.some((v) => Math.abs(v) > 1e-4) || Math.abs(t.rotationY) > 1e-4 || Math.abs(t.scale - 1) > 1e-4;
+
+/** Which other objects this one's box runs into, using the proxies (floor-plane overlap of the boxes). */
+function overlaps(it: Item): string[] {
+  const a = new THREE.Box3().setFromObject(it.proxy);
+  return items.filter((o) => o !== it).filter((o) => {
+    const b = new THREE.Box3().setFromObject(o.proxy);
+    return a.min.x < b.max.x && a.max.x > b.min.x && a.min.z < b.max.z && a.max.z > b.min.z && a.min.y < b.max.y && a.max.y > b.min.y;
+  }).map((o) => o.doc.id);
+}
+
+function refresh() {
+  for (const it of items) {
+    const t = it.doc.transform;
+    it.readout.textContent = moved(t)
+      ? `moved ${t.position[0].toFixed(2)}, ${t.position[2].toFixed(2)} m · turned ${THREE.MathUtils.radToDeg(t.rotationY).toFixed(0)}°`
+      : `${it.gaussians.toLocaleString()} Gaussians`;
+    it.button.classList.toggle("active", it === selected);
+    it.outline.visible = $<HTMLInputElement>("show-proxy").checked;
+    (it.outline.material as THREE.LineBasicMaterial).opacity = it === selected ? 1 : 0.35;
+  }
+  const status = $("status");
+  if (!selected) { status.textContent = ""; status.className = ""; return; }
+  const hit = overlaps(selected);
+  status.className = hit.length ? "warn" : "";
+  status.textContent = `${selected.doc.id} (${selected.doc.label})` + (hit.length ? `\noverlaps ${hit.join(", ")}` : "");
+  (selected.outline.material as THREE.LineBasicMaterial).color.set(hit.length ? 0xff7a45 : new THREE.Color(...selected.doc.color.map((c) => c / 255) as Vec3).getHex());
+}
+
+function select(it: Item | null) {
+  selected = it;
+  if (it) gizmo.attach(it.group); else gizmo.detach();
+  setMode(mode);
+  refresh();
+}
+
+function setMode(m: "translate" | "rotate") {
+  mode = m;
+  gizmo.setMode(m);
+  // Objects slide on the floor and turn about the vertical axis only.
+  gizmo.showX = m === "translate"; gizmo.showZ = m === "translate"; gizmo.showY = m === "rotate";
+  $("mode-move").classList.toggle("active", m === "translate");
+  $("mode-rotate").classList.toggle("active", m === "rotate");
+}
+
+async function load() {
+  manifest = await json<typeof manifest>(`/${sceneName}/scene.json`);
+  doc = await json<SceneDoc>(`/${sceneName}/objects.json`);
+  resize();
+  home();
+
+  // The filled background replaces the one with holes when it exists; ?fill=0 shows the holes.
+  const useFill = !!doc.background.filled && q.get("fill") !== "0";
+  $("fill-row").hidden = !doc.background.filled;
+  $<HTMLInputElement>("show-fill").checked = useFill;
+  const bgDoc = useFill ? doc.background.filled! : doc.background;
+  background = new SplatMesh({ url: `/${sceneName}/${bgDoc.splatUrl}` });
+  scene.add(background);
+  const list = $("list");
+  // Completed objects (whole, generated) replace the captured shells when they exist; ?completed=0 shows the shells.
+  const anyCompleted = doc.objects.some((o) => o.completed), useCompleted = anyCompleted && q.get("completed") !== "0";
+  $("completed-row").hidden = !anyCompleted;
+  $<HTMLInputElement>("show-completed").checked = useCompleted;
+  for (const o of doc.objects) {
+    if (o.fixed) { // stays where it was captured: no handles, not in the list
+      scene.add(new SplatMesh({ url: `/${sceneName}/${o.splatUrl}` }));
+      continue;
+    }
+    const group = new THREE.Group();
+    const shown = useCompleted && o.completed ? o.completed : o;
+    const splat = new SplatMesh({ url: `/${sceneName}/${shown.splatUrl}` });
+    splat.position.set(-o.pivot[0], -o.pivot[1], -o.pivot[2]); // the chunk is stored in world coordinates
+    group.add(splat);
+    // Proxy: the object's bounding box. Used for picking, for the overlap check, and drawn as an outline.
+    const bb = shown.bbox;
+    const size = new THREE.Vector3(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]);
+    const box = new THREE.BoxGeometry(size.x, size.y, size.z);
+    const proxy = new THREE.Mesh(box, new THREE.MeshBasicMaterial({ visible: false }));
+    proxy.position.set((bb.min[0] + bb.max[0]) / 2 - o.pivot[0], (bb.min[1] + bb.max[1]) / 2 - o.pivot[1], (bb.min[2] + bb.max[2]) / 2 - o.pivot[2]);
+    const color = new THREE.Color(o.color[0] / 255, o.color[1] / 255, o.color[2] / 255);
+    const outline = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.35 }));
+    outline.position.copy(proxy.position);
+    group.add(proxy, outline);
+    scene.add(group);
+
+    const li = document.createElement("li"), button = document.createElement("button"), dot = document.createElement("span"), name = document.createElement("span"), readout = document.createElement("small");
+    dot.className = "dot";
+    dot.style.background = `rgb(${o.color.join(",")})`;
+    name.textContent = `${o.label} ${o.id.match(/\d+$/)?.[0] ?? ""}`.trim(); // the checked name, numbered like its id
+    button.title = o.id;
+    button.append(dot, name, readout);
+    li.append(button);
+    list.append(li);
+    const it: Item = { doc: o, group, proxy, outline, button, readout, gaussians: shown.gaussians };
+    button.addEventListener("click", () => select(it));
+    items.push(it);
+    place(it);
+    await splat.initialized;
+  }
+  await background.initialized;
+
+  // ?move=<id>:<dx>,<dz>,<rotDeg>;...
+  for (const part of (q.get("move") ?? "").split(";").filter(Boolean)) {
+    const [id, vals] = part.split(":"), [dx = 0, dz = 0, rot = 0] = (vals ?? "").split(",").map(Number);
+    const it = items.find((i) => i.doc.id === id);
+    if (!it) continue;
+    it.doc.transform = { position: [dx, 0, dz], rotationY: THREE.MathUtils.degToRad(rot), scale: 1 };
+    place(it);
+  }
+  select(items.find((i) => i.doc.id === q.get("select")) ?? null);
+  $("info").textContent = `${sceneName} · ${items.length} objects · ${(bgDoc.gaussians + items.reduce((s, i) => s + i.gaussians, 0)).toLocaleString()} Gaussians`;
+  $("empty").hidden = true;
+  document.title = `Objects: ${sceneName}`;
+  document.body.dataset.ready = "1";
+}
+
+// ---- interaction ----
+gizmo.addEventListener("objectChange", () => { if (selected) { record(selected); refresh(); } });
+// Direct manipulation: press on an object and drag it across the floor. The handles work too, but they sit at
+// the object's base, which is often out of view when the camera stands inside the room (360 degree scenes).
+const pointerRay = (e: PointerEvent) => {
+  const r = renderer.domElement.getBoundingClientRect(), ray = new THREE.Raycaster();
+  ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+  return ray;
+};
+let down: { x: number; y: number } | null = null;
+let grab: { it: Item; plane: THREE.Plane; offset: THREE.Vector3 } | null = null;
+// Capture phase: this runs before the orbit controls see the press, so they never start turning the view.
+renderer.domElement.addEventListener("pointerdown", (e) => {
+  down = { x: e.clientX, y: e.clientY };
+  if (e.button !== 0 || gizmo.axis !== null) return; // a handle is under the pointer: the gizmo takes the drag
+  const hit = pointerRay(e).intersectObjects(items.map((i) => i.proxy), false)[0];
+  if (!hit) return;
+  const it = items.find((i) => i.proxy === hit.object)!;
+  select(it);
+  // Slide in the horizontal plane through the grabbed point, so that point stays under the pointer.
+  grab = { it, plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), offset: it.group.position.clone().sub(hit.point) };
+  orbit.enabled = false; // this drag moves the object, not the view
+  renderer.domElement.setPointerCapture(e.pointerId);
+}, { capture: true });
+renderer.domElement.addEventListener("pointermove", (e) => {
+  if (!grab || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) < 4) return;
+  const p = pointerRay(e).ray.intersectPlane(grab.plane, new THREE.Vector3());
+  if (!p || p.distanceTo(camera.position) > 20) return; // toward the horizon the point under the pointer runs away
+  grab.it.group.position.set(p.x + grab.offset.x, grab.it.group.position.y, p.z + grab.offset.z);
+  record(grab.it);
+  refresh();
+});
+renderer.domElement.addEventListener("pointerup", (e) => {
+  const pressedObject = grab !== null;
+  if (grab) { grab = null; orbit.enabled = true; }
+  if (pressedObject || !down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4 || gizmo.dragging) return;
+  select(null); // a plain click on empty space
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key === "w") setMode("translate");
+  if (e.key === "e") setMode("rotate");
+  if (e.key === "Escape") select(null);
+  if (selected && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { // turn the selected object, 10 degrees a press
+    e.preventDefault();
+    selected.doc.transform.rotationY = round(selected.doc.transform.rotationY + THREE.MathUtils.degToRad(e.key === "ArrowLeft" ? 10 : -10));
+    place(selected);
+    refresh();
+  }
+});
+$("mode-move").addEventListener("click", () => setMode("translate"));
+$("mode-rotate").addEventListener("click", () => setMode("rotate"));
+const reset = (it: Item) => { it.doc.transform = { position: [0, 0, 0], rotationY: 0, scale: 1 }; place(it); };
+$("reset").addEventListener("click", () => { if (selected) { reset(selected); refresh(); } });
+$("reset-all").addEventListener("click", () => { items.forEach(reset); refresh(); });
+$("show-bg").addEventListener("change", (e) => { background.visible = (e.target as HTMLInputElement).checked; });
+$("show-proxy").addEventListener("change", refresh);
+// Swapping splats is a reload: keep the scene and where the objects were moved to.
+const reloadWith = (key: string, on: boolean) => {
+  const p = new URLSearchParams(location.search);
+  if (on) p.delete(key); else p.set(key, "0");
+  const mv = items.filter((i) => moved(i.doc.transform)).map((i) => `${i.doc.id}:${i.doc.transform.position[0]},${i.doc.transform.position[2]},${THREE.MathUtils.radToDeg(i.doc.transform.rotationY).toFixed(1)}`);
+  if (mv.length) p.set("move", mv.join(";")); else p.delete("move");
+  location.search = p.toString();
+};
+$("show-completed").addEventListener("change", (e) => reloadWith("completed", (e.target as HTMLInputElement).checked));
+$("show-fill").addEventListener("change", (e) => reloadWith("fill", (e.target as HTMLInputElement).checked));
+$("home").addEventListener("click", home);
+$("download").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: "application/json" }));
+  a.download = "objects.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+// For automated checks that drive the page with real mouse input.
+(window as unknown as Record<string, unknown>).__objectsPage = { camera, gizmo, items, renderer, selected: () => selected?.doc.id ?? null };
+renderer.setAnimationLoop(() => { orbit.update(); renderer.render(scene, camera); });
+load().then(async () => {
+  // ?shot=<url>: post one frame as PNG once the splats have been sorted (used by automated checks).
+  const shot = q.get("shot");
+  if (!shot) return;
+  await new Promise((r) => setTimeout(r, Number(q.get("wait") ?? 4000)));
+  renderer.render(scene, camera);
+  const blob = await new Promise<Blob | null>((r) => renderer.domElement.toBlob(r, "image/png"));
+  if (blob) await fetch(shot, { method: "POST", body: blob });
+}).catch((e) => { $("empty").hidden = false; $("empty").textContent = String(e instanceof Error ? e.message : e); });
