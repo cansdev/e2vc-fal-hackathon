@@ -107,7 +107,7 @@
       section.block .kicker { color: var(--amber); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
       section.block .lead { color: var(--muted); max-width: 640px; margin: 14px 0 0; font-size: 18px; }
 
-      .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 44px; }
+      .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 44px; }
       .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
       .step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--step-bg); color: var(--amber-text); font-weight: 700; font-size: 15px; }
       .step h3 { margin: 18px 0 8px; font-size: 19px; letter-spacing: -0.01em; }
@@ -139,7 +139,6 @@
       @media (max-width: 560px) {
         .steps { grid-template-columns: 1fr; }
         .hero .actions { flex-direction: column; gap: 14px; }
-        table.price th:nth-child(4), table.price td:nth-child(4) { display: none; }
       }
     </style>
   </head>
@@ -205,27 +204,37 @@
         <section class="block" id="how">
           <div class="kicker">How it works</div>
           <h2>From one photo to a multi-shot film.</h2>
-          <p class="lead">Every shot is cut from one 3D scene, so the room, the light and the product stay the same from shot to shot.</p>
+          <p class="lead">Every shot comes from one 3D scene, so the room, the light and the product never change between shots.</p>
           <div class="steps">
             <div class="step">
               <div class="n">1</div>
               <h3>Room</h3>
-              <p>Describe a room and generate it as a 360&deg; space you can stand in, or as a sharper stage view.</p>
+              <p>Describe a room. Get a 360&deg; space you can stand in.</p>
             </div>
             <div class="step">
               <div class="n">2</div>
               <h3>Product</h3>
-              <p>Upload one photo and its real size. It becomes a 3D model you place on the floor or any surface.</p>
+              <p>One photo becomes a 3D model. Place it anywhere.</p>
             </div>
             <div class="step">
               <div class="n">3</div>
               <h3>Shots</h3>
-              <p>Plan the film with a director, then set each camera path on a timeline. Cuts land on exact frames.</p>
+              <p>Plan with an AI director, then set each camera on a timeline. Cuts land on exact frames.</p>
             </div>
             <div class="step">
               <div class="n">4</div>
               <h3>Video</h3>
-              <p>Render a free preview, then produce the final video, one finishing pass per take, with sound.</p>
+              <p>A free preview in the browser, then the final video with sound.</p>
+            </div>
+            <div class="step">
+              <div class="n">+</div>
+              <h3>Light</h3>
+              <p>Add lamps, spots and a sun. Drag, dim and colour them. Shadows follow.</p>
+            </div>
+            <div class="step">
+              <div class="n">+</div>
+              <h3>Furniture</h3>
+              <p>Split the room into its furniture and move the pieces.</p>
             </div>
           </div>
         </section>
@@ -233,16 +242,16 @@
         <section class="block" id="film">
           <div class="kicker">The film</div>
           <h2>From the wide view to the detail.</h2>
-          <p class="lead">A finished video made with ZeroShot: one camera move through one scene, from the whole wall to the product.</p>
+          <p class="lead">One camera move through one scene, made with ZeroShot.</p>
           <div class="film">
             <video controls preload="metadata" playsinline src="assets/video/billboard_demo.mp4"></video>
             <div>
               <h3>What the clip shows</h3>
               <ul>
-                <li>A sticker sheet on a cork board, in a room with a brick wall.</li>
-                <li>The camera starts wide on the whole board and moves in to a close-up of the sheet.</li>
-                <li>The sheet keeps the same design from the first frame to the last.</li>
-                <li>11 s at 24 fps, 1344&times;768, with sound.</li>
+                <li>A sticker sheet on a cork board.</li>
+                <li>Wide on the board, then in to a close-up.</li>
+                <li>The same design from the first frame to the last.</li>
+                <li>11 s, 24 fps, 1344&times;768, with sound.</li>
               </ul>
             </div>
           </div>
@@ -251,21 +260,23 @@
         <section class="block" id="pricing">
           <div class="kicker">Pricing</div>
           <h2>Pay per run, not per seat.</h2>
-          <p class="lead">There are no plans yet. This is what each step costs at the list prices recorded in the project on 28 Nov 2026.</p>
+          <p class="lead">No plans. This is what each step costs.</p>
           <table class="price">
             <thead>
-              <tr><th>Step</th><th>What runs</th><th>Cost</th><th>Notes</th></tr>
+              <tr><th>Step</th><th>Cost</th><th>Notes</th></tr>
             </thead>
             <tbody>
-              <tr><td>Room, 360&deg;</td><td>Panorama, upscale and depth in six directions</td><td class="cost">about $0.20</td><td class="muted">1 to 2 minutes</td></tr>
-              <tr><td>Room, stage view</td><td>One still, depth, a 10 s camera video and reconstruction</td><td class="cost">about $0.60</td><td class="muted">3 to 4 minutes</td></tr>
-              <tr><td>Product</td><td>Cut-out and image-to-3D mesh</td><td class="cost">about $0.40</td><td class="muted">Plus the cut-out call (price not recorded in the docs)</td></tr>
-              <tr><td>Shot plan</td><td>Director model writes the shot list</td><td class="cost">about $0.01</td><td class="muted">Per plan</td></tr>
-              <tr><td>Video</td><td>Finishing pass, one call per take</td><td class="cost">$0.05 / s</td><td class="muted">480P. $0.08 at 768P, $0.16 at 1080P. Minimum 5 s per call</td></tr>
-              <tr><td>Sound</td><td>Added to the joined video</td><td class="cost">$0.01 / s</td><td class="muted">Per sample, until 13 Dec 2026</td></tr>
+              <tr><td>Room, 360&deg;</td><td class="cost">about $0.20</td><td class="muted">1 to 2 minutes</td></tr>
+              <tr><td>Room, stage view</td><td class="cost">about $0.60</td><td class="muted">Sharper, front view only. 3 to 4 minutes</td></tr>
+              <tr><td>Product from a photo</td><td class="cost">about $0.40</td><td class="muted">Your own 3D model: free</td></tr>
+              <tr><td>Furniture you can move</td><td class="cost">$0.30 to $0.70</td><td class="muted">Once per room</td></tr>
+              <tr><td>Shot plan</td><td class="cost">about $0.01</td><td class="muted">Per plan</td></tr>
+              <tr><td>Lights, moving furniture, preview video</td><td class="cost">free</td><td class="muted">Runs in your browser</td></tr>
+              <tr><td>Final video</td><td class="cost">$0.05 / s</td><td class="muted">480p. $0.08 / s at 768p. At least 5 s per take</td></tr>
+              <tr><td>Sound</td><td class="cost">$0.01 / s</td><td class="muted">Room tone, no music</td></tr>
             </tbody>
           </table>
-          <p class="note">Prices come from the project docs and drift. Check them in the fal dashboard before a long run.</p>
+          <p class="note">A 15 s film with five shots, 480p with sound: about $0.90. List prices on fal, 28 Nov 2026; they can change.</p>
         </section>
       </div>
     </main>
