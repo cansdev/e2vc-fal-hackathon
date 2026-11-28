@@ -62,8 +62,62 @@
         }
       ],
       "pointmap": "scenes/gen-living/objects/sam3d/still_pointmap.npy"
+    },
+    {
+      "key": "retry-book-1",
+      "image": "scenes/gen-living/capture/still.png",
+      "image_url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+      "size": [
+        1376,
+        768
+      ],
+      "fovY": 53.29,
+      "aspect": 1.791667,
+      "R": [
+        [
+          0.9999972,
+          0.0022879,
+          -0.0005856
+        ],
+        [
+          -0.0022577,
+          0.9988773,
+          0.0473189
+        ],
+        [
+          0.0006932,
+          -0.0473174,
+          0.9988797
+        ]
+      ],
+      "position": [
+        0.0,
+        0.9868,
+        3.2694
+      ],
+      "masks": [
+        {
+          "id": "book-1",
+          "file": "scenes/gen-living/objects/sam3d/retry-book-1_fullmask.png",
+          "pixels": 456
+        }
+      ],
+      "pointmap": "scenes/gen-living/objects/sam3d/retry-book-1_pointmap.npy",
+      "fal": {
+        "image": "scenes/gen-living/objects/sam3d/retry-book-1_image.png",
+        "masks": [
+          "scenes/gen-living/objects/sam3d/retry-book-1_mask.png"
+        ],
+        "pointmap": "scenes/gen-living/objects/sam3d/retry-book-1_pointmap.npy"
+      },
+      "crop": [
+        703,
+        306,
+        840,
+        414
+      ],
+      "zoom": 5.61
     }
   ],
-  "skipped": [],
   "pointmapConvention": "float32 HxWx3, metres, camera frame, x left, y up, z forward (PyTorch3D)"
 }

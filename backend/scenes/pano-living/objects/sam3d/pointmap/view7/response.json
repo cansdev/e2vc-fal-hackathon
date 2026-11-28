@@ -1,6 +1,6 @@
 {
-  "requestId": "01a221f8-d77b-77b3-bf19-ec05a195d9d6",
-  "seconds": 51.396,
+  "requestId": "01a22235-ed5a-7200-9c71-c031854e3661",
+  "seconds": 58.719,
   "objects": [
     "lamp-1",
     "potted-plant-4",
@@ -8,40 +8,40 @@
   ],
   "data": {
     "gaussian_splat": {
-      "url": "https://v3b.fal.media/files/b/0ab44648/23t25yu6DqJN6fXgILW0y_combined_splat.ply",
+      "url": "https://v3b.fal.media/files/b/0ab447da/cYf18Llkm2w_9h4ylrZBB_combined_splat.ply",
       "content_type": "model/ply",
       "file_name": "combined_splat.ply",
-      "file_size": 70004513
+      "file_size": 69286433
     },
     "model_glb": {
-      "url": "https://v3b.fal.media/files/b/0ab44648/opYIl15ODF-Yi_Iq5jRDF_combined_scene.glb",
+      "url": "https://v3b.fal.media/files/b/0ab447da/BsLWzR5hwx_JiZX1ERFkx_combined_scene.glb",
       "content_type": "model/gltf-binary",
       "file_name": "combined_scene.glb",
-      "file_size": 27734236
+      "file_size": 27612184
     },
     "metadata": [
       {
         "object_index": 0,
         "scale": [
           [
-            0.43304643034935,
-            0.43304643034935,
-            0.43304643034935
+            0.4329946041107178,
+            0.4329946041107178,
+            0.4329946041107178
           ]
         ],
         "rotation": [
           [
-            0.5922837853431702,
-            0.7540051341056824,
-            0.2158641368150711,
-            0.1846412867307663
+            0.5929486155509949,
+            0.7547176480293274,
+            0.2138131558895111,
+            0.1819411665201187
           ]
         ],
         "translation": [
           [
-            -1.2636970281600952,
-            1.0485669374465942,
-            3.085266590118408
+            -1.2642699480056763,
+            1.046558141708374,
+            3.0850813388824463
           ]
         ],
         "camera_pose": null
@@ -50,24 +50,24 @@
         "object_index": 1,
         "scale": [
           [
-            1.8770992755889893,
-            1.8770992755889893,
-            1.8770992755889893
+            1.8896832466125488,
+            1.8896832466125488,
+            1.8896832466125488
           ]
         ],
         "rotation": [
           [
-            0.04646945372223854,
-            0.06452448666095734,
-            0.8343228101730347,
-            0.5455113053321838
+            0.04666079580783844,
+            0.06438761949539185,
+            0.8335036635398865,
+            0.5467602014541626
           ]
         ],
         "translation": [
           [
-            -0.47242271900177,
-            1.007753610610962,
-            3.246427059173584
+            -0.4714195430278778,
+            1.0039145946502686,
+            3.2564315795898438
           ]
         ],
         "camera_pose": null
@@ -76,24 +76,24 @@
         "object_index": 2,
         "scale": [
           [
-            1.2318590879440308,
-            1.2318590879440308,
-            1.2318590879440308
+            1.2241610288619995,
+            1.2241610288619995,
+            1.2241610288619995
           ]
         ],
         "rotation": [
           [
-            0.179143488407135,
-            0.24858663976192474,
-            -0.7661534547805786,
-            -0.5648840665817261
+            0.1755972057580948,
+            0.2500438690185547,
+            -0.7613602876663208,
+            -0.5718269348144531
           ]
         ],
         "translation": [
           [
-            -1.6163331270217896,
-            0.3141637444496155,
-            2.8719046115875244
+            -1.6167596578598022,
+            0.31265705823898315,
+            2.8722007274627686
           ]
         ],
         "camera_pose": null
@@ -101,49 +101,49 @@
     ],
     "individual_splats": [
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/QRFa90zpXPis014ejV5Qt_splat_0.ply",
+        "url": "https://v3b.fal.media/files/b/0ab447da/_swLZuAWeU2QLVd2zKJxW_splat_0.ply",
         "content_type": "model/ply",
         "file_name": "splat_0.ply",
-        "file_size": 25994912
+        "file_size": 25997088
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/2Q_2RarwQZ1-RKUs8_qHz_splat_1.ply",
+        "url": "https://v3b.fal.media/files/b/0ab447da/ON6A3-Eq1OJXzc-25XFPK_splat_1.ply",
         "content_type": "model/ply",
         "file_name": "splat_1.ply",
-        "file_size": 19995680
+        "file_size": 19273248
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/FoQJrZpnXhCFoBo2Bfo7i_splat_2.ply",
+        "url": "https://v3b.fal.media/files/b/0ab447da/afpgBs9L4JVSocMajqXJP_splat_2.ply",
         "content_type": "model/ply",
         "file_name": "splat_2.ply",
-        "file_size": 24014752
+        "file_size": 24016928
       }
     ],
     "individual_glbs": [
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/RDWd9Cl2UV5HoaFNM-zq2_mesh_0.glb",
+        "url": "https://v3b.fal.media/files/b/0ab447da/F0fBOBxjc4S2qDvxLMRfr_mesh_0.glb",
         "content_type": "model/gltf-binary",
         "file_name": "mesh_0.glb",
-        "file_size": 9955936
+        "file_size": 10081148
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/P2dL-82E5HOg5sD_MqNcF_mesh_1.glb",
+        "url": "https://v3b.fal.media/files/b/0ab447da/cIWMuzhTLzHJMi9v6ZfQF_mesh_1.glb",
         "content_type": "model/gltf-binary",
         "file_name": "mesh_1.glb",
-        "file_size": 9708864
+        "file_size": 9498804
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44648/LK760ZKwTShUqX_VQ-9mB_mesh_2.glb",
+        "url": "https://v3b.fal.media/files/b/0ab447da/9KuijwNGsJ5dl-CmdE0IT_mesh_2.glb",
         "content_type": "model/gltf-binary",
         "file_name": "mesh_2.glb",
-        "file_size": 8096184
+        "file_size": 8058980
       }
     ],
     "artifacts_zip": {
-      "url": "https://v3b.fal.media/files/b/0ab44649/cykxOzK4-Ik9InbTCKYPN_objects_bundle.zip",
+      "url": "https://v3b.fal.media/files/b/0ab447da/X-wZ3hc9FQU6p7PtXxaPp_objects_bundle.zip",
       "content_type": "application/zip",
       "file_name": "objects_bundle.zip",
-      "file_size": 79062973
+      "file_size": 78412385
     }
   }
 }

@@ -1,0 +1,55 @@
+{
+  "requestId": "01a2222e-ee95-7683-a099-86732ea728de",
+  "seconds": 26.296,
+  "objects": [
+    "book-1"
+  ],
+  "data": {
+    "gaussian_splat": {
+      "url": "https://v3b.fal.media/files/b/0ab447a9/1XrnoWRfmGaC3dEHaUTgm_combined_splat.ply",
+      "content_type": "model/ply",
+      "file_name": "combined_splat.ply",
+      "file_size": 51031968
+    },
+    "model_glb": {
+      "url": "https://v3b.fal.media/files/b/0ab447a9/sJdC_VNPaPpbp9cnkRo2J_combined_scene.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "combined_scene.glb",
+      "file_size": 12041260
+    },
+    "metadata": [
+      {
+        "object_index": 0,
+        "scale": [
+          [
+            0.35054486989974976,
+            0.35054486989974976,
+            0.35054486989974976
+          ]
+        ],
+        "rotation": [
+          [
+            0.016397137194871902,
+            0.012467745691537857,
+            0.6856600642204285,
+            0.7276303172111511
+          ]
+        ],
+        "translation": [
+          [
+            -0.68994140625,
+            0.1929931640625,
+            6.38671875
+          ]
+        ],
+        "camera_pose": null
+      }
+    ],
+    "artifacts_zip": {
+      "url": "https://v3b.fal.media/files/b/0ab447a9/i6TUhzSY_MBHAIE5AJhx__objects_bundle.zip",
+      "content_type": "application/zip",
+      "file_name": "objects_bundle.zip",
+      "file_size": 49070673
+    }
+  }
+}

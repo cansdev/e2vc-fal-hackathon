@@ -30,7 +30,8 @@ import numpy as np
 import torch
 from PIL import Image
 
-DEFAULT_LABELS = "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool"
+# Small things that stand on furniture are listed too, so they become objects of their own and ride along with it.
+DEFAULT_LABELS = "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool. vase. bowl. book"
 PALETTE = [(230, 57, 70), (42, 157, 143), (244, 162, 97), (69, 123, 157), (168, 85, 247), (132, 204, 22),
            (236, 72, 153), (14, 165, 233), (250, 204, 21), (120, 113, 108), (20, 184, 166), (249, 115, 22)]
 IGNORE = "*.ply\nviews/\nmasks/\nids.u8\nsam3d/*.npy\nsam3d/**/*.ply\nsam3d/**/*.glb\n"  # generated and large
@@ -91,6 +92,28 @@ def rank(found, described: str):
     return sorted(found, key=lambda f: -(f["score"] + (0.25 if f["label"] in described and not f.get("fixed") else 0.0)))
 
 
+def drop_parts(found):
+    """A detection that lies inside a much larger one and reaches down to its bottom edge is a PART of it: the
+    pot of a potted plant (found as "vase"), the legs of a table. Things standing ON furniture touch its top
+    edge instead (books on a sideboard) and stay objects of their own."""
+    area = lambda b: max(0.0, b[2] - b[0]) * max(0.0, b[3] - b[1])
+    out = []
+    for c in found:
+        cb = c["box"]
+        part = False
+        for a in found:
+            ab = a["box"]
+            if a is c or a.get("fixed") or area(ab) < 3 * area(cb):
+                continue
+            inter = area([max(cb[0], ab[0]), max(cb[1], ab[1]), min(cb[2], ab[2]), min(cb[3], ab[3])])
+            if inter >= 0.85 * area(cb) and cb[3] >= ab[1] + 0.75 * (ab[3] - ab[1]):
+                part = True
+                break
+        if not part:
+            out.append(c)
+    return out
+
+
 def name_objects(kept):
     counts: dict = {}
     for k, f in enumerate(kept):
@@ -128,7 +151,7 @@ def segment_sweep(a, scene: Path, out: Path, described: str, device: str) -> Non
     found = det(still, a.labels, a.threshold, a.fixed)
     det.close()
     area = still.width * still.height
-    found = rank([f for f in found if (f["box"][2] - f["box"][0]) * (f["box"][3] - f["box"][1]) < a.max_box * area], described)
+    found = rank(drop_parts([f for f in found if (f["box"][2] - f["box"][0]) * (f["box"][3] - f["box"][1]) < a.max_box * area]), described)
     kept = []
     for f in found:  # one box per thing: drop a box that mostly repeats a better one
         if all(iou(f["box"], k["box"]) < 0.6 for k in kept):
@@ -244,8 +267,8 @@ def segment_panorama(a, scene: Path, out: Path, described: str, device: str, pan
     det = Detector(a.dino, device)
     cands = []
     for v in views:
-        found = det(Image.fromarray(v["img"]), a.labels, a.threshold, a.fixed)
         area = a.view_size * a.view_size
+        found = drop_parts([f for f in det(Image.fromarray(v["img"]), a.labels, a.threshold, a.fixed) if (f["box"][2] - f["box"][0]) * (f["box"][3] - f["box"][1]) < a.max_box * area])
         for f in found:
             b = f["box"]
             if (b[2] - b[0]) * (b[3] - b[1]) < a.max_box * area:

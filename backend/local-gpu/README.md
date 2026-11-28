@@ -26,8 +26,11 @@ Segmentation runs on this machine's GPU. Two steps use fal and are cheap: comple
     %PY% local-gpu/prepare_sam3d.py gen-living                           # masks + point maps for completion
     npm run stage -- objectsComplete "@inputs/objects-complete-gen-living.json"   # PAID: fal-ai/sam-3/3d-objects
     %PY% local-gpu/place_sam3d.py gen-living                             # completed objects back into the scene
+    %PY% local-gpu/prepare_sam3d.py gen-living --retry                   # zoomed single-object calls for what failed
+    npm run stage -- objectsComplete "@inputs/objects-complete-gen-living.json"   # PAID only for the new retry calls
+    %PY% local-gpu/place_sam3d.py gen-living                             # again: fit, shadows, locks, parents
     %PY% local-gpu/fill_background.py prepare gen-living                 # mask of everything to erase
-    npm run stage -- objectsErase "@inputs/objects-erase-gen-living.json"         # PAID: fal-ai/bria/eraser, $0.04
+    npm run stage -- objectsErase "@inputs/objects-erase-gen-living.json"         # PAID: fal-ai/bria/eraser, $0.04 per image
     %PY% local-gpu/fill_background.py apply gen-living                   # filled background
     npm run web      # http://localhost:5173/objects.html?scene=gen-living
 
@@ -75,13 +78,33 @@ Page options: `&move=<id>:<dx>,<dz>,<rotDeg>;...`, `&select=<id>`, `&completed=0
 - The splat rendered from the still's camera differs from `still.png` by 0.8/255: the camera maths matches
   `server/sceneBuild.ts`.
 
+## Refinements (28 Nov, second pass) and what each one fixed
+
+- Thin objects: masks were shrunk by 2 px before completion, which ate a lamp pole. A mask is now shrunk only if
+  that keeps 70% of it. With the zoomed retry (image, mask and point map cropped together, up to 6x) the floor
+  lamp of pano-living went from rejected (fit 0.20) to usable (0.40); every object of both scenes now completes
+  (6 of 6 and 13 of 13).
+- Size: completed objects are fitted to their silhouette (one scale + a shift in the image, kept only if the
+  overlap improves, skipped for partly hidden objects). The sweep sofa: 2.19 m -> 2.43 m, fit 0.77 -> 0.87.
+- Floor contact: rest an object on the floor height measured in the splat around it, not on y = 0 and not on
+  its shell's lowest point (both pushed the sideboard into the floor and cost up to 0.15 of its overlap).
+- Parts and passengers: "vase" also finds plant pots and split the plants. A detection inside a much larger one
+  that reaches its bottom edge is a part of it and is dropped; one that touches its top stays (books on the
+  sideboard). An object standing on another gets `parent`, is seated on its top, and moves with it.
+- Locked: an object with no usable completed version would be `locked` (shown in place, not pickable). None
+  is left in the two test scenes.
+- Contact shadow: a soft dark patch of flat Gaussians under each completed object, part of its splat.
+- Fill: round brush, erased colours blended into the original across the grown band; panoramas are erased in
+  flat views (6 calls for pano-living instead of 1), which made the filled skirting line straight.
+- Budget: a completed object keeps 200k Gaussians per metre of its largest dimension, at least 20k.
+
 ## Known limits
 
 - The fill is a single surface behind each object, painted by an eraser model that does not know the room in
-  3D: a faint outline or brightness step can remain, and in a panorama a filled skirting line can bend.
-- Completed objects are regenerated, so they differ a little from the capture (the sweep sofa is 2.2 m long,
-  its shell 2.9 m).
-- Small things standing on a moved object (vases on the sideboard, the table lamp) do not move with it.
+  3D: a faint outline remains where the smooth fill meets the textured wall.
+- Completed objects are regenerated, so they differ a little from the capture.
+- Things on a window sill or another fixture have no parent (the sill is background); a child moved on its own
+  snaps back to its place on the parent the next time the parent moves.
 - Names: the detector's labels are guesses. The `objectsLabel` stage (`openrouter/router/vision`,
   google/gemini-3.8-flash, needs `reasoning: true`) corrected every wrong one on both test scenes: "table" ->
   "sideboard", "lamp" -> "floor lamp" / "table lamp", and the radiator the detector took for a sideboard is

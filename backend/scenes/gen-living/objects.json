@@ -5,15 +5,16 @@
   "units": "metres, Y up, floor y = 0",
   "background": {
     "splatUrl": "objects/background.ply",
-    "gaussians": 1148635,
+    "gaussians": 1148277,
     "filled": {
       "splatUrl": "objects/background.filled.ply",
-      "gaussians": 1225234,
-      "added": 141131,
-      "replaced": 64532,
+      "gaussians": 1225227,
+      "added": 145027,
+      "replaced": 68077,
       "source": {
         "model": "fal-ai/bria/eraser",
-        "cleanImage": "objects/fill/clean.png"
+        "cleanImage": "objects/fill/clean_matched.png",
+        "images": 1
       }
     }
   },
@@ -228,19 +229,24 @@
         "rotationY": 0,
         "scale": 1
       },
+      "labelCheck": {
+        "detector": "sofa",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
       "completed": {
         "splatUrl": "objects/sofa-1.completed.ply",
         "gaussians": 200000,
         "bbox": {
           "min": [
-            -2.524,
-            -0.046,
-            -2.3487
+            -2.6634,
+            -0.0584,
+            -2.4752
           ],
           "max": [
-            -1.5499,
-            0.7689,
-            -0.1659
+            -1.5794,
+            0.8485,
+            -0.0462
           ]
         },
         "source": {
@@ -249,23 +255,22 @@
           "variant": "pointmap",
           "image": "still"
         },
-        "silhouetteIoU": 0.777,
-        "floorSnapM": 0.009,
+        "silhouetteIoU": 0.869,
+        "fit": {
+          "scale": 1.113,
+          "iouBefore": 0.772
+        },
+        "floorSnapM": -0.011,
         "colorGain": [
-          0.9949,
-          0.9949,
-          0.9949
+          0.9768,
+          0.9768,
+          0.9768
         ],
         "colorOffset": [
-          17.5783,
-          11.2694,
-          5.2075
+          15.9442,
+          9.682,
+          3.594
         ]
-      },
-      "labelCheck": {
-        "detector": "sofa",
-        "model": "google/gemini-3.8-flash",
-        "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740"
       }
     },
     {
@@ -378,19 +383,24 @@
         "rotationY": 0,
         "scale": 1
       },
+      "labelCheck": {
+        "detector": "table",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
       "completed": {
         "splatUrl": "objects/table-1.completed.ply",
         "gaussians": 200000,
         "bbox": {
           "min": [
-            -1.0125,
-            -0.0755,
-            -3.4765
+            -1.0208,
+            -0.0697,
+            -3.4743
           ],
           "max": [
-            0.9691,
-            0.803,
-            -2.777
+            0.9518,
+            0.8049,
+            -2.778
           ]
         },
         "source": {
@@ -399,23 +409,22 @@
           "variant": "pointmap",
           "image": "still"
         },
-        "silhouetteIoU": 0.804,
-        "floorSnapM": -0.066,
+        "silhouetteIoU": 0.827,
+        "fit": {
+          "scale": 0.996,
+          "iouBefore": 0.88
+        },
+        "floorSnapM": -0.05,
         "colorGain": [
-          0.8764,
-          0.8764,
-          0.8764
+          0.8733,
+          0.8733,
+          0.8733
         ],
         "colorOffset": [
-          11.9663,
-          4.9119,
-          5.8601
+          12.765,
+          5.6299,
+          6.3859
         ]
-      },
-      "labelCheck": {
-        "detector": "table",
-        "model": "google/gemini-3.8-flash",
-        "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740"
       }
     },
     {
@@ -576,18 +585,23 @@
         "rotationY": 0,
         "scale": 1
       },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
       "completed": {
         "splatUrl": "objects/potted-plant-1.completed.ply",
-        "gaussians": 200000,
+        "gaussians": 184311,
         "bbox": {
           "min": [
             1.4059,
-            0.0043,
+            0.0234,
             -3.1756
           ],
           "max": [
             2.2221,
-            0.9255,
+            0.9447,
             -2.3349
           ]
         },
@@ -597,23 +611,19 @@
           "variant": "pointmap",
           "image": "still"
         },
-        "silhouetteIoU": 0.629,
-        "floorSnapM": -0.001,
+        "silhouetteIoU": 0.63,
+        "fit": null,
+        "floorSnapM": 0.018,
         "colorGain": [
-          1.5738,
-          1.5738,
-          1.5738
+          1.5671,
+          1.5671,
+          1.5671
         ],
         "colorOffset": [
-          -8.9344,
-          -21.468,
-          7.1566
+          -8.5104,
+          -19.7589,
+          7.9582
         ]
-      },
-      "labelCheck": {
-        "detector": "potted plant",
-        "model": "google/gemini-3.8-flash",
-        "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740"
       }
     },
     {
@@ -738,18 +748,23 @@
         "rotationY": 0,
         "scale": 1
       },
+      "labelCheck": {
+        "detector": "potted plant",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
       "completed": {
         "splatUrl": "objects/potted-plant-2.completed.ply",
         "gaussians": 192640,
         "bbox": {
           "min": [
             0.9717,
-            0.0059,
+            0.0088,
             -3.4143
           ],
           "max": [
             1.7655,
-            1.5596,
+            1.5625,
             -2.5572
           ]
         },
@@ -759,23 +774,19 @@
           "variant": "pointmap",
           "image": "still"
         },
-        "silhouetteIoU": 0.625,
-        "floorSnapM": -0.051,
+        "silhouetteIoU": 0.632,
+        "fit": null,
+        "floorSnapM": -0.049,
         "colorGain": [
-          1.1662,
-          1.1662,
-          1.1662
+          1.1688,
+          1.1688,
+          1.1688
         ],
         "colorOffset": [
-          9.5059,
-          4.8891,
-          11.1117
+          9.3767,
+          4.6617,
+          11.0811
         ]
-      },
-      "labelCheck": {
-        "detector": "potted plant",
-        "model": "google/gemini-3.8-flash",
-        "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740"
       }
     },
     {
@@ -896,19 +907,24 @@
         "rotationY": 0,
         "scale": 1
       },
+      "labelCheck": {
+        "detector": "lamp",
+        "model": "google/gemini-3.8-flash",
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
       "completed": {
         "splatUrl": "objects/lamp-1.completed.ply",
         "gaussians": 150016,
         "bbox": {
           "min": [
-            2.0335,
-            0.0273,
-            -3.1999
+            2.0562,
+            0.082,
+            -3.2016
           ],
           "max": [
-            2.3116,
-            1.4757,
-            -2.9295
+            2.3315,
+            1.5156,
+            -2.934
           ]
         },
         "source": {
@@ -917,24 +933,162 @@
           "variant": "pointmap",
           "image": "still"
         },
-        "silhouetteIoU": 0.498,
-        "floorSnapM": 0.026,
+        "silhouetteIoU": 0.579,
+        "fit": {
+          "scale": 0.99,
+          "iouBefore": 0.469
+        },
+        "floorSnapM": 0.007,
         "colorGain": [
-          1.2461,
-          1.2461,
-          1.2461
+          0.9251,
+          0.9251,
+          0.9251
         ],
         "colorOffset": [
-          -36.0687,
-          -41.65,
-          -59.757
+          21.7854,
+          14.5882,
+          -5.4149
+        ]
+      }
+    },
+    {
+      "id": "book-1",
+      "label": "books",
+      "splatUrl": "objects/book-1.ply",
+      "gaussians": 358,
+      "bbox": {
+        "min": [
+          0.5333,
+          0.8409,
+          -3.0418
+        ],
+        "max": [
+          0.8453,
+          0.9137,
+          -2.9361
         ]
       },
+      "pivot": [
+        0.6893,
+        0.8409,
+        -2.9889
+      ],
+      "footprint": [
+        [
+          0.8453,
+          -3.013
+        ],
+        [
+          0.841,
+          -2.9802
+        ],
+        [
+          0.8352,
+          -2.9361
+        ],
+        [
+          0.6735,
+          -2.9459
+        ],
+        [
+          0.5536,
+          -2.9622
+        ],
+        [
+          0.5457,
+          -2.9648
+        ],
+        [
+          0.5378,
+          -2.9683
+        ],
+        [
+          0.5333,
+          -3.0137
+        ],
+        [
+          0.5434,
+          -3.0324
+        ],
+        [
+          0.6017,
+          -3.0412
+        ],
+        [
+          0.7419,
+          -3.0418
+        ],
+        [
+          0.7992,
+          -3.0384
+        ],
+        [
+          0.8397,
+          -3.0329
+        ]
+      ],
+      "detection": {
+        "score": 0.462,
+        "viewsSeen": 42
+      },
+      "color": [
+        132,
+        204,
+        22
+      ],
+      "transform": {
+        "position": [
+          0,
+          0,
+          0
+        ],
+        "rotationY": 0,
+        "scale": 1
+      },
       "labelCheck": {
-        "detector": "lamp",
+        "detector": "book",
         "model": "google/gemini-3.8-flash",
-        "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740"
-      }
+        "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf"
+      },
+      "completed": {
+        "splatUrl": "objects/book-1.completed.ply",
+        "gaussians": 69950,
+        "bbox": {
+          "min": [
+            0.5198,
+            0.8049,
+            -3.2472
+          ],
+          "max": [
+            0.8685,
+            0.9095,
+            -2.9874
+          ]
+        },
+        "source": {
+          "model": "fal-ai/sam-3/3d-objects",
+          "requestId": "01a2222e-ee95-7683-a099-86732ea728de",
+          "variant": "pointmap",
+          "image": "retry-book-1"
+        },
+        "silhouetteIoU": 0.774,
+        "fit": {
+          "scale": 0.976,
+          "iouBefore": 0.647
+        },
+        "floorSnapM": 0.003,
+        "colorGain": [
+          0.9488,
+          0.9488,
+          0.9488
+        ],
+        "colorOffset": [
+          -4.5692,
+          8.6161,
+          18.8473
+        ]
+      },
+      "parent": "table-1"
     }
   ]
 }

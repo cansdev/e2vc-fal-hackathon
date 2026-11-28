@@ -1,55 +1,55 @@
 {
-  "requestId": "01a221f8-d832-7041-a03a-d1dc7d1ea896",
-  "seconds": 82.345,
+  "requestId": "01a22235-ee0a-73d3-a779-9bb532e958d8",
+  "seconds": 55.5,
   "objects": [
     "potted-plant-1"
   ],
   "data": {
     "gaussian_splat": {
-      "url": "https://v3b.fal.media/files/b/0ab4464c/4tbTuIgYJouUxF9YhJXZT_combined_splat.ply",
+      "url": "https://v3b.fal.media/files/b/0ab447da/IzVvrtonUuC9LvkPRMqxu_combined_splat.ply",
       "content_type": "model/ply",
       "file_name": "combined_splat.ply",
-      "file_size": 22915872
+      "file_size": 23620896
     },
     "model_glb": {
-      "url": "https://v3b.fal.media/files/b/0ab4464c/LPPV5d5pRllze4JwKiI5c_combined_scene.glb",
+      "url": "https://v3b.fal.media/files/b/0ab447da/zGvSTiNvpnwFxbb8s4trG_combined_scene.glb",
       "content_type": "model/gltf-binary",
       "file_name": "combined_scene.glb",
-      "file_size": 11251376
+      "file_size": 11613188
     },
     "metadata": [
       {
         "object_index": 0,
         "scale": [
           [
-            1.415358066558838,
-            1.415358066558838,
-            1.415358066558838
+            1.3980339765548706,
+            1.3980339765548706,
+            1.3980339765548706
           ]
         ],
         "rotation": [
           [
-            0.34203681349754333,
-            0.46506020426750183,
-            -0.6504512429237366,
-            -0.4936343729496002
+            0.34359580278396606,
+            0.4642210900783539,
+            -0.6504499912261963,
+            -0.49340373277664185
           ]
         ],
         "translation": [
           [
-            -1.4692941904067993,
-            0.7442719340324402,
-            3.064563035964966
+            -1.4711827039718628,
+            0.7433042526245117,
+            3.066643238067627
           ]
         ],
         "camera_pose": null
       }
     ],
     "artifacts_zip": {
-      "url": "https://v3b.fal.media/files/b/0ab4464c/Wt7pwjhF72jiKUajdwDVs_objects_bundle.zip",
+      "url": "https://v3b.fal.media/files/b/0ab447da/vvOjnm70acB8XfDugfO9T_objects_bundle.zip",
       "content_type": "application/zip",
       "file_name": "objects_bundle.zip",
-      "file_size": 28735375
+      "file_size": 29629415
     }
   }
 }

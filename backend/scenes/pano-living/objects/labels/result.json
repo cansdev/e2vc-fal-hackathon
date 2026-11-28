@@ -1,6 +1,6 @@
 {
   "model": "google/gemini-3.8-flash",
-  "requestId": "01a22218-1fdb-78c3-9626-65825d6c50cf",
+  "requestId": "01a22235-27b7-7530-9f10-aa3a35399d32",
   "table": [
     {
       "n": 1,
@@ -102,7 +102,15 @@
       "n": 13,
       "id": "potted-plant-8",
       "detector": "potted plant",
-      "label": "potted plant",
+      "label": "picture frame",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 14,
+      "id": "book-1",
+      "detector": "book",
+      "label": "book",
       "fixed": false,
       "changed": false
     }

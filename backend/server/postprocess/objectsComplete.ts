@@ -18,7 +18,11 @@ export interface ObjectsCompleteInput {
   only?: string[];      // call keys to run (default: all)
 }
 
-interface Call { key: string; image?: string | null; image_url?: string | null; masks: { id: string; file: string }[]; pointmap: string }
+// `fal`: what is actually sent, when it differs from the full image (a retry call sends a crop zoomed onto one object).
+interface Call {
+  key: string; image?: string | null; image_url?: string | null; masks: { id: string; file: string }[]; pointmap: string;
+  fal?: { image: string; masks: string[]; pointmap: string };
+}
 
 async function download(url: string, file: string) {
   if (existsSync(file)) return;
@@ -39,9 +43,9 @@ export async function objectsComplete(i: ObjectsCompleteInput) {
     const out = join(dir, variant, c.key);
     mkdirSync(out, { recursive: true });
     const r = await subject({
-      image_url: c.image_url ?? (await upload(c.image!, "image/png")),
-      mask_urls: await Promise.all(c.masks.map((m) => upload(m.file, "image/png"))),
-      pointmap_url: usePointmap ? await upload(c.pointmap, "application/octet-stream") : undefined,
+      image_url: c.fal ? await upload(c.fal.image, "image/png") : c.image_url ?? (await upload(c.image!, "image/png")),
+      mask_urls: await Promise.all((c.fal?.masks ?? c.masks.map((m) => m.file)).map((m) => upload(m, "image/png"))),
+      pointmap_url: usePointmap ? await upload(c.fal?.pointmap ?? c.pointmap, "application/octet-stream") : undefined,
       seed: i.seed ?? 1,
     });
     writeFileSync(join(out, "response.json"), JSON.stringify({ requestId: r.requestId, seconds: r.seconds, objects: c.masks.map((m) => m.id), data: r.data }, null, 2));

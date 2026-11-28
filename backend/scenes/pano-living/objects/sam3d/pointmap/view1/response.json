@@ -1,46 +1,46 @@
 {
-  "requestId": "01a221f8-d8c3-7c80-92bc-b288a265fe4d",
-  "seconds": 178.975,
+  "requestId": "01a22235-ee8e-72e1-9c59-a676e5c6b07d",
+  "seconds": 83.336,
   "objects": [
     "sofa-1",
     "lamp-2"
   ],
   "data": {
     "gaussian_splat": {
-      "url": "https://v3b.fal.media/files/b/0ab44656/fi3iWix1Z04MWe8pdngZQ_combined_splat.ply",
+      "url": "https://v3b.fal.media/files/b/0ab447dc/t5xIf_Aq7lGUqsnLwuHw6_combined_splat.ply",
       "content_type": "model/ply",
       "file_name": "combined_splat.ply",
-      "file_size": 23163936
+      "file_size": 23331488
     },
     "model_glb": {
-      "url": "https://v3b.fal.media/files/b/0ab44656/pulJUMswEEWEr-ujL7m_f_combined_scene.glb",
+      "url": "https://v3b.fal.media/files/b/0ab447dc/yqWaac3w5kcFFcy8aBMAy_combined_scene.glb",
       "content_type": "model/gltf-binary",
       "file_name": "combined_scene.glb",
-      "file_size": 9684404
+      "file_size": 9763172
     },
     "metadata": [
       {
         "object_index": 0,
         "scale": [
           [
-            2.42596697807312,
-            2.42596697807312,
-            2.42596697807312
+            2.425931692123413,
+            2.425931692123413,
+            2.425931692123413
           ]
         ],
         "rotation": [
           [
-            0.22208094596862793,
-            0.28446680307388306,
-            -0.7854914665222168,
-            -0.5027788281440735
+            0.22220070660114288,
+            0.2844597101211548,
+            -0.7854066491127014,
+            -0.5028412342071533
           ]
         ],
         "translation": [
           [
-            0.29984283447265625,
-            -0.061542682349681854,
-            1.7438088655471802
+            0.3080570697784424,
+            -0.060832828283309937,
+            1.7428897619247437
           ]
         ],
         "camera_pose": null
@@ -49,24 +49,24 @@
         "object_index": 1,
         "scale": [
           [
-            1.525670051574707,
-            1.525670051574707,
-            1.525670051574707
+            1.5364059209823608,
+            1.5364059209823608,
+            1.5364059209823608
           ]
         ],
         "rotation": [
           [
-            0.3415123224258423,
-            0.43680182099342346,
-            0.660417377948761,
-            0.5063477754592896
+            0.29279589653015137,
+            0.36011001467704773,
+            0.7209509015083313,
+            0.5146844387054443
           ]
         ],
         "translation": [
           [
-            1.838293433189392,
-            0.7375689744949341,
-            2.664767265319824
+            1.8380298614501953,
+            0.7218372821807861,
+            2.620418071746826
           ]
         ],
         "camera_pose": null
@@ -74,37 +74,37 @@
     ],
     "individual_splats": [
       {
-        "url": "https://v3b.fal.media/files/b/0ab44656/zPWFF-ARY5JlPQ5-TSnFq_splat_0.ply",
+        "url": "https://v3b.fal.media/files/b/0ab447dc/ofm-drQYQMG8UcEze17wO_splat_0.ply",
         "content_type": "model/ply",
         "file_name": "splat_0.ply",
-        "file_size": 20929184
+        "file_size": 20885664
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44656/q4hxo67qd2BJx-yRjz-HS_splat_1.ply",
+        "url": "https://v3b.fal.media/files/b/0ab447dc/3AzwFOLhvQrNTGvFnOsHr_splat_1.ply",
         "content_type": "model/ply",
         "file_name": "splat_1.ply",
-        "file_size": 2235167
+        "file_size": 2446239
       }
     ],
     "individual_glbs": [
       {
-        "url": "https://v3b.fal.media/files/b/0ab44656/xlr4RH_DwDSFY4EL743tm_mesh_0.glb",
+        "url": "https://v3b.fal.media/files/b/0ab447dc/dfzgthQrWEbXv1U17lK72_mesh_0.glb",
         "content_type": "model/gltf-binary",
         "file_name": "mesh_0.glb",
-        "file_size": 8725016
+        "file_size": 8749816
       },
       {
-        "url": "https://v3b.fal.media/files/b/0ab44656/1f_MzhcctHj9v5l4YpnvD_mesh_1.glb",
+        "url": "https://v3b.fal.media/files/b/0ab447dc/zZD1eaWQxdmeoodqvm8KV_mesh_1.glb",
         "content_type": "model/gltf-binary",
         "file_name": "mesh_1.glb",
-        "file_size": 972764
+        "file_size": 1026732
       }
     ],
     "artifacts_zip": {
-      "url": "https://v3b.fal.media/files/b/0ab44656/tEDyv-tDRQU0kHhRJP_QM_objects_bundle.zip",
+      "url": "https://v3b.fal.media/files/b/0ab447dc/NDCQPv-0mvq1FUbbbTgy9_objects_bundle.zip",
       "content_type": "application/zip",
       "file_name": "objects_bundle.zip",
-      "file_size": 26469277
+      "file_size": 26681965
     }
   }
 }

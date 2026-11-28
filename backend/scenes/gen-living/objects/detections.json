@@ -1,7 +1,7 @@
 {
   "scene": "gen-living",
   "kind": "sweep",
-  "labels": "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool",
+  "labels": "sofa. armchair. chair. coffee table. table. sideboard. cabinet. shelf. potted plant. floor lamp. lamp. rug. bed. stool. vase. bowl. book",
   "threshold": 0.3,
   "models": {
     "detector": "IDEA-Research/grounding-dino-base",
@@ -364,6 +364,44 @@
         168,
         85,
         247
+      ]
+    },
+    {
+      "id": 6,
+      "name": "book-1",
+      "label": "book",
+      "score": 0.462,
+      "boxInStill": [
+        752.5,
+        354.4,
+        792.2,
+        366.4
+      ],
+      "pixelsInStill": 449,
+      "viewsSeen": 42,
+      "color": [
+        132,
+        204,
+        22
+      ]
+    },
+    {
+      "id": 7,
+      "name": "vase-1",
+      "label": "vase",
+      "score": 0.33,
+      "boxInStill": [
+        727.1,
+        346.6,
+        742.1,
+        364.7
+      ],
+      "pixelsInStill": 235,
+      "viewsSeen": 42,
+      "color": [
+        236,
+        72,
+        153
       ]
     }
   ]

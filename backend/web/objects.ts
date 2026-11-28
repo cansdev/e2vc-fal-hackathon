@@ -19,12 +19,14 @@ interface ObjectDoc {
   bbox: { min: Vec3; max: Vec3 }; pivot: Vec3; footprint: [number, number][]; color: [number, number, number];
   transform: Transform;
   fixed?: boolean; // part of the building (a radiator): checked by a vision model, shown in place, not movable
+  locked?: string; // no usable completed version: it cannot be picked, but it still rides along with its parent
+  parent?: string; // the object it stands on (a lamp on the sideboard): it moves when the parent moves
   // The object regenerated whole by fal-ai/sam-3/3d-objects and placed back (local-gpu/place_sam3d.py).
   completed?: { splatUrl: string; gaussians: number; bbox: { min: Vec3; max: Vec3 } };
 }
 // background.filled: the background with the holes behind the objects filled in (local-gpu/fill_background.py).
 interface SceneDoc { version: 1; scene: string; background: { splatUrl: string; gaussians: number; filled?: { splatUrl: string; gaussians: number } }; objects: ObjectDoc[] }
-interface Item { doc: ObjectDoc; group: THREE.Group; proxy: THREE.Mesh; outline: THREE.LineSegments; button: HTMLButtonElement; readout: HTMLElement; gaussians: number }
+interface Item { doc: ObjectDoc; group: THREE.Group; proxy: THREE.Mesh; outline: THREE.LineSegments; button: HTMLButtonElement; readout: HTMLElement; gaussians: number; locked: boolean }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const q = new URLSearchParams(location.search);
@@ -99,12 +101,25 @@ function place(it: Item) {
   it.group.position.set(pivot[0] + t.position[0], pivot[1] + t.position[1], pivot[2] + t.position[2]);
   it.group.rotation.set(0, t.rotationY, 0);
   it.group.scale.setScalar(t.scale);
+  carry(it);
+}
+/** Whatever stands on this object goes where it goes: same turn, and its place relative to the parent kept.
+ *  A child moved on its own snaps back to its place on the parent the next time the parent moves. */
+function carry(parent: Item) {
+  const tp = parent.doc.transform, up = new THREE.Vector3(0, 1, 0);
+  for (const c of items.filter((i) => i.doc.parent === parent.doc.id)) {
+    const rest = new THREE.Vector3(c.doc.pivot[0] - parent.doc.pivot[0], c.doc.pivot[1] - parent.doc.pivot[1], c.doc.pivot[2] - parent.doc.pivot[2]);
+    const at = parent.group.position.clone().add(rest.applyAxisAngle(up, tp.rotationY).multiplyScalar(tp.scale));
+    c.doc.transform = { position: [round(at.x - c.doc.pivot[0]), round(at.y - c.doc.pivot[1]), round(at.z - c.doc.pivot[2])], rotationY: tp.rotationY, scale: 1 };
+    place(c);
+  }
 }
 /** The group (after a drag) -> doc.transform. */
 function record(it: Item) {
   const { pivot, transform: t } = it.doc, p = it.group.position;
   t.position = [round(p.x - pivot[0]), round(p.y - pivot[1]), round(p.z - pivot[2])];
   t.rotationY = round(new THREE.Euler().setFromQuaternion(it.group.quaternion, "YXZ").y);
+  carry(it);
 }
 const round = (x: number) => Math.round(x * 1e4) / 1e4;
 const moved = (t: Transform) => t.position.some((v) => Math.abs(v) > 1e-4) || Math.abs(t.rotationY) > 1e-4 || Math.abs(t.scale - 1) > 1e-4;
@@ -125,7 +140,7 @@ function refresh() {
       ? `moved ${t.position[0].toFixed(2)}, ${t.position[2].toFixed(2)} m · turned ${THREE.MathUtils.radToDeg(t.rotationY).toFixed(0)}°`
       : `${it.gaussians.toLocaleString()} Gaussians`;
     it.button.classList.toggle("active", it === selected);
-    it.outline.visible = $<HTMLInputElement>("show-proxy").checked;
+    it.outline.visible = !it.locked && $<HTMLInputElement>("show-proxy").checked;
     (it.outline.material as THREE.LineBasicMaterial).opacity = it === selected ? 1 : 0.35;
   }
   const status = $("status");
@@ -199,8 +214,8 @@ async function load() {
     button.title = o.id;
     button.append(dot, name, readout);
     li.append(button);
-    list.append(li);
-    const it: Item = { doc: o, group, proxy, outline, button, readout, gaussians: shown.gaussians };
+    if (!o.locked) list.append(li); // a locked object is not listed and cannot be picked
+    const it: Item = { doc: o, group, proxy, outline, button, readout, gaussians: shown.gaussians, locked: !!o.locked };
     button.addEventListener("click", () => select(it));
     items.push(it);
     place(it);
@@ -217,7 +232,7 @@ async function load() {
     place(it);
   }
   select(items.find((i) => i.doc.id === q.get("select")) ?? null);
-  $("info").textContent = `${sceneName} · ${items.length} objects · ${(bgDoc.gaussians + items.reduce((s, i) => s + i.gaussians, 0)).toLocaleString()} Gaussians`;
+  $("info").textContent = `${sceneName} · ${items.filter((i) => !i.locked).length} movable objects · ${(bgDoc.gaussians + items.reduce((s, i) => s + i.gaussians, 0)).toLocaleString()} Gaussians`;
   $("empty").hidden = true;
   document.title = `Objects: ${sceneName}`;
   document.body.dataset.ready = "1";
@@ -238,7 +253,7 @@ let grab: { it: Item; plane: THREE.Plane; offset: THREE.Vector3 } | null = null;
 renderer.domElement.addEventListener("pointerdown", (e) => {
   down = { x: e.clientX, y: e.clientY };
   if (e.button !== 0 || gizmo.axis !== null) return; // a handle is under the pointer: the gizmo takes the drag
-  const hit = pointerRay(e).intersectObjects(items.map((i) => i.proxy), false)[0];
+  const hit = pointerRay(e).intersectObjects(items.filter((i) => !i.locked).map((i) => i.proxy), false)[0];
   if (!hit) return;
   const it = items.find((i) => i.proxy === hit.object)!;
   select(it);

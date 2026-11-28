@@ -1,6 +1,6 @@
 {
   "model": "google/gemini-3.8-flash",
-  "requestId": "01a22217-fb06-79e0-ad25-fabd214bb740",
+  "requestId": "01a2222e-3727-77a1-b8c6-3edf2ad761cf",
   "table": [
     {
       "n": 1,
@@ -39,6 +39,14 @@
       "id": "lamp-1",
       "detector": "lamp",
       "label": "floor lamp",
+      "fixed": false,
+      "changed": true
+    },
+    {
+      "n": 6,
+      "id": "book-1",
+      "detector": "book",
+      "label": "books",
       "fixed": false,
       "changed": true
     }
