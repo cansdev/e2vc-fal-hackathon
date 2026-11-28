@@ -1,0 +1,168 @@
+{
+  "scene": "pano-living",
+  "look": "grey",
+  "brief": {
+    "text": "The ad is about the \"gpu poor\" hat. It should have three cameras, 270 degrees around it, take in natural lighting, and show it from the very top as well.",
+    "mood": "calm, clean, product first",
+    "shots": []
+  },
+  "subjectSize": [
+    0.3093971802263781,
+    0.13892603338301185,
+    0.3426329343811909
+  ],
+  "codec": "avc1.640028",
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 10,
+    "shots": [
+      {
+        "id": "s1",
+        "startS": 0,
+        "endS": 4,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.2608,
+              0.9722,
+              2.6637
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 35.3273
+          },
+          {
+            "t": 4,
+            "position": [
+              -0.9952,
+              0.5619,
+              1.9013
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 35.3273
+          }
+        ],
+        "path": "linear",
+        "easing": "ease-out",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "s1",
+          "framing": "wide",
+          "anchor": "front",
+          "move": "dolly_in",
+          "durationS": 4,
+          "transitionIn": "cut",
+          "note": "Open on the room, move toward the product."
+        }
+      },
+      {
+        "id": "s2",
+        "startS": 4,
+        "endS": 7,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.8069,
+              1.0565,
+              2.3584
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 14.2228
+          },
+          {
+            "t": 3,
+            "position": [
+              -0.1035,
+              1.0565,
+              2.2398
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 14.2228
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "s2",
+          "framing": "close",
+          "anchor": "front34L",
+          "move": "orbit",
+          "durationS": 3,
+          "transitionIn": "cut",
+          "note": "Travel across the product, close."
+        }
+      },
+      {
+        "id": "s3",
+        "startS": 7,
+        "endS": 10,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.0776,
+              0.8901,
+              -0.0553
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 26.7548
+          },
+          {
+            "t": 3,
+            "position": [
+              -0.0776,
+              0.8901,
+              -0.0553
+            ],
+            "target": [
+              -0.6765,
+              0.0695,
+              0.9865
+            ],
+            "fovY": 26.7548
+          }
+        ],
+        "path": "linear",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "s3",
+          "framing": "medium",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 3,
+          "transitionIn": "cut",
+          "note": "End on the front."
+        }
+      }
+    ]
+  }
+}

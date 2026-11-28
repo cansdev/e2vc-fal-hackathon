@@ -1,5 +1,21 @@
 {
   "version": 1,
+  "subject": {
+    "assetUrl": "/products/gpu-poor-cap/cap.glb",
+    "proxyGlbUrl": "/products/gpu-poor-cap/proxy.glb",
+    "realSizeM": 0.28,
+    "sourcePhotoUrl": "",
+    "productId": "gpu-poor-cap",
+    "transform": {
+      "position": [
+        -0.3299,
+        0.0692,
+        0.0561
+      ],
+      "rotationY": 0.8203,
+      "scale": 0.29332
+    }
+  },
   "set": {
     "plateUrl": "https://v3b.fal.media/files/b/0ab44464/cCyOqT12XLBVaN3tEDU0e_NId7FCbo.png",
     "glbUrl": "set.glb",

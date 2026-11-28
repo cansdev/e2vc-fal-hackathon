@@ -22,7 +22,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
   return n;
 };
 
-export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; main: HTMLElement; onPlaced?: (has: boolean) => void }) {
+export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.PerspectiveCamera; renderer: THREE.WebGLRenderer; main: HTMLElement; onPlaced?: (has: boolean) => void; onChange?: () => void }) {
   const canvas = o.renderer.domElement, loader = new GLTFLoader(), ray = new THREE.Raycaster();
   let sceneName = "", manifest: Manifest | null = null, products: ProductRow[] = [];
 
@@ -124,6 +124,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     placed = null;
     layer.visible = handle.visible = false;
     o.onPlaced?.(false);
+    o.onChange?.();
   }
 
   /** After any change: shadow and handle follow the product. */
@@ -137,6 +138,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     handle.position.set(pivot.position.x, 0.006, pivot.position.z);
     handle.rotation.y = pivot.rotation.y;
     handle.scale.setScalar(r);
+    o.onChange?.(); // the shot plan frames the product, so it follows every move (web/shots.ts)
   }
   const handleRadius = () => (placed ? 0.5 * Math.hypot(placed.size.x, placed.size.z) * pivot.scale.x * 1.15 + 0.03 : 1);
 
@@ -146,13 +148,17 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     const r = (x: number, d = 4) => Number(x.toFixed(d));
     return { ...subject, realSizeM: r(Math.max(size.x, size.y, size.z) * s), transform: { position: [r(p.x), r(p.y), r(p.z)] as Vec3, rotationY: r(a), scale: r(s, 5) } };
   }
-  let saveTimer = 0;
+  // Saves are debounced; `saved()` resolves once scene.json holds what is on screen (the video render reads it).
+  let saveTimer = 0, pendingSave: Promise<void> = Promise.resolve(), resolveSave: (() => void) | null = null;
   function save(subject: Subject | null) {
     clearTimeout(saveTimer);
+    if (!resolveSave) pendingSave = new Promise<void>((r) => (resolveSave = r));
     const scene = sceneName;
     saveTimer = window.setTimeout(async () => {
-      const res = await fetch(`/api/subject?scene=${scene}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subject }) });
-      if (!res.ok) say(`Could not save: ${(await res.json()).error}`, true);
+      try {
+        const res = await fetch(`/api/subject?scene=${scene}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ subject }) });
+        if (!res.ok) say(`Could not save: ${(await res.json()).error}`, true);
+      } finally { const r = resolveSave; resolveSave = null; r?.(); }
     }, 250);
   }
   function changed() {
@@ -271,8 +277,9 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       makeBtn,
       el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 and 1 to 3 minutes. A photo you have already used loads for free." })),
     msg, style);
-  const scenesBox = document.getElementById("scenes")?.parentElement;
-  scenesBox?.parentElement?.insertBefore(panel, scenesBox);
+  const tabBox = document.getElementById("tab-product");
+  if (tabBox) tabBox.insertBefore(panel, tabBox.querySelector("button.next"));
+  else { const scenesBox = document.getElementById("scenes")?.parentElement; scenesBox?.parentElement?.insertBefore(panel, scenesBox); }
   // Typing here must not walk the camera (the 360 view listens for W A S D and the arrow keys on the window).
   for (const type of ["keydown", "keyup"]) panel.addEventListener(type, (e) => e.stopPropagation());
 
@@ -367,6 +374,14 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       if (making && !makeBtn.disabled) follow(making.id).catch((e) => say(String(e.message ?? e), true));
     },
     get manifest() { return manifest; },
+    /** Resolves when the last change to the product has been written to scene.json. */
+    saved: () => pendingSave,
+    /** Where the product stands right now, in metres: bottom centre on the floor, width / height / depth, turn. */
+    get subject(): { name: string; base: Vec3; size: Vec3; rotationY: number } | null {
+      if (!placed) return null;
+      const s = pivot.scale.x, { size, subject } = placed;
+      return { name: products.find((p) => p.id === subject.productId)?.name ?? "product", base: [pivot.position.x, 0, pivot.position.z], size: [size.x * s, size.y * s, size.z * s], rotationY: pivot.rotation.y };
+    },
   };
 }
 

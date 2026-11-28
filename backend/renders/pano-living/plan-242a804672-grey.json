@@ -1,0 +1,276 @@
+{
+  "scene": "pano-living",
+  "look": "grey",
+  "brief": {
+    "text": "Take the top of the camera, in a circular fashion, and change the camera positions.",
+    "mood": "Clean natural daylight, smooth rhythmic transitions, minimal modern audio.",
+    "shots": []
+  },
+  "subjectSize": [
+    0.30562750039818376,
+    0.13892603338301185,
+    0.34061577327082193
+  ],
+  "codec": "avc1.640028",
+  "shotList": {
+    "version": 1,
+    "fps": 24,
+    "width": 1280,
+    "height": 720,
+    "totalS": 15,
+    "shots": [
+      {
+        "id": "s1",
+        "startS": 0,
+        "endS": 3.7916666666666665,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -1.2608,
+              0.9722,
+              2.6637
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 23.3334
+          },
+          {
+            "t": 3.7917,
+            "position": [
+              -0.418,
+              0.9722,
+              2.6228
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 23.3334
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "cut",
+        "locked": true,
+        "source": {
+          "id": "s1",
+          "framing": "wide",
+          "anchor": "front",
+          "move": "orbit",
+          "durationS": 3.7916666666666665,
+          "transitionIn": "cut",
+          "note": "Opening high top-down arc, starting the circular sweep around the cap."
+        }
+      },
+      {
+        "id": "s2-in",
+        "startS": 3.7916666666666665,
+        "endS": 5.791666666666667,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.418,
+              0.9722,
+              2.6228
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 23.3334
+          },
+          {
+            "t": 2,
+            "position": [
+              -0.8069,
+              1.0565,
+              2.3584
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 9.0615
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s2-in",
+          "framing": "close",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 2,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s2",
+        "startS": 5.791666666666667,
+        "endS": 9.583333333333334,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.8069,
+              1.0565,
+              2.3584
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 9.0615
+          },
+          {
+            "t": 1.8958,
+            "position": [
+              -0.3223,
+              1.0565,
+              2.2188
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 9.0615
+          },
+          {
+            "t": 3.7917,
+            "position": [
+              0.0719,
+              1.0565,
+              1.9043
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 9.0615
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s2",
+          "framing": "close",
+          "anchor": "front34R",
+          "move": "orbit",
+          "durationS": 3.7916666666666665,
+          "transitionIn": "move",
+          "note": "Continuing the circular glide from above, revealing crown embroidery."
+        }
+      },
+      {
+        "id": "s3-in",
+        "startS": 9.583333333333334,
+        "endS": 12.125,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              0.0719,
+              1.0565,
+              1.9043
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 9.0615
+          },
+          {
+            "t": 2.5417,
+            "position": [
+              -0.0776,
+              0.8901,
+              -0.0553
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 14.741
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": false,
+        "source": {
+          "id": "s3-in",
+          "framing": "medium",
+          "anchor": "front",
+          "move": "static",
+          "durationS": 2.5416666666666665,
+          "transitionIn": "move"
+        }
+      },
+      {
+        "id": "s3",
+        "startS": 12.125,
+        "endS": 15,
+        "keys": [
+          {
+            "t": 0,
+            "position": [
+              -0.0776,
+              0.8901,
+              -0.0553
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 14.741
+          },
+          {
+            "t": 2.875,
+            "position": [
+              -0.7528,
+              0.8901,
+              -0.3235
+            ],
+            "target": [
+              -0.9156,
+              0.1111,
+              1.0705
+            ],
+            "fovY": 14.741
+          }
+        ],
+        "path": "orbit",
+        "easing": "linear",
+        "transitionIn": "move",
+        "locked": true,
+        "source": {
+          "id": "s3",
+          "framing": "medium",
+          "anchor": "side",
+          "move": "orbit",
+          "durationS": 2.875,
+          "transitionIn": "move",
+          "note": "Completing the full circular top-down pass to the rear of the cap."
+        }
+      }
+    ]
+  }
+}

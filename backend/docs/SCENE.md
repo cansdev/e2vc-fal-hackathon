@@ -140,6 +140,55 @@ built is recognised and not paid for again.
   off. Areas nothing captured show as neutral grey.
 - `?scene=<name>&az=<deg>&el=<deg>&dist=<m>&free=1` set the scene and view from the URL.
 
+## The scene page: room, product, shots, video (28 Nov)
+
+    npm run web        # then open http://localhost:5173/scene.html
+
+Four steps in the sidebar, one shown at a time: **Room** (pick or generate), **Product** (stand it in the
+room), **Shots** (the cameras), **Video** (preview and final). A timeline of the shots sits under the 3D view.
+
+Moving around: stage rooms orbit (drag); with "stay inside the captured range" off they also slide (right-drag)
+and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W A S D, Q / E, wheel).
+
+### Shots: the user and the planner share one list
+- **Planner**: type what the ad should be. ONE chat call (`server/plan.ts`, `openrouter/router/openai/v1/chat/completions`,
+  `anthropic/claude-sonnet-5`, strict JSON schema) answers in fixed words: framing, where the camera stands,
+  height, lens feel, move, seconds, and cut or move into each shot. Never coordinates. Measured 5 to 15 s and
+  about $0.009 a plan; the same request again is replayed from the cache. A second request changes the plan.
+- **User**: double-click the floor to stand a camera there; C adds one where the view is; drag a camera's dot
+  to move it (Shift: up / down); Del removes; Ctrl+Z undoes; Space plays; Esc leaves the shot camera. A camera
+  the user placed keeps its position exactly (its words still apply: the lens is solved for the framing).
+  The planner is told about it in words, keeps its id and may change its words but never moves it; the page
+  puts the position back after every reply. One placed outside what the room can show turns red, with a
+  warning and "Move it inside". Rules from the fal Agent: inputs/agent/15-copilot-cameras.md.
+- **Cut or move** between shots (pill on the timeline, or in the shot's card). A move adds a travel: the camera
+  arcs around the product from where one shot ends to where the next starts (1 to 3 s, at most about 30
+  degrees a second, easing only next to a static shot). Shots joined by moves are one TAKE.
+- `shared/plan.ts` turns words into cameras instantly: aim, pull the direction into what the room can show,
+  pick the distance, solve the lens, shrink moves until every frame is inside; every change is listed with its
+  reason. Checked: 3,888 word combinations in six cases, every frame inside; 432 timing cases, never over 15 s
+  (shots shrink, then travels, then the latest moves become cuts).
+- What the room can show: a stage room keeps the planner's cameras within `safeVolume` of the room photo's
+  view; a 360 room within "Camera range" of the panorama's centre (default 0.8 m, a slider, not tuned by eye).
+- Saved to `scenes/<name>/shots.json` (`{ text, brief, shotList, report, takes }`). `?nosave=1` keeps the page
+  from writing it.
+
+### Video
+- **Preview (free)**: the studio page renders the plan in a hidden frame of the scene page (grey look, set.glb +
+  the product's grey proxy, 1280x720, 24 fps, WebCodecs), about 15 s for a 15 s ad on this laptop. Saved as
+  `renders/<scene>/plan-<hash>-grey.{mp4,json}`; the hash covers the shots and the product placement, so an
+  unchanged plan is not rendered twice. Play and download in the page.
+- **Final (paid)**: `finishShots` now makes ONE CALL PER TAKE (cuts split the video, moves do not), joined
+  locally, then sound. References: the product's white render least like any shot's view, and a room picture
+  no shot looks along (360: one of the panorama's four side views; stage: the generated still). The prompt is
+  the fal Agent's template filled from the room prompt (camera words removed) and the product; editable in the
+  page. The page shows an estimate first: per take max(5 s, length) x rate + about $0.56 for the two pictures
+  (fal Agent figure, not yet checked against a real charge), plus $0.01/s sound. Result, side-by-side proof and
+  downloads in the page; files in `renders/<scene>/finish/`. `?replay=1` runs the finish in DEMO mode (cache only).
+- Files: `shared/planVocab.ts`, `shared/plan.ts`, `server/plan.ts`, `web/shots.ts`, `web/video.ts`, `web/shotsApi.ts`
+  (`/api/plan`, `/api/shots`, `/api/plan-render`, `/api/finish/prepare`, `/api/finish`, `/api/finish/status`, `/renders/*`),
+  `web/studio.ts` (`?plan=` mode), `server/postprocess/finishShots.ts` (takes).
+
 ## Not done yet
 
 - The studio (shots, export) does not load `set.splatUrl` yet; a generated scene currently shows its mesh there.

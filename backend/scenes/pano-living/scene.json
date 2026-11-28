@@ -8,11 +8,11 @@
     "productId": "gpu-poor-cap",
     "transform": {
       "position": [
-        -0.407,
+        -0.9157,
         0.0692,
-        0.2995
+        1.0707
       ],
-      "rotationY": 0,
+      "rotationY": -0.38,
       "scale": 0.29332
     }
   },

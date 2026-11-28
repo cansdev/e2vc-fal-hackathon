@@ -1,0 +1,127 @@
+{
+  "raw": "renders/pano-living/plan-338daf4504-grey.mp4",
+  "final": "renders\\pano-living\\finish\\plan-338daf4504-grey_480P_shots.mp4",
+  "proof": "renders\\pano-living\\finish\\plan-338daf4504-grey_480P_shots_proof.mp4",
+  "cutSheet": "renders\\pano-living\\finish\\plan-338daf4504-grey_480P_shots_cuts.png",
+  "work": "renders\\pano-living\\finish\\plan-338daf4504-grey_480P_shots",
+  "fps": 24,
+  "frames": 240,
+  "seconds": 10,
+  "size": "832x480",
+  "resolution": "480P",
+  "shots": [
+    {
+      "id": "s1",
+      "frames": [
+        0,
+        96
+      ],
+      "sentFrames": 96,
+      "padded": false,
+      "returned": {
+        "frames": 96,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22220-c7ea-7d52-8960-c1abcf2d0dfd",
+      "seconds": 52.9,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab4474f/bJQkltCo9nbyc9b7OjxyM_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab44743/Du_L6ebXwG7fcy-XvBJtn_1795868836411.png",
+        "https://v3b.fal.media/files/b/0ab444cb/8Nn8xBOxfRm5CDr4H4MhC_1795862516960.png"
+      ],
+      "estCostUsd": 0.25
+    },
+    {
+      "id": "s2",
+      "frames": [
+        96,
+        168
+      ],
+      "sentFrames": 72,
+      "padded": false,
+      "returned": {
+        "frames": 72,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a2221f-dbaa-7f32-b5bb-792c8ad24700",
+      "seconds": 55.2,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab44749/XDjsO_p3V2fiW-0tPezjT_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab44743/Du_L6ebXwG7fcy-XvBJtn_1795868836411.png",
+        "https://v3b.fal.media/files/b/0ab444cb/8Nn8xBOxfRm5CDr4H4MhC_1795862516960.png"
+      ],
+      "estCostUsd": 0.25
+    },
+    {
+      "id": "s3",
+      "frames": [
+        168,
+        240
+      ],
+      "sentFrames": 72,
+      "padded": false,
+      "returned": {
+        "frames": 72,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22220-c61f-76e1-984f-1c16da5e9cff",
+      "seconds": 57.1,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab4474f/tpslEYkB1vrWltZoTgrj1_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab44743/Du_L6ebXwG7fcy-XvBJtn_1795868836411.png",
+        "https://v3b.fal.media/files/b/0ab444cb/8Nn8xBOxfRm5CDr4H4MhC_1795862516960.png"
+      ],
+      "estCostUsd": 0.25
+    }
+  ],
+  "sound": {
+    "requestId": "01a22221-bfd7-7001-861d-0cbc734c1149",
+    "seconds": 7.7,
+    "cached": false,
+    "url": "https://v3b.fal.media/files/b/0ab44751/lXboxjrkGu7HhjXBkA-dd_95ed32fb11824f389e0eb9f0dc2e9eaa_var0.mp4",
+    "estCostUsd": 0.1
+  },
+  "cuts": [
+    {
+      "expectedFrame": 96,
+      "rawFrame": 96,
+      "finishedFrame": 96,
+      "offsetFrames": 0,
+      "rawStrength": {
+        "frame": 96,
+        "diff": 9.77,
+        "timesMedian": 110.9
+      },
+      "finishedStrength": {
+        "frame": 96,
+        "diff": 40.15,
+        "timesMedian": 51.3
+      }
+    },
+    {
+      "expectedFrame": 168,
+      "rawFrame": 168,
+      "finishedFrame": 168,
+      "offsetFrames": 0,
+      "rawStrength": {
+        "frame": 168,
+        "diff": 11.35,
+        "timesMedian": 128.8
+      },
+      "finishedStrength": {
+        "frame": 168,
+        "diff": 42.87,
+        "timesMedian": 54.8
+      }
+    }
+  ],
+  "cutsExact": true,
+  "estCostUsd": 0.85,
+  "notes": []
+}

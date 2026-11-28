@@ -1,4 +1,5 @@
-// server/postprocess/finishShots.ts: finish a raw render ONE SHOT PER CALL and join the results locally, so every cut
+// server/postprocess/finishShots.ts: finish a raw render ONE TAKE PER CALL and join the results locally, so every cut
+// (a take is a shot, or a run of shots joined by camera moves: a shot whose transitionIn is "move" joins the take before)
 // lands on the same frame as in the raw render (ARCHITECTURE 13: a single call for the whole clip lands
 // cuts 8 to 14 frames late). Then sound, a raw | finished proof video and a measured cut report.
 //
@@ -83,10 +84,17 @@ export async function finishShots(i: FinishShotsInput) {
     if (Math.abs(f - s * fps) > 1e-4) throw new Error(`shot time ${s} s is not on a frame boundary at ${fps} fps`);
     return f;
   };
-  const shots = meta.shotList.shots.map((s, k) => ({ k, id: s.id, start: frame(s.startS), end: frame(s.endS) }));
-  shots.forEach((s, k) => {
-    if (s.start !== (k ? shots[k - 1].end : 0) || s.end <= s.start) throw new Error(`shot ${s.id}: frames ${s.start}-${s.end} are not contiguous`);
+  const all = meta.shotList.shots.map((s, k) => ({ k, id: s.id, start: frame(s.startS), end: frame(s.endS), join: s.transitionIn === "move" }));
+  all.forEach((s, k) => {
+    if (s.start !== (k ? all[k - 1].end : 0) || s.end <= s.start) throw new Error(`shot ${s.id}: frames ${s.start}-${s.end} are not contiguous`);
   });
+  // One finish call per TAKE. Only cuts split the video; a camera move into a shot keeps it in the same call.
+  const shots: { k: number; id: string; start: number; end: number }[] = [];
+  for (const s of all) {
+    const last = shots[shots.length - 1];
+    if (s.join && last) { last.end = s.end; if (!s.id.endsWith("-in")) last.id += `+${s.id}`; }
+    else shots.push({ k: shots.length, id: s.id, start: s.start, end: s.end });
+  }
   const total = shots[shots.length - 1].end;
   const rawInfo = await probe(raw);
   if (rawInfo.frames !== total) throw new Error(`${raw} has ${rawInfo.frames} frames, the shot list says ${total}`);

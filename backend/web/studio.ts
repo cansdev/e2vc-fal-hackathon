@@ -2,13 +2,15 @@
 // Studio (build steps 3-5): set + subject + compiled shots. Preview through the shot camera, see the camera
 // paths from outside, and export every frame deterministically into ONE mp4 with hard cuts.
 // URL: /studio.html?scene=loft&shots=test-orbit[&box=0.7,0.9,0.7][&export=1]
+//      /studio.html?scene=<name>&plan=/renders/<scene>/<render>.input.json&name=<render>&look=grey&export=1
+//      (a shot plan from the scene page, rendered in a hidden frame there; progress goes to the parent page)
 import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { compileShots, sampleFrame, sampleShot, SHOT_FOV_Y } from "../shared/compile";
-import type { Brief, SceneManifest, Vec3 } from "../shared/scene";
+import type { Brief, SceneManifest, ShotList, Vec3 } from "../shared/scene";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const qs = new URLSearchParams(location.search);
@@ -17,12 +19,19 @@ const shotsName = qs.get("shots") ?? "test-orbit";
 // look=photo: photo-textured set. look=grey: untextured grey-box previs, which is what 3d-to-video expects
 // (a textured render let it lock onto the plate and ignore the camera; see ARCHITECTURE 13).
 const look = qs.get("look") === "grey" ? "grey" : "photo";
-const renderName = look === "grey" ? `${shotsName}-grey` : shotsName;
+const renderName = qs.get("name") ?? (look === "grey" ? `${shotsName}-grey` : shotsName);
 const HOLE_GREY = 0x808080; // fal Agent: holes neutral mid-grey, never near-black
 const status = (s: string) => ($("status").textContent = s);
+// When rendering for the scene page, tell it how far along we are.
+const tell = (m: Record<string, unknown>) => { if (window.parent !== window) window.parent.postMessage({ source: "coverage-studio", name: renderName, ...m }, location.origin); };
+window.addEventListener("error", (e) => tell({ type: "error", error: String(e.message) }));
+window.addEventListener("unhandledrejection", (e) => tell({ type: "error", error: String((e.reason as Error)?.message ?? e.reason) }));
 
 const briefs = import.meta.glob<Brief>("../inputs/shots/*.json", { eager: true, import: "default" });
-const brief = briefs[`../inputs/shots/${shotsName}.json`];
+// A plan from the scene page carries its own, already solved shot list (shared/plan.ts).
+const planUrl = qs.get("plan");
+const plan = planUrl ? ((await (await fetch(planUrl)).json()) as { shotList: ShotList; brief?: { title?: string; mood?: string; text?: string } }) : null;
+const brief: Brief | undefined = plan ? { text: plan.brief?.text || plan.brief?.title || "", mood: plan.brief?.mood ?? "", shots: [] } : briefs[`../inputs/shots/${shotsName}.json`];
 if (!brief) throw new Error(`no shot template inputs/shots/${shotsName}.json`);
 const manifest = (await (await fetch(`/${sceneName}/scene.json`)).json()) as Pick<SceneManifest, "set" | "safeVolume"> & Partial<Pick<SceneManifest, "subject">>;
 
@@ -46,18 +55,6 @@ if (look === "grey") {
   }));
 }
 
-// The fitted floor is y = 0 on average; under the subject it can sit a few cm off (a rug, depth noise).
-// Probe it so the subject and its shadow rest on what is actually rendered there.
-const probe = new THREE.Raycaster();
-const hits: number[] = [];
-for (const x of [-0.25, 0, 0.25]) for (const z of [-0.25, 0, 0.25]) {
-  probe.set(new THREE.Vector3(x, 0.4, z), new THREE.Vector3(0, -1, 0));
-  const hit = probe.intersectObject(setMesh, true)[0];
-  if (hit && Math.abs(hit.point.y) < 0.2) hits.push(hit.point.y);
-}
-hits.sort((a, b) => a - b);
-const floorY = hits.length ? hits[Math.floor(hits.length / 2)] : 0;
-
 const subject = new THREE.Group();
 if (manifest.subject) {
   const s = manifest.subject;
@@ -74,6 +71,20 @@ if (manifest.subject) {
   subject.add(box);
 }
 subject.traverse((o) => { o.castShadow = true; });
+// Where the product stands on the floor (it can be anywhere in the room, not only on the spot).
+const foot = new THREE.Box3().setFromObject(subject).getCenter(new THREE.Vector3());
+const cx = Math.abs(foot.x) < 1e-3 ? 0 : foot.x, cz = Math.abs(foot.z) < 1e-3 ? 0 : foot.z;
+// The fitted floor is y = 0 on average; under the subject it can sit a few cm off (a rug, depth noise).
+// Probe it so the subject and its shadow rest on what is actually rendered there.
+const probe = new THREE.Raycaster();
+const hits: number[] = [];
+for (const x of [-0.25, 0, 0.25]) for (const z of [-0.25, 0, 0.25]) {
+  probe.set(new THREE.Vector3(cx + x, 0.4, cz + z), new THREE.Vector3(0, -1, 0));
+  const hit = probe.intersectObject(setMesh, true)[0];
+  if (hit && Math.abs(hit.point.y) < 0.2) hits.push(hit.point.y);
+}
+hits.sort((a, b) => a - b);
+const floorY = hits.length ? hits[Math.floor(hits.length / 2)] : 0;
 subject.position.y = floorY;
 scene.add(subject);
 const bounds = new THREE.Box3().setFromObject(subject);
@@ -83,7 +94,9 @@ const subjectSize: Vec3 = [size.x, size.y, size.z];
 // Grounding (ARCHITECTURE 5): flat fill + one key light that only exists to cast the contact shadow.
 scene.add(new THREE.HemisphereLight(0xffffff, 0xb0a090, 1.6));
 const key = new THREE.DirectionalLight(0xffffff, 1.4);
-key.position.set(-1.2, 4, -2.2); // from behind, like the plate's windows, so the shadow falls toward the camera side
+key.position.set(cx - 1.2, 4, cz - 2.2); // from behind, like the plate's windows, so the shadow falls toward the camera side
+key.target.position.set(cx, 0, cz);
+scene.add(key.target);
 key.castShadow = true;
 key.shadow.mapSize.set(2048, 2048);
 key.shadow.radius = 8;
@@ -94,7 +107,7 @@ scene.add(key);
 const FLOOR_LIFT = floorY + 0.008; // just above the rendered floor
 const catcher = new THREE.Mesh(new THREE.PlaneGeometry(reach * 3, reach * 3), new THREE.ShadowMaterial({ opacity: 0.45 }));
 catcher.rotation.x = -Math.PI / 2;
-catcher.position.y = FLOOR_LIFT;
+catcher.position.set(cx, FLOOR_LIFT, cz);
 catcher.receiveShadow = true;
 if (look === "photo") scene.add(catcher); // the grey set receives the shadow itself
 const blobCanvas = Object.assign(document.createElement("canvas"), { width: 256, height: 256 });
@@ -107,11 +120,11 @@ g.fillStyle = grad;
 g.fillRect(0, 0, 256, 256);
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(size.x * 1.7, size.z * 1.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(blobCanvas), transparent: true, depthWrite: false }));
 blob.rotation.x = -Math.PI / 2;
-blob.position.y = FLOOR_LIFT + 0.001;
+blob.position.set(cx, FLOOR_LIFT + 0.001, cz);
 scene.add(blob);
 
 // ---- shots ----
-const shotList = compileShots(brief.shots, { subjectSize, photoCamera: manifest.set.photoCamera, safeVolume: manifest.safeVolume });
+const shotList = plan ? plan.shotList : compileShots(brief.shots, { subjectSize, photoCamera: manifest.set.photoCamera, safeVolume: manifest.safeVolume });
 const totalFrames = Math.round(shotList.totalS * shotList.fps);
 const { width: W, height: H, fps: FPS } = shotList;
 
@@ -312,7 +325,7 @@ async function exportMp4() {
     vf.close();
     while (encoder.encodeQueueSize > 2) await new Promise((r) => setTimeout(r, 1));
     if (failure) throw failure;
-    if (f % 12 === 0) { status(`encoding ${f + 1}/${totalFrames}`); await new Promise((r) => setTimeout(r, 0)); }
+    if (f % 12 === 0) { status(`encoding ${f + 1}/${totalFrames}`); tell({ type: "progress", frame: f + 1, total: totalFrames }); await new Promise((r) => setTimeout(r, 0)); }
   }
   await encoder.flush();
   if (failure) throw failure;
@@ -355,5 +368,5 @@ $("export").addEventListener("click", () => exportMp4().catch((e) => status(`exp
 if (qs.has("view")) { view = qs.get("view") as typeof view; $<HTMLSelectElement>("view").value = view; }
 draw(Number(qs.get("frame") ?? 0));
 if (qs.get("export") === "1") {
-  exportMp4().then((s) => (document.title = `EXPORT_DONE ${s.bytes}`), (e) => { document.title = `EXPORT_FAILED ${e}`; status(`export failed: ${e}`); });
+  exportMp4().then((s) => { document.title = `EXPORT_DONE ${s.bytes}`; tell({ type: "done", path: s.path, bytes: s.bytes }); }, (e) => { document.title = `EXPORT_FAILED ${e}`; status(`export failed: ${e}`); tell({ type: "error", error: String(e) }); });
 }
