@@ -76,6 +76,14 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   tested) one approved hero frame as a second reference and a word-for-word identical prompt that fixes light,
   materials and a closed furniture list. The Agent's "same seed" advice does not apply: the schema has no seed.
   Sound: mirelo on the joined clip, 5 s, 7 s wall clock, mono AAC; only its audio is muxed onto our frames.
+- Hero-frame chaining (`chain` in the finishShots input; inputs/finish-shots-chain.json and -chain-crop.json):
+  shot 2 was re-run with a frame of finished shot 1 as an extra reference, [hero frame, plate]. Look: FIXED,
+  same armchair, same sun patches, same room. Camera: BROKEN at the start of the shot. Shot 2 opens on the
+  hero frame's viewpoint instead of raw frame 72 and only then pushes in; the cut is still on frame 72 but
+  barely changes the view. A crop of the hero frame (chair + floor + window slice) behaves the same. So a
+  reference that shows the room from a shot's viewpoint is used as a start keyframe, the same failure as the
+  lone plate on the textured render. Do not chain room-context frames. Compare
+  renders/loft/finish/test-orbit-grey_480P_shots{,-chain,-chain-crop}_proof.mp4.
 - Holes in the set are filled as soft shading in the renderer (ARCHITECTURE 14).
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 

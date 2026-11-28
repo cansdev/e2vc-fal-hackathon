@@ -23,6 +23,16 @@ export interface FinishShotsInput {
   padToS?: number;                   // hold the last frame so every clip is at least this long, trim afterwards.
                                      // Left unset, padding to 5 s is used only if fal rejects a short clip.
   sound?: false | { text_prompt?: string; seed?: number }; // default: the brief's mood line
+  // Consistency across shots: finish the hero shot first, then give one of its frames to every other shot as
+  // an extra reference (fal Agent's order: product, hero frame, plate). Pick a frame whose viewpoint differs
+  // from the other shots' opening frames, or the model may treat it as a keyframe and ignore the camera.
+  chain?: {
+    hero: string;                    // shot id
+    frame?: number;                  // frame inside the hero shot, default its middle
+    crop?: [number, number, number, number]; // x, y, w, h as fractions of the frame; default the whole frame
+    at?: number;                     // index among the references; default 1 if there are 2+ references, else 0
+  };
+  tag?: string;                      // appended to the output names, so experiments do not overwrite each other
 }
 
 const RATE = { "480P": 0.05, "768P": 0.08, "1080P": 0.16 } as const; // $/s, CLAUDE.md endpoint table
@@ -48,7 +58,8 @@ export async function finishShots(i: FinishShotsInput) {
   const outDir = join(dirname(i.render), "finish");
   const work = join(outDir, `${name}_${resolution}_shots`);
   mkdirSync(work, { recursive: true });
-  const out = (suffix: string) => join(outDir, `${name}_${resolution}_shots${suffix}`);
+  const tag = i.tag ? `-${i.tag}` : "";
+  const out = (suffix: string) => join(outDir, `${name}_${resolution}_shots${tag}${suffix}`);
 
   // Local files are rebuilt only when what they were made from changes. This matters for money: a re-encoded
   // clip with different bytes would upload to a new URL and miss the fal response cache.
@@ -97,12 +108,12 @@ export async function finishShots(i: FinishShotsInput) {
   // 3. One finish call per shot, identical references and prompt.
   let padFrames = i.padToS ? Math.round(i.padToS * fps) : 0;
   const notes: string[] = [];
-  const finishOne = async (s: (typeof shots)[number]) => {
+  const finishOne = async (s: (typeof shots)[number], refs = i.reference_image_urls) => {
     const call = async (pad: number) => {
       const clip = await split(s, pad);
       const billedS = Math.max(MIN_BILLED_S, clip.sent / fps);
       if (billedS * RATE[resolution] > 3) throw new Error(`shot ${s.id}: one call would cost about $${(billedS * RATE[resolution]).toFixed(2)} (> $3). Ask first.`);
-      const r = await finishRender({ video: clip.file, reference_image_urls: i.reference_image_urls, prompt: i.prompt, resolution });
+      const r = await finishRender({ video: clip.file, reference_image_urls: refs, prompt: i.prompt, resolution });
       return { clip, r, billedS };
     };
     let res;
@@ -117,18 +128,44 @@ export async function finishShots(i: FinishShotsInput) {
     }
     const file = join(work, `${pad2(s.k)}-${s.id}.finish.${res.r.requestId.slice(0, 8)}.mp4`);
     await download(res.r.data.video.url, file);
-    return { ...s, ...res, file, info: await probe(file) };
+    return { ...s, ...res, file, info: await probe(file), refs: refs ?? [] };
   };
 
-  // Shortest shot first, alone: it is the test of whether fal takes a clip this short. Then the rest together.
+  // One shot goes first, alone; then the rest together.
+  // Chained: the hero shot, whose frame becomes a reference for the others.
+  // Otherwise: the shortest shot, as the test of whether fal takes a clip this short.
   const order = [...shots].sort((a, b) => (a.end - a.start) - (b.end - b.start));
+  let restRefs = i.reference_image_urls;
+  let chain: { hero: string; frame: number; file: string; url: string } | undefined;
+  if (i.chain) {
+    const k = order.findIndex((s) => s.id === i.chain!.hero);
+    if (k < 0) throw new Error(`chain.hero "${i.chain.hero}" is not a shot id (${shots.map((s) => s.id).join(", ")})`);
+    order.unshift(...order.splice(k, 1));
+  }
   const first = await finishOne(order[0]);
-  const rest = await Promise.all(order.slice(1).map(finishOne));
+  if (i.chain) {
+    const n = first.end - first.start;
+    const f = i.chain.frame ?? n >> 1;
+    if (f < 0 || f >= Math.min(n, first.info.frames)) throw new Error(`chain.frame ${f} is outside the hero shot (0-${n - 1})`);
+    const crop = i.chain.crop;
+    const file = join(work, `hero.${first.r.requestId.slice(0, 8)}.f${f}${crop ? `.c${crop.join("_")}` : ""}.png`);
+    await make(file, { req: first.r.requestId, f, crop, v: 1 }, () =>
+      ffmpeg(["-i", first.file, "-vf",
+        `select='eq(n,${f})'` + (crop ? `,crop=iw*${crop[2]}:ih*${crop[3]}:iw*${crop[0]}:ih*${crop[1]}` : ""),
+        "-frames:v", "1", "-update", "1", file]));
+    const url = await upload(file, "image/png");
+    const refs = [...(i.reference_image_urls ?? [])];
+    refs.splice(i.chain.at ?? (refs.length > 1 ? 1 : 0), 0, url);
+    if (refs.length > 8) throw new Error("more than 8 reference images with the hero frame added");
+    restRefs = refs;
+    chain = { hero: first.id, frame: f, file, url };
+  }
+  const rest = await Promise.all(order.slice(1).map((s) => finishOne(s, restRefs)));
   const done = [first, ...rest].sort((a, b) => a.k - b.k);
 
   // 4. Trim every result to its exact frame count and join. One encode, straight from the fal outputs.
   const W = done[0].info.width, H = done[0].info.height;
-  const joined = join(work, "joined.mp4");
+  const joined = join(work, `joined${tag}.mp4`);
   const graph = done.map((d, k) => {
     const n = d.end - d.start;
     const avail = Math.floor((d.info.frames * fps) / d.info.fps + 1e-6);
@@ -214,9 +251,11 @@ export async function finishShots(i: FinishShotsInput) {
       id: d.id, frames: [d.start, d.end], sentFrames: d.clip.sent, padded: d.clip.sent > d.end - d.start,
       returned: { frames: d.info.frames, fps: d.info.fps, size: `${d.info.width}x${d.info.height}` },
       requestId: d.r.requestId, seconds: +d.r.seconds.toFixed(1), cached: d.r.cached, url: d.r.data.video.url,
+      references: d.refs,
       estCostUsd: +(d.billedS * RATE[resolution]).toFixed(3),
     })),
     sound: soundCall && { ...soundCall, seconds: +soundCall.seconds.toFixed(1), estCostUsd: +((total / fps) * SOUND_RATE).toFixed(3) },
+    chain,
     cuts: cutReport,
     cutsExact: cutReport.every((c) => c.offsetFrames === 0 && c.finishedFrame === c.expectedFrame),
     // Estimate from the public price table (min 5 s billed per finish call); the fal dashboard has the real numbers.
