@@ -4,6 +4,7 @@ import { SparkRenderer, SplatMesh } from "@sparkjsdev/spark";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
+import { createProductLayer } from "./product";
 
 type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { generated?: { kind?: "panorama"; prompt: string; stillUrl: string } };
 type Kind = "sweep" | "panorama";
@@ -32,6 +33,8 @@ const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.5), new T
 pole.position.y = 0.25;
 spot.add(ring, pole);
 scene.add(spot);
+// The product standing in the room (web/product.ts). The spot marker steps aside while a product is on it.
+const product = createProductLayer({ scene, camera, renderer, main, onPlaced: (has) => (spot.visible = !has && $<HTMLInputElement>("spot").checked) });
 
 let splat: SplatMesh | null = null;
 let current: { name: string; manifest: Manifest } | null = null;
@@ -160,6 +163,7 @@ async function loadScene(name: string) {
   splat = next;
   scene.add(splat);
   current = { name, manifest };
+  product.load(name, manifest).catch(showError);
   let count = 0;
   splat.forEachSplat(() => { count++; });
   $("info").textContent = `${name} · ${count.toLocaleString()} Gaussians`;

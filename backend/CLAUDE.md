@@ -102,6 +102,17 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   The live orbit is a preview with gaps: no inpainting fill (tried and removed for cost, ARCHITECTURE 15).
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 
+- Product in the scene page (web/product.ts, web/productApi.ts; works in 360 and stage scenes): the product is an
+  opaque mesh; Spark depth-tests the splats against it, so splat furniture in front hides it correctly (checked
+  with the cap half inside the sofa of pano-living). 360 scenes light it with pano/pano.png as the environment
+  map (quarter turn about Y; checked against the splat). Drag = slide on the floor, ring = turn, size typed;
+  every change is written to `subject` in scene.json, and a scene rebuild keeps that block (set.ts).
+- Photo -> product (`npm run stage -- product "@products/<id>/input.json"`, server/product.ts): cut-out
+  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` -> simplify,
+  normalise (bottom centre at origin, longest side 1, front +Z), grey proxy. Steps after the mesh call were
+  tested on the cap GLB; the Hunyuan call itself has NOT been run yet (fal Agent says $0.375, unconfirmed).
+  `"cutoutOnly": true` stops before the paid mesh call.
+
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
 - SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
 - `openrouter/router` has no JSON-mode / response_format input. Enforce JSON by prompt + validation + retry.

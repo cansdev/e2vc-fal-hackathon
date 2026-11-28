@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { productApi } from "./productApi";
 
 const ROOT = resolve(__dirname, "..");
 
@@ -96,4 +97,4 @@ const sceneApi: Plugin = {
 };
 
 // scenes/<name>/{scene.json,set.glb,scene.ply} are served at /<name>/... until the server hosts them.
-export default defineConfig({ publicDir: "../scenes", server: { port: 5173, strictPort: true }, plugins: [saveRenders, sceneApi] });
+export default defineConfig({ publicDir: "../scenes", server: { port: 5173, strictPort: true }, plugins: [saveRenders, sceneApi, productApi(ROOT)] });

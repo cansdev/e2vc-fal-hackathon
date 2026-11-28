@@ -6,12 +6,13 @@ import * as P from "./pipeline.js";
 import { buildSet } from "./set.js";
 import { finishShots } from "./postprocess/finishShots.js";
 import { productRefs } from "./postprocess/productRefs.js";
+import { product } from "./product.js";
 import { sceneBuild } from "./sceneBuild.js";
 import { sceneCapture } from "./sceneCapture.js";
 import { panoTest, scenePano } from "./scenePano.js";
 
 const [stage, raw] = process.argv.slice(2);
-const fns: Record<string, (i: any) => Promise<unknown>> = { ...P, set: buildSet, finishShots, productRefs, sceneCapture, sceneBuild, panoTest, scenePano };
+const fns: Record<string, (i: any) => Promise<unknown>> = { ...P, set: buildSet, finishShots, productRefs, product, sceneCapture, sceneBuild, panoTest, scenePano };
 if (!stage || !fns[stage]) {
   console.error("stages:", Object.keys(fns).join(", "));
   process.exit(1);

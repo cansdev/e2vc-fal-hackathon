@@ -5,7 +5,7 @@ import { ALL_EXTENSIONS, KHRMaterialsUnlit } from "@gltf-transform/extensions";
 import { prune, simplify, weld } from "@gltf-transform/functions";
 import { MeshoptSimplifier } from "meshoptimizer";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { SceneManifest, Vec3 } from "../shared/scene.js";
 import type { SetGeometryInput } from "./endpoints.js";
@@ -288,8 +288,12 @@ export async function buildSet(input: BuildSetInput) {
   let min: Vec3 = [Infinity, Infinity, Infinity], max: Vec3 = [-Infinity, -Infinity, -Infinity];
   for (let i = 0; i < fp.length / 3; i++) { const p = P(i); min = [Math.min(min[0], p[0]), Math.min(min[1], p[1]), Math.min(min[2], p[2])]; max = [Math.max(max[0], p[0]), Math.max(max[1], p[1]), Math.max(max[2], p[2])]; }
 
-  const scene: Pick<SceneManifest, "version" | "set" | "safeVolume"> = {
+  // A rebuild keeps the product already standing in this scene (the scene page writes `subject`, web/product.ts).
+  let subject: SceneManifest["subject"] | undefined;
+  try { subject = JSON.parse(readFileSync(join(outDir, "scene.json"), "utf8")).subject; } catch { /* first build, or an unreadable file */ }
+  const scene: Pick<SceneManifest, "version" | "set" | "safeVolume"> & Partial<Pick<SceneManifest, "subject">> = {
     version: 1,
+    ...(subject ? { subject } : {}),
     set: { plateUrl: input.moge.image_url, glbUrl: "set.glb", ...(shell ? { shellGlbUrl: shell.glbUrl } : {}), photoCamera },
     // Yaw/pitch limits from ARCHITECTURE 3. Farther than the photo camera shows the mesh's open edges;
     // minDistM is a placeholder until the subject size is known (step 3).
