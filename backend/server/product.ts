@@ -39,7 +39,8 @@ export interface ProductInput {
   tier?: RodinTier;                // default "Gen-2.5-High"
   material?: RodinMaterial;        // default "PBR"
   qualityMeshOption?: RodinQualityMeshOption; // default "50K Triangle"
-  previewTris?: number;            // default 40,000
+  textureDelight?: boolean;        // default true: take the photo's lighting out of the textures (the scene page relights)
+  previewTris?: number;           // default 40,000
   proxyTris?: number;              // default 5,000
   references?: boolean;            // default true; false skips step 6
   cutoutOnly?: boolean;            // stop after step 2: look at framed.png before paying for the mesh
@@ -289,6 +290,9 @@ export async function product(i: ProductInput) {
       geometry_file_format: "glb",
       material: i.material ?? "PBR",
       quality_mesh_option: i.qualityMeshOption ?? "50K Triangle",
+      // Highlights and shadows baked into the textures would fight the room's light and the user's lights
+      // (web/lighting.ts): Rodin removes them; the scene lights the product when it renders.
+      texture_delight: i.textureDelight ?? true,
       ...(i.prompt ? { prompt: i.prompt } : {}),
     };
     const mesh = await run<SubjectRodinOutput>("product_mesh", EP.subjectRodin, meshInput as unknown as Record<string, unknown>);
