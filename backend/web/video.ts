@@ -19,7 +19,8 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string,
 };
 type Res = "480P" | "768P";
 interface Prepared { refs: { label: string; url: string }[]; prompt: string; soundPrompt: string; takes: { ids: string[]; seconds: number }[]; seconds: number; cost: { withSound: Record<Res, number>; withoutSound: Record<Res, number> } }
-interface Render { name: string; exists: boolean; input: string; mp4: string; json: string; seconds: number; frames: number }
+// latest: when this exact state has no preview yet, the newest one rendered for the same look (shown as out of date).
+interface Render { name: string; exists: boolean; input: string; mp4: string; json: string; seconds: number; frames: number; latest?: { name: string; mp4: string; json: string } | null }
 
 export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapshot | null; saved: () => Promise<void>; renderColour?: (list: ShotList, onProgress: (frame: number, total: number) => void, look: "colour" | "grey", still?: { frames: number[]; take: (frame: number, jpeg: string) => void }) => Promise<Blob> }) {
   const style = el("style");
@@ -152,19 +153,25 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
       : `Render the "${LOOK_NAME[look]}" preview first.`;
     refsNote.textContent = look === "clay" ? "The product, then pictures of the room's objects (paintings, furniture) cut from colour frames of the preview, for their colours. They are found when you press the button (about 5 cents)."
       : look === "splat" ? "The product, then frames of the colour preview." : "The product, then one picture of the room.";
-    preview.hidden = !has;
-    previewDl.hidden = shotListDl.hidden = !has;
-    if (has) {
-      if (!preview.src.includes(render!.mp4)) preview.src = fresh(render!.mp4);
-      previewDl.href = render!.mp4;
-      previewDl.download = `${sceneName}-preview-${render!.name}.mp4`;
-      shotListDl.href = render!.json;
-      shotListDl.download = `${sceneName}-cameras-${render!.name}.json`;
+    // The player never goes empty after a small change (a nudged product, a light, moved furniture): the last
+    // preview of this look stays, marked as out of date. Only a preview of the current state unlocks the final video.
+    const old = has ? null : render?.latest ?? null, show = has ? render! : old;
+    preview.hidden = !show;
+    previewDl.hidden = shotListDl.hidden = !show;
+    if (show) {
+      if (!preview.src.includes(show.mp4)) preview.src = fresh(show.mp4);
+      previewDl.href = show.mp4;
+      previewDl.download = `${sceneName}-preview-${show.name}.mp4`;
+      shotListDl.href = show.json;
+      shotListDl.download = `${sceneName}-cameras-${show.name}.json`;
     } else preview.removeAttribute("src");
-    renderBtn.textContent = has ? "Render again" : "Render the preview video";
+    renderBtn.textContent = old ? "Render the preview again" : "Render the preview video";
     renderBtn.hidden = has;
     finishBody.classList.toggle("locked", !has);
-    if (!rendering) say(renderMsg, has ? "" : render ? "Not rendered yet for these shots and this look." : "");
+    if (!rendering) {
+      if (old) say(renderMsg, "This preview is from before your last change (shots, product, lights or furniture). Render it again to use it for the final video.", "warn");
+      else say(renderMsg, has ? "" : render ? "Not rendered yet for these shots and this look." : "");
+    }
   }
   function showCost() {
     for (const { r, b } of resButtons) b.classList.toggle("on", r === res);

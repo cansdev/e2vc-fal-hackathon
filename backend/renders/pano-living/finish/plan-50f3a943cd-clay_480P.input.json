@@ -1,0 +1,11 @@
+{
+  "render": "renders/pano-living/plan-50f3a943cd-clay.json",
+  "reference_image_urls": [
+    "products/gpu-poor-cap/refs/front34L.png"
+  ],
+  "prompt": "The video is a grey preview of a real room: A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against one wall, a wooden sideboard and two potted plants against another wall, a floor lamp in a corner. Large windows on one side. Every grey shape in it is part of that room, in the right place: the walls, floor, paintings and furniture. Keep them all where they are and give them their real colours and materials, photoreal and sharp. The preview comes from a rough 3D capture: blur, smears, streaks, holes, floating specks and wavy or broken edges are faults of the capture, not part of the room. Do not copy them: make walls flat and straight, edges clean, surfaces solid and floors continuous. The plain mid-grey object on the floor is the product shown in the reference image: GPU Poor cap, about 28 cm long. Keep exactly its shape, proportions, colours and label, standing on the floor with a soft contact shadow. Lighting: The room's own light is dimmed to about 10 percent of the reference: a dark, moody room. Shadows fall where the grey video shows them; the light's colour and mood follow the second reference image. No other light sources. The product keeps its true colours. The furniture in the room, shown as grey proxies: one sofa about 2.4 m long, seven potted plants 0.2 to 2.2 m tall, one table lamp about 0.4 m tall, one floor lamp about 1.6 m tall, one sideboard about 1.3 m long, one picture frame about 0.3 m tall, one book about 0.2 m long. Nothing else stands in the room. Add no new objects or people. Camera, timing and cuts come from the video.",
+  "resolution": "480P",
+  "sound": {
+    "text_prompt": "Clean natural daylight, smooth rhythmic transitions, minimal modern audio. Quiet room tone, a soft whoosh on camera moves and cuts, subtle product handling sounds. No music, no voices."
+  }
+}

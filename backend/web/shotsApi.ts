@@ -142,10 +142,18 @@ export function shotsApi(ROOT: string): Plugin {
           // before they existed is rendered again.
           const stills = look !== "clay" || (existsSync(dir) && readdirSync(dir).some((f) => f.startsWith(`${name}-c`) && f.endsWith(".jpg")));
           const done = existsSync(join(dir, `${name}.mp4`)) && existsSync(join(dir, `${name}.json`)) && stills;
+          // Not rendered for this exact state: the newest preview of this look, so the page can keep showing it
+          // (marked as out of date) instead of an empty player after any small change.
+          let latest: { name: string; mp4: string; json: string } | null = null;
+          if (!done && existsSync(dir)) {
+            const old = readdirSync(dir).filter((f) => new RegExp(`^plan-[0-9a-f]{10}-${look}\\.mp4$`).test(f) && existsSync(join(dir, f.replace(/\.mp4$/, ".json"))))
+              .map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs })).sort((a, b) => b.t - a.t)[0];
+            if (old) { const n = old.f.replace(/\.mp4$/, ""); latest = { name: n, mp4: url(`renders/${body.scene}/${n}.mp4`), json: url(`renders/${body.scene}/${n}.json`) }; }
+          }
           json(res, 200, {
             name, exists: done, input: url(`renders/${body.scene}/${name}.input.json`),
             mp4: url(`renders/${body.scene}/${name}.mp4`), json: url(`renders/${body.scene}/${name}.json`),
-            seconds: body.shotList.totalS, frames: Math.round(body.shotList.totalS * body.shotList.fps),
+            seconds: body.shotList.totalS, frames: Math.round(body.shotList.totalS * body.shotList.fps), latest,
           });
         } catch (e) { json(res, 400, { error: String((e as Error).message ?? e) }); }
       });

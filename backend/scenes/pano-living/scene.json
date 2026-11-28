@@ -13,7 +13,9 @@
         1.0707
       ],
       "rotationY": -0.38,
-      "scale": 0.29332
+      "scale": 0.29332,
+      "tiltX": 0,
+      "tiltZ": 0
     }
   },
   "set": {

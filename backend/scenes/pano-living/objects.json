@@ -145,9 +145,9 @@
       ],
       "transform": {
         "position": [
+          -0.3897,
           0,
-          0,
-          0
+          0.4269
         ],
         "rotationY": 0,
         "scale": 1
@@ -432,9 +432,9 @@
       ],
       "transform": {
         "position": [
+          -0.1823,
           0,
-          0,
-          0
+          2.822
         ],
         "rotationY": 0,
         "scale": 1
@@ -583,9 +583,9 @@
       ],
       "transform": {
         "position": [
+          0.1283,
           0,
-          0,
-          0
+          0.371
         ],
         "rotationY": 0,
         "scale": 1
@@ -1134,9 +1134,9 @@
       ],
       "transform": {
         "position": [
+          -0.1823,
           0,
-          0,
-          0
+          2.822
         ],
         "rotationY": 0,
         "scale": 1
@@ -1630,7 +1630,7 @@
         },
         "silhouetteIoU": 0.658,
         "fit": null,
-        "floorSnapM": -0.0,
+        "floorSnapM": 0,
         "colorGain": [
           1.6,
           1.6,
