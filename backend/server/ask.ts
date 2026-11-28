@@ -5,6 +5,7 @@
 import "dotenv/config";
 import { AgentRequestError, fal } from "@fal-ai/client";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { upload } from "./fal.js";
 
 fal.config({ credentials: process.env.FAL_KEY });
 
@@ -21,8 +22,11 @@ if (!raw) {
   process.exit(1);
 }
 const question = raw.startsWith("@") ? readFileSync(raw.slice(1), "utf8") : raw;
-const images = args.filter((a) => a.startsWith("--image=")).map((a) => a.slice("--image=".length));
-const videos = args.filter((a) => a.startsWith("--video=")).map((a) => a.slice("--video=".length));
+// A local path is uploaded to fal storage first (the Agent can only read URLs).
+const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", mp4: "video/mp4" };
+const toUrl = (v: string) => (/^https?:\/\//.test(v) ? v : upload(v, MIME[v.split(".").pop()!.toLowerCase()] ?? "application/octet-stream"));
+const images = await Promise.all(args.filter((a) => a.startsWith("--image=")).map((a) => toUrl(a.slice("--image=".length))));
+const videos = await Promise.all(args.filter((a) => a.startsWith("--video=")).map((a) => toUrl(a.slice("--video=".length))));
 
 try {
   let conversation: string | undefined =

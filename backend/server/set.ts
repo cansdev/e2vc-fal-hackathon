@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { SceneManifest, Vec3 } from "../shared/scene.js";
 import type { SetGeometryInput } from "./endpoints.js";
 import { moge } from "./pipeline.js";
+import { buildShell, type ShellOptions } from "./shell.js";
 
 export interface BuildSetInput {
   name: string;                    // output folder: scenes/<name>/
@@ -19,6 +20,7 @@ export interface BuildSetInput {
   simplifyError?: number;          // meshopt error bound, fraction of mesh extent; default 0.01
   maxEdgeFrac?: number;            // cull triangles with an edge longer than this fraction of depth; default 0.04
   minFacing?: number;              // cull triangles with |normal . viewRay| below this; default 0.05 (~87 deg)
+  shell?: true | ShellOptions;     // also build the room shell (PAID: one eraser call + one outpaint call, then cached)
 }
 
 type M3 = number[]; // row-major 3x3
@@ -226,6 +228,15 @@ export async function buildSet(input: BuildSetInput) {
     rollDeg: round(deg(Math.atan2(dot(upCam, r0), dot(upCam, u0)))),
   };
 
+  // Room shell behind the mesh (floor + walls + clean plate). Built from the full-resolution vertices.
+  const shell = input.shell
+    ? await buildShell({
+        outDir: join("scenes", name), plateUrl: input.moge.image_url, plateFile: await fetchAsset(input.moge.image_url, ".img"),
+        W: w, H: h, pos: Float32Array.from(pos), uv: Float32Array.from(prim.getAttribute("TEXCOORD_0")!.getArray()!),
+        cam: t, R, fxN, fyN, fetchAsset, rand: mulberry32(7),
+      }, input.shell === true ? {} : input.shell)
+    : undefined;
+
   // 4. The photo already contains its lighting: unlit material, no normals.
   prim.getAttribute("NORMAL")?.dispose();
   prim.getMaterial()!.setExtension("KHR_materials_unlit", doc.createExtension(KHRMaterialsUnlit).createUnlit()).setDoubleSided(true);
@@ -271,7 +282,7 @@ export async function buildSet(input: BuildSetInput) {
 
   const scene: Pick<SceneManifest, "version" | "set" | "safeVolume"> = {
     version: 1,
-    set: { plateUrl: input.moge.image_url, glbUrl: "set.glb", photoCamera },
+    set: { plateUrl: input.moge.image_url, glbUrl: "set.glb", ...(shell ? { shellGlbUrl: shell.glbUrl } : {}), photoCamera },
     // Yaw/pitch limits from ARCHITECTURE 3. Farther than the photo camera shows the mesh's open edges;
     // minDistM is a placeholder until the subject size is known (step 3).
     safeVolume: { maxYawDeg: 30, maxPitchDeg: 15, minDistM: 0.5, maxDistM: round(len(t), 2) },
@@ -291,6 +302,7 @@ export async function buildSet(input: BuildSetInput) {
     cull: { removedLongEdge: cull.longEdge, removedEdgeOn: cull.edgeOn, kept: cull.indices.length / 3 },
     output: { file: join(outDir, "set.glb"), bytes: glb.byteLength, vertices: fp.length / 3, triangles: fi.length / 3, boundsMin: r3(min, 2), boundsMax: r3(max, 2), trianglesWithin3cmOfFloor: floorTris },
     subjectAnchor: { plateUv: subjectUv, distanceFromPhotoCameraM: round(len(t), 2) },
+    shell: shell?.report ?? null,
     checks: {
       vertexOverlayPx: { mean: round(vSum / (fp.length / 3), 3), max: round(vMax, 3) },
       triangleTextureDriftPx: { median: round(q(0.5), 2), p95: round(q(0.95), 2), max: round(drift[drift.length - 1], 2) },

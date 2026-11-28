@@ -15,6 +15,7 @@ export interface SceneManifest {
   set: {
     plateUrl: string;          // perspective image fed to MoGe-3
     glbUrl: string;            // simplified, floor-levelled mesh
+    shellGlbUrl?: string;      // floor + wall planes with the clean plate projected on; sits behind glbUrl and shows through its holes
     // rollDeg: the photo's roll once the floor is level (position + target cannot express it).
     // Positive = camera up leans toward camera right. three.js: camera.lookAt(target); camera.rotateZ(-roll).
     photoCamera: { position: Vec3; target: Vec3; fovY: number; aspect: number; rollDeg?: number };

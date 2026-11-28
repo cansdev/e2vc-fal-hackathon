@@ -137,6 +137,46 @@ fal Agent's reading (it did not watch the clips; judgment from the spec):
   locally. Cuts are then exact by construction and each call follows one camera move.
 - On stage, show the raw proxy and the finished clip side by side.
 
+Grey-box retest, same shots, 480P (keyframe sheet: renders/loft/finish/test-orbit-grey_480P_keyframes.png):
+- Grey + NO references (request 01a22124, 122 s): camera followed, orbit and cut both present. Look is
+  invented (not our loft) and the void beside the set is painted as a blank white wall.
+- Grey + [plate] (request 01a22126, 69 s): camera followed, the room is our loft, voids are filled with
+  plausible room. This is the working recipe: GREY-BOX VIDEO + PLATE REFERENCE.
+- In both, the cut lands LATE: raw cut at frame 72, output cut at frame 80 (no refs) and 86 (plate), i.e.
+  0.33 s and 0.58 s off. One call per ad therefore does not give frame-exact cuts. For the camera-control
+  claim, finish each shot separately and join them locally (the fal Agent's fallback above).
+
+## 14. Holes are rendered as shading (project contribution)
+A single-view set has no surface where one object hid another. Those holes are exactly the region an object
+"shadows" from the photo viewpoint, so the renderer treats them as shading instead of leaving a flat colour.
+General, per frame, no per-scene tuning (web/studio.ts, `renderFrame`):
+1. Seed: every fully covered pixel gets a weight that rises steeply with its distance from the camera, so the
+   BACKGROUND around a hole dominates, never the object in front of it. Pixels touching a hole are excluded
+   (the mesh's outermost texels carry smeared edge colour).
+2. Pull-push pyramid (7 levels): weighted colours are averaged down, then pushed back up; each level keeps
+   its own colour where it has enough far-weighted data and takes the smoothly upsampled coarser level
+   elsewhere. Thin silhouette gaps close with nearby background; large holes get a smooth continuation.
+3. Shade: darkening follows a BLURRED hole mask (mip levels of coverage), deepest inside the hole and fading
+   out across its edge onto the surrounding surfaces, so no outline of the missing region survives.
+Works in both looks. The overview never fills.
+
+STATUS (28 Nov): the user rejected this look and the fal Agent, shown the frame, agreed: blur next to sharp
+objects reads as damage, and the extrapolated band where the set ends reads as a dirty lens. It is now
+opt-in (`?fill=shade`). The default (`fill=gaps`) only closes hairline silhouette gaps and leaves real holes
+a flat neutral grey, which the Agent judged better for an audience than smudges. `?fill=0` shows raw holes.
+
+Agreed direction, not built yet: a ROOM SHELL behind the MoGe mesh.
+- Fit the floor (already y = 0) plus two or three wall planes from the existing mesh.
+- Make a clean plate: mask the furniture (dilate ~15 px, include its shadows), erase with a mask-based eraser
+  (`fal-ai/bria/eraser` or `fal-ai/object-removal/mask`), and composite ONLY the masked area back onto the
+  original plate so hole edges match exactly. Not nano-banana edit: it regenerates the whole image and drifts.
+- Optionally outpaint first (`fal-ai/flux-2-pro/outpaint`) so the shell extends past the photo's left and
+  bottom edge. Outpainting keeps focal length in pixels but shifts the principal point: project with those
+  intrinsics, do not re-estimate.
+- Project the clean plate onto the shell from the photo camera. Holes then show real floor and wall with
+  nothing to align. A second MoGe run was rejected: two runs do not share scale or depth offset.
+- Until then, keep the live camera where its view stays inside the mesh, and delete stretched triangles.
+
 ## 10. Build order (stop and show results at each line)
 1. server/fal.ts + cache + logging (done in starter, fix endpoint IDs).
 2. Set pipeline: moge -> floor fit -> triangle cull -> simplify -> scene.json. Render photo-camera view and

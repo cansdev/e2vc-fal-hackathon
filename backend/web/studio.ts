@@ -6,10 +6,7 @@ import { ArrayBufferTarget, Muxer } from "mp4-muxer";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
-import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
-import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { FullScreenQuad } from "three/addons/postprocessing/Pass.js";
 import { compileShots, sampleFrame, sampleShot, SHOT_FOV_Y } from "../shared/compile";
 import type { Brief, SceneManifest, Vec3 } from "../shared/scene";
 
@@ -35,15 +32,18 @@ const loader = new GLTFLoader();
 const setMesh = (await loader.loadAsync(`/${sceneName}/${manifest.set.glbUrl}`)).scene;
 scene.add(setMesh);
 setMesh.updateMatrixWorld(true);
+// Room shell: real floor and wall behind the mesh, so its holes show the room instead of nothing. ?shell=0 hides it.
+const shellMesh = manifest.set.shellGlbUrl && qs.get("shell") !== "0" ? (await loader.loadAsync(`/${sceneName}/${manifest.set.shellGlbUrl}`)).scene : null;
+if (shellMesh) scene.add(shellMesh);
 if (look === "grey") {
   const matte = new THREE.MeshStandardMaterial({ color: 0x8c8c8c, roughness: 1, side: THREE.DoubleSide });
-  setMesh.traverse((o) => {
+  [setMesh, shellMesh].forEach((root) => root?.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     m.geometry.computeVertexNormals(); // set.glb ships without normals
     m.material = matte;
     m.receiveShadow = true;
-  });
+  }));
 }
 
 // The fitted floor is y = 0 on average; under the subject it can sit a few cm off (a rug, depth noise).
@@ -130,38 +130,124 @@ const controls = new OrbitControls(freeCam, renderer.domElement);
 controls.target.set(0, 0.6, 0);
 controls.update();
 
-// Holes: the scene clears to transparent mid-grey; the dilate pass closes thin silhouette gaps with the
-// nearest rendered colour and leaves real holes grey.
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: 4 }));
-const renderPass = new RenderPass(scene, shotCam, null, new THREE.Color(HOLE_GREY), 0);
-const dilate = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, texel: { value: new THREE.Vector2(1 / W, 1 / H) }, hole: { value: new THREE.Color(HOLE_GREY) }, radius: { value: 8 } },
-  vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
-  fragmentShader: `
-    uniform sampler2D tDiffuse; uniform vec2 texel; uniform vec3 hole; uniform float radius; varying vec2 vUv;
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      if (c.a > 0.5) { gl_FragColor = vec4((c.rgb - hole * (1.0 - c.a)) / c.a, 1.0); return; } // undo the grey mixed in at edges
-      // Morphological closing: fill only when rendered pixels sit on BOTH sides within the radius, so thin
-      // gaps close and the rims of real holes are left alone.
-      vec3 best = hole; float bestD = 1e9;
-      for (int k = 0; k < 4; k++) {
-        float a = float(k) * 0.7853982;
-        vec2 dir = vec2(cos(a), sin(a)) * texel;
-        float d1 = 0.0; float d2 = 0.0; vec3 c1 = hole; vec3 c2 = hole;
-        for (int r = 1; r <= 12; r++) {
-          if (float(r) > radius) break;
-          if (d1 == 0.0) { vec4 s = texture2D(tDiffuse, vUv + dir * float(r)); if (s.a > 0.5) { d1 = float(r); c1 = (s.rgb - hole * (1.0 - s.a)) / s.a; } }
-          if (d2 == 0.0) { vec4 s = texture2D(tDiffuse, vUv - dir * float(r)); if (s.a > 0.5) { d2 = float(r); c2 = (s.rgb - hole * (1.0 - s.a)) / s.a; } }
-        }
-        if (d1 > 0.0 && d2 > 0.0 && d1 + d2 < bestD) { bestD = d1 + d2; best = d1 < d2 ? c1 : c2; }
-      }
-      gl_FragColor = vec4(best, 1.0);
-    }`,
+// Holes (where the single-view set has no surface) are filled instead of left flat grey: a pull-push pyramid
+// spreads the surrounding colours into them, weighted toward FAR surfaces, because a hole is the background
+// an object was hiding. The fill is slightly darkened so it reads as shading behind the object.
+// ?fill=0 turns it off; the overview never fills (the void around the set should stay a void).
+// fill=gaps (default): only hairline gaps along silhouettes are closed; real holes stay a flat neutral grey.
+// fill=shade: the full blurred fill + soft shade (kept for comparison; it reads as smudges, see ARCHITECTURE 14).
+const fillMode = (["0", "gaps", "shade"].includes(qs.get("fill") ?? "") ? qs.get("fill") : "gaps") as "0" | "gaps" | "shade";
+const fillOn = fillMode !== "0";
+const GAP_LEVELS = 2; // pyramid levels used in gaps mode: closes gaps up to a few pixels wide
+renderer.setClearColor(0x000000, 0);
+const sceneRT = new THREE.WebGLRenderTarget(W, H, {
+  type: THREE.HalfFloatType, samples: 4, depthTexture: new THREE.DepthTexture(W, H),
+  generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, // mips give a blurred coverage mask for the soft shade
 });
-composer.addPass(renderPass);
-composer.addPass(dilate);
-composer.addPass(new OutputPass());
+// A pixel next to a hole counts as hole too: the mesh's outermost texels carry smeared edge colours.
+const ERODE = `
+  float eroded(sampler2D t, vec2 uv, vec2 px) {
+    float a = texture2D(t, uv).a;
+    for (int k = 0; k < 8; k++) { float ang = float(k) * 0.7853982; a = min(a, textureLod(t, uv + vec2(cos(ang), sin(ang)) * px * 1.5, 0.0).a); }
+    return a;
+  }`;
+const LEVELS = 7;
+const rt = (w: number, h: number) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+const seedRT = rt(W, H);
+const pullRT = Array.from({ length: LEVELS }, (_, i) => rt(Math.ceil(W / 2 ** (i + 1)), Math.ceil(H / 2 ** (i + 1))));
+const VERT = "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+// Seed: (colour * weight, weight). Only fully covered pixels count; weight grows steeply with distance.
+const seed = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: sceneRT.texture }, tDepth: { value: sceneRT.depthTexture }, near: { value: 0.05 }, far: { value: 200 } },
+  vertexShader: VERT,
+  fragmentShader: `
+    #include <packing>
+    uniform sampler2D tColor; uniform sampler2D tDepth; uniform float near; uniform float far; varying vec2 vUv;
+    ${ERODE}
+    void main() {
+      vec4 c = textureLod(tColor, vUv, 0.0);
+      float d = -perspectiveDepthToViewZ(texture2D(tDepth, vUv).x, near, far);
+      float w = eroded(tColor, vUv, vec2(${1 / W}, ${1 / H})) < 0.999 ? 0.0 : pow(clamp(d / 10.0, 0.05, 1.0), 3.0);
+      gl_FragColor = vec4(c.rgb * w, w);
+    }`,
+}));
+const pull = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { src: { value: null as THREE.Texture | null }, texel: { value: new THREE.Vector2() } },
+  vertexShader: VERT,
+  fragmentShader: `
+    uniform sampler2D src; uniform vec2 texel; varying vec2 vUv;
+    void main() {
+      gl_FragColor = 0.25 * (texture2D(src, vUv + vec2(-0.5, -0.5) * texel) + texture2D(src, vUv + vec2(0.5, -0.5) * texel)
+                           + texture2D(src, vUv + vec2(-0.5, 0.5) * texel) + texture2D(src, vUv + vec2(0.5, 0.5) * texel));
+    }`,
+}));
+// Push: coarse to fine. Each level keeps its own colour where it has enough far-weighted data and takes the
+// smoothly upsampled coarser level elsewhere, so the fill has no blocks or hard edges.
+const pushRT = pullRT.map((t) => rt(t.width, t.height));
+const push = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { lv: { value: null as THREE.Texture | null }, coarser: { value: null as THREE.Texture | null }, last: { value: 0 }, hole: { value: new THREE.Color(HOLE_GREY) } },
+  vertexShader: VERT,
+  fragmentShader: `
+    uniform sampler2D lv; uniform sampler2D coarser; uniform float last; uniform vec3 hole; varying vec2 vUv;
+    void main() {
+      vec4 s = texture2D(lv, vUv);
+      vec3 own = s.a > 1e-6 ? s.rgb / s.a : hole;
+      vec3 below = last > 0.5 ? hole : texture2D(coarser, vUv).rgb; // nothing coarser: the flat hole colour
+      gl_FragColor = vec4(mix(below, own, s.a > 1e-6 ? clamp(s.a / 0.004, 0.0, 1.0) : 0.0), 1.0);
+    }`,
+}));
+const composite = new FullScreenQuad(new THREE.ShaderMaterial({
+  uniforms: { tColor: { value: sceneRT.texture }, filled: { value: pushRT[0].texture }, hole: { value: new THREE.Color(HOLE_GREY) }, fill: { value: 1 }, shadeStrength: { value: fillMode === "shade" ? 0.45 : 0 } },
+  vertexShader: VERT,
+  fragmentShader: `
+    uniform sampler2D tColor; uniform sampler2D filled; uniform vec3 hole; uniform float fill; uniform float shadeStrength; varying vec2 vUv;
+    ${ERODE}
+    void main() {
+      vec4 c = textureLod(tColor, vUv, 0.0);
+      vec3 own = c.a > 0.0 ? c.rgb / c.a : vec3(0.0);
+      if (fill < 0.5) { gl_FragColor = vec4(mix(hole, own, c.a), 1.0); }
+      else {
+        // Shade, not a cut-out: the darkening follows a BLURRED hole mask, so it is deepest inside a hole and
+        // fades out across its edge onto the surfaces around it. No silhouette of the missing region survives.
+        float cover = (textureLod(tColor, vUv, 3.0).a + textureLod(tColor, vUv, 4.0).a + textureLod(tColor, vUv, 5.0).a) / 3.0;
+        float shade = 1.0 - shadeStrength * smoothstep(0.0, 0.75, 1.0 - cover);
+        float a = eroded(tColor, vUv, vec2(${1 / W}, ${1 / H}));
+        gl_FragColor = vec4(mix(texture2D(filled, vUv).rgb, own, a) * shade, 1.0);
+      }
+      #include <colorspace_fragment>
+    }`,
+}));
+function renderFrame(camera: THREE.PerspectiveCamera, fill: boolean) {
+  renderer.setRenderTarget(sceneRT);
+  renderer.render(scene, camera);
+  if (fill) {
+    (seed.material as THREE.ShaderMaterial).uniforms.near.value = camera.near;
+    (seed.material as THREE.ShaderMaterial).uniforms.far.value = camera.far;
+    renderer.setRenderTarget(seedRT);
+    seed.render(renderer);
+    const u = (pull.material as THREE.ShaderMaterial).uniforms;
+    let src = seedRT;
+    for (const dst of pullRT) {
+      u.src.value = src.texture;
+      u.texel.value.set(1 / src.width, 1 / src.height);
+      renderer.setRenderTarget(dst);
+      pull.render(renderer);
+      src = dst;
+    }
+    const p = (push.material as THREE.ShaderMaterial).uniforms;
+    const top = (fillMode === "shade" ? LEVELS : GAP_LEVELS) - 1;
+    for (let i = top; i >= 0; i--) {
+      p.lv.value = pullRT[i].texture;
+      p.coarser.value = i === top ? null : pushRT[i + 1].texture;
+      p.last.value = i === top ? 1 : 0;
+      renderer.setRenderTarget(pushRT[i]);
+      push.render(renderer);
+    }
+  }
+  (composite.material as THREE.ShaderMaterial).uniforms.fill.value = fill ? 1 : 0;
+  renderer.setRenderTarget(null);
+  composite.render(renderer);
+}
 
 // ---- camera paths, seen from outside (debug overlay; only drawn in the overview) ----
 const overlay = new THREE.Group();
@@ -199,8 +285,7 @@ function draw(f: number) {
   shotCam.updateProjectionMatrix();
   marker.position.set(...c.position);
   overlay.visible = view === "overview";
-  renderPass.camera = view === "overview" ? freeCam : shotCam;
-  composer.render();
+  renderFrame(view === "overview" ? freeCam : shotCam, fillOn && view === "shot");
   $<HTMLInputElement>("frame").value = String(f);
   $("clock").textContent = `${c.shot.id}  f${f}/${totalFrames - 1}  ${(f / FPS).toFixed(2)}s`;
   return c;

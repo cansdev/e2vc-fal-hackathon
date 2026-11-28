@@ -54,6 +54,71 @@
     ],
     "distanceFromPhotoCameraM": 5.65
   },
+  "shell": {
+    "walls": [
+      {
+        "normal": [
+          -0.82,
+          0,
+          0.572
+        ],
+        "distanceFromSubjectM": 4.04,
+        "heightM": 1.58,
+        "widthM": 5.22,
+        "inlierShare": 0.269
+      },
+      {
+        "normal": [
+          0.523,
+          0,
+          0.852
+        ],
+        "distanceFromSubjectM": 3.36,
+        "heightM": 1.45,
+        "widthM": 2.73,
+        "inlierShare": 0.176
+      },
+      {
+        "normal": [
+          0.533,
+          0,
+          0.846
+        ],
+        "distanceFromSubjectM": 3.09,
+        "heightM": 2.13,
+        "widthM": 3.63,
+        "inlierShare": 0.106
+      },
+      {
+        "normal": [
+          -0.846,
+          0,
+          0.533
+        ],
+        "distanceFromSubjectM": 3.6,
+        "heightM": 1.8,
+        "widthM": 4.23,
+        "inlierShare": 0.081
+      }
+    ],
+    "furnitureMaskShare": 0.307,
+    "eraser": "bria",
+    "outpaintPx": {
+      "left": 300,
+      "right": 300,
+      "top": 80,
+      "bottom": 220
+    },
+    "texture": {
+      "width": 1800,
+      "height": 927
+    },
+    "mesh": {
+      "vertices": 30125,
+      "triangles": 59520,
+      "bytes": 1777992
+    }
+  },
   "checks": {
     "vertexOverlayPx": {
       "mean": 0.09,
