@@ -6,10 +6,10 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { SceneManifest } from "../shared/scene";
 
 type Manifest = Pick<SceneManifest, "set" | "safeVolume"> & { generated?: { kind?: "panorama"; prompt: string; stillUrl: string } };
-interface SceneRow { name: string; prompt: string | null; hasSplat: boolean; building: boolean; stage: string | null; error: string | null }
+type Kind = "sweep" | "panorama";
+interface SceneRow { name: string; prompt: string | null; kind: Kind; hasSplat: boolean; building: boolean; stage: string | null; error: string | null }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
-const STAGES = ["still", "depth", "video", "cameras", "splat", "set"];
 
 // ---- viewer ----
 const main = document.querySelector("main")!;
@@ -174,7 +174,10 @@ async function loadScene(name: string) {
   // Optional start view for links and checks: ?az=<deg>&el=<deg>&dist=<m> (around the product spot).
   const q = new URLSearchParams(location.search);
   if (q.get("free") === "1") { $<HTMLInputElement>("limit").checked = false; applyLimits(); }
-  if (isLook() && (q.has("yaw") || q.has("pitch"))) { // ?yaw=<deg>&pitch=<deg>: turn the head, 0 = facing the product spot
+  if (isLook() && (q.has("yaw") || q.has("pitch") || q.has("step"))) {
+    // ?yaw=<deg>&pitch=<deg>: turn the head, 0 = facing the product spot. ?step=<forward m>,<right m>: walk first.
+    const [fwd = 0, right = 0] = (q.get("step") ?? "").split(",").map(Number);
+    camera.position.add(new THREE.Vector3(-Math.sin(look.yaw) * fwd + Math.cos(look.yaw) * right, 0, -Math.cos(look.yaw) * fwd - Math.sin(look.yaw) * right));
     look.yaw += THREE.MathUtils.degToRad(Number(q.get("yaw") ?? 0));
     look.pitch = THREE.MathUtils.degToRad(Number(q.get("pitch") ?? 0));
     aimLook();
@@ -196,7 +199,7 @@ async function refreshList() {
   const ul = $("scenes");
   ul.replaceChildren(...scenes.filter((s) => s.hasSplat || s.building || s.error).map((s) => {
     const li = document.createElement("li"), b = document.createElement("button"), small = document.createElement("small");
-    b.textContent = s.name + (s.building ? " (building)" : s.error ? " (failed)" : "");
+    b.textContent = (s.kind === "panorama" ? "360° · " : "") + s.name + (s.building ? " (building)" : s.error ? " (failed)" : "");
     small.textContent = s.prompt ?? "";
     b.append(small);
     b.disabled = !s.hasSplat;
@@ -209,10 +212,17 @@ async function refreshList() {
 }
 
 // ---- building a scene ----
-function showProgress(stage: string | null) {
+function showProgress(stage: string | null, kind: Kind = "sweep") {
   $("progress").hidden = false;
-  const at = STAGES.indexOf(stage ?? "");
-  document.querySelectorAll<HTMLLIElement>("#steps li").forEach((li, k) => {
+  // A 360 scene has no video and no camera recovery: those two steps are not shown for it.
+  const steps = [...document.querySelectorAll<HTMLLIElement>("#steps li")];
+  for (const li of steps) {
+    li.hidden = kind === "panorama" && (li.dataset.stage === "video" || li.dataset.stage === "cameras");
+    const label = li.dataset[kind];
+    if (label) li.textContent = label;
+  }
+  const shown = steps.filter((li) => !li.hidden), at = shown.findIndex((li) => li.dataset.stage === stage);
+  shown.forEach((li, k) => {
     li.classList.toggle("ok", stage === "done" || (at >= 0 && k < at));
     li.classList.toggle("now", k === at);
   });
@@ -230,7 +240,7 @@ async function follow(name: string) {
     for (;;) {
       const st = await fetch(`/${name}/status.json?t=${Date.now()}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
       if (st) {
-        showProgress(st.stage);
+        showProgress(st.stage, st.kind ?? "sweep");
         if (st.error) throw new Error(st.error);
         if (st.done) break;
       }
@@ -246,11 +256,11 @@ async function follow(name: string) {
 $("go").addEventListener("click", async () => {
   const prompt = $<HTMLTextAreaElement>("prompt").value.trim();
   $("error").textContent = "";
-  const res = await fetch("/api/scene", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt }) });
+  const res = await fetch("/api/scene", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ prompt, mode: document.querySelector<HTMLInputElement>("input[name=mode]:checked")!.value }) });
   const body = await res.json();
   if (!res.ok && !body.name) return showError(body.error);
   if (body.existing) return loadScene(body.name).catch(showError);
-  showProgress("queued");
+  showProgress("queued", body.kind);
   follow(body.name).catch(showError);
 });
 $("limit").addEventListener("change", applyLimits);
@@ -261,5 +271,5 @@ $("home").addEventListener("click", home);
 const scenes = await refreshList();
 const wanted = new URLSearchParams(location.search).get("scene");
 const building = scenes.find((s) => s.building);
-if (building) { showProgress(building.stage); follow(building.name).catch(showError); }
+if (building) { showProgress(building.stage, building.kind); follow(building.name).catch(showError); }
 else if (wanted && scenes.some((s) => s.name === wanted && s.hasSplat)) loadScene(wanted).catch(showError);

@@ -4,16 +4,17 @@
   "kind": "panorama",
   "splat": {
     "file": "scenes\\pano-living\\scene.ply",
-    "gaussians": 1393420,
-    "megabytes": 94.8,
+    "gaussians": 1501446,
+    "megabytes": 102.1,
     "perView": {
-      "front": 228954,
-      "right": 232381,
-      "back": 228241,
-      "left": 233187,
-      "up": 236167,
-      "down": 234490
-    }
+      "front": 318436,
+      "right": 260286,
+      "back": 322587,
+      "left": 206249,
+      "up": 70410,
+      "down": 323478
+    },
+    "edgePixelsFilled": 117672
   },
   "views": [
     {

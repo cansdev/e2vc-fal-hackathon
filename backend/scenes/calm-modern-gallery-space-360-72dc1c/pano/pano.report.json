@@ -1,0 +1,22 @@
+{
+  "name": "calm-modern-gallery-space-360-72dc1c",
+  "url": "https://v3b.fal.media/files/b/0ab44521/IDucCZtMWb_TOGbi8LIUJ.png",
+  "size": "2048x1024",
+  "lora": "https://huggingface.co/Akbartus/Flux360-LORA/resolve/main/equirectangular_flux_lora_v3_000003072.safetensors",
+  "requestId": "01a221cc-320c-7b22-96a9-5a028fd42d63",
+  "seconds": 19,
+  "seam": {
+    "edgeDifference": 0.4,
+    "typicalNeighbourDifference": 0.6,
+    "ratio": 0.8
+  },
+  "faces": {
+    "front": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\front.png",
+    "right": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\right.png",
+    "back": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\back.png",
+    "left": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\left.png",
+    "up": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\up.png",
+    "down": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\down.png"
+  },
+  "dir": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano"
+}

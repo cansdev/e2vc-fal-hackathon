@@ -38,6 +38,36 @@ Step 5 has two layers, both written as flat oriented Gaussians (surfels) sized t
 
 There is no training step. A trained splat would be more complete; this takes under a minute and installs nothing.
 
+## 360 mode: a room you stand inside
+
+    npm run stage -- scenePano "@inputs/scene-pano-test.json"
+
+Also free from `cache-shared/` (it writes `scenes/pano-living/`, 1,501,446 Gaussians, 102 MB). A new prompt
+costs about $0.20 and takes 1 to 2 minutes. The viewer starts at the point the panorama was taken from and
+can look in every direction; the same `scene.json`, `set.glb` and world frame as the sweep mode.
+
+| Step | Model | File |
+|---|---|---|
+| 1. Prompt -> one 2048x1024 equirectangular panorama | `fal-ai/flux-lora` + a public 360 LoRA | `server/scenePano.ts` |
+| 2. Close the left/right seam (24-column cross-fade, no model) | local | same |
+| 3. Upscale 2x, keeping the wrap-around | `fal-ai/seedvr/upscale/image/seamless` | same |
+| 4. Cut six 100-degree views (front, right, back, left, up, down); metric depth of each | `microsoft/moge-3`, six calls, `fov_x: 100` | same |
+| 5. One scale per view from the 10-degree bands neighbouring views share | local | same |
+| 6. Gaussians from each view's own 90-degree cube face; `set.glb` from the front view | local | same, `buildSet` |
+
+Step 6 details that matter:
+- Colour comes from the upscaled panorama at twice the depth resolution (1152 px per face).
+- Evenly coloured 4x4 and 2x2 pixel blocks on one surface become one Gaussian, so plain walls stay cheap.
+- `fillEdges`: the empty band the depth map leaves around every silhouette is handed back to the surface on
+  either side, chosen by colour. Without it every plant and lamp has a halo of background colour.
+
+Limits of this mode:
+- Exact only from the centre. Walking shows a gap behind each piece of furniture, as wide as the parallax.
+- The six depth maps are fitted with one scale each. In a room with little texture they disagree by more
+  than a scale (the gallery test: floors tilted up to 15 degrees between views), which shows as steps at the
+  view borders once you walk. `build.report.json` -> `views[].overlapAgreementP90overP10` is the measure.
+- Softer than the sweep mode: 2048 px of panorama cover the whole sphere.
+
 ## World frame
 
 Same as the rest of the project: metres, Y up, floor at y = 0, the product spot at the origin, the still's
@@ -81,11 +111,15 @@ and the mesh, so `scene.ply` and `set.glb` line up.
 
     npm run web        # then open http://localhost:5173/scene.html
 
-Type a description, press Generate, watch the six build steps, then orbit the result. Built scenes are listed
-and load for free; a prompt that was already built is recognised and not paid for again.
+Type a description, choose "Room you stand in" (360, the default) or "Stage view" (the sweep), press Generate,
+watch the build steps, then look around. Built scenes are listed and load for free; a prompt that was already
+built is recognised and not paid for again.
 - `web/scene.html`, `web/scene.ts`: the page. Splat rendering is Spark (`@sparkjsdev/spark`) inside three.js.
-- `web/vite.config.ts`: `GET /api/scenes` lists scene folders; `POST /api/scene {prompt}` starts `sceneBuild`
-  as a child process, one at a time, and the page polls `/<name>/status.json`. The fal key stays on the server.
+- `web/vite.config.ts`: `GET /api/scenes` lists scene folders; `POST /api/scene {prompt, mode}` starts
+  `scenePano` (`mode: "room360"`, default) or `sceneBuild` (`mode: "stage"`) as a child process, one at a
+  time, and the page polls `/<name>/status.json`. The fal key stays on the server.
+- A 360 scene opens at the panorama's own viewpoint: drag to look, W A S D or scroll to walk, Q / E down / up.
+  `?scene=<name>&yaw=<deg>&pitch=<deg>&step=<forward m>,<right m>` sets the view from the URL.
 - The start view is the generated image's own camera and lens. With "stay inside the captured range" on, the
   orbit is limited to +-30 degrees, up to 10 degrees higher, and no farther back than the start; panning is
   off. Areas nothing captured show as neutral grey.

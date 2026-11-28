@@ -113,9 +113,12 @@ export async function run<T = unknown>(
  *  Cached by file content, so the same bytes always give the same URL and model calls on it stay cacheable. */
 export async function upload(path: string, mime: string): Promise<string> {
   const buf = await readFile(path);
-  const dir = join(CACHE_DIR, "uploads");
-  const file = join(dir, createHash("sha256").update(buf).digest("hex") + ".json");
-  if (existsSync(file)) return (JSON.parse(readFileSync(file, "utf8")) as { url: string }).url;
+  const dir = join(CACHE_DIR, "uploads"), name = createHash("sha256").update(buf).digest("hex") + ".json";
+  const file = join(dir, name);
+  // cache-shared/uploads is committed: a teammate gets the SAME url for the same bytes, so the model calls
+  // made on that url are found in cache-shared too.
+  const known = [file, join(SHARED_CACHE_DIR, "uploads", name)].find((f) => existsSync(f));
+  if (known) return (JSON.parse(readFileSync(known, "utf8")) as { url: string }).url;
   if (isDemo()) throw new Error(`DEMO=1 and ${path} has not been uploaded before`);
   const url = await fal.storage.upload(new Blob([buf], { type: mime }));
   mkdirSync(dir, { recursive: true });

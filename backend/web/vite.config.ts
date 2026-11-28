@@ -52,7 +52,7 @@ const sceneApi: Plugin = {
         const status = read(join(dir, d.name, "status.json")), scene = read(join(dir, d.name, "scene.json"));
         return {
           name: d.name, prompt: status?.prompt ?? scene?.generated?.prompt ?? null, hasSplat: existsSync(join(dir, d.name, "scene.ply")),
-          building: running?.name === d.name, stage: status?.stage ?? null, error: status?.error ?? null, updatedAt: status?.updatedAt ?? null,
+          kind: scene?.generated?.kind ?? status?.kind ?? "sweep", building: running?.name === d.name, stage: status?.stage ?? null, error: status?.error ?? null, updatedAt: status?.updatedAt ?? null,
         };
       });
       json(res, 200, { scenes: list, building: running?.name ?? null });
@@ -63,21 +63,25 @@ const sceneApi: Plugin = {
       const chunks: Buffer[] = [];
       req.on("data", (c: Buffer) => chunks.push(c));
       req.on("end", () => {
-        let body: { prompt?: string; seed?: number };
+        let body: { prompt?: string; seed?: number; mode?: string };
         try { body = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return json(res, 400, { error: "body must be JSON" }); }
         const prompt = (body.prompt ?? "").trim();
         if (prompt.length < 10 || prompt.length > 2000) return json(res, 400, { error: "describe the scene in 10 to 2000 characters" });
         if (running) return json(res, 409, { error: `"${running.name}" is still being built; one scene at a time`, name: running.name });
         const seed = Number.isInteger(body.seed) ? (body.seed as number) : 1;
         const words = prompt.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter((w) => w.length > 2).slice(0, 4).join("-");
-        const name = `${words || "scene"}-${createHash("sha256").update(`${prompt}|${seed}`).digest("hex").slice(0, 6)}`;
+        // room360: a panorama, you stand inside and can look anywhere (scenePano). stage: one image plus a
+        // +-30 degree sweep, sharper but only what is in front of the camera (sceneBuild).
+        const mode = body.mode === "stage" ? "stage" : "room360";
+        const stage = mode === "stage" ? "sceneBuild" : "scenePano";
+        const name = `${words || "scene"}-${mode === "stage" ? "" : "360-"}${createHash("sha256").update(`${prompt}|${seed}`).digest("hex").slice(0, 6)}`;
         const dir = join(ROOT, "scenes", name);
         if (existsSync(join(dir, "scene.ply"))) return json(res, 200, { name, existing: true });
         mkdirSync(dir, { recursive: true });
         writeFileSync(join(dir, "input.json"), JSON.stringify({ name, prompt, seed }, null, 2));
-        writeFileSync(join(dir, "status.json"), JSON.stringify({ name, prompt, done: false, error: null, stage: "queued", message: "Queued", startedAt: new Date().toISOString() }, null, 2));
+        writeFileSync(join(dir, "status.json"), JSON.stringify({ name, prompt, kind: mode === "stage" ? "sweep" : "panorama", done: false, error: null, stage: "queued", message: "Queued", startedAt: new Date().toISOString() }, null, 2));
         const log = openSync(join(dir, "build.log"), "w");
-        const child = spawn(process.execPath, [join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"), "server/cli.ts", "sceneBuild", `@scenes/${name}/input.json`],
+        const child = spawn(process.execPath, [join(ROOT, "node_modules", "tsx", "dist", "cli.mjs"), "server/cli.ts", stage, `@scenes/${name}/input.json`],
           { cwd: ROOT, stdio: ["ignore", log, log], windowsHide: true });
         running = { name, child };
         child.on("exit", (code) => {
@@ -85,7 +89,7 @@ const sceneApi: Plugin = {
           if (code !== 0 && !status?.done) writeFileSync(join(dir, "status.json"), JSON.stringify({ ...status, done: true, stage: "error", error: `the build stopped (exit ${code}); see scenes/${name}/build.log` }, null, 2));
           running = null;
         });
-        json(res, 202, { name, existing: false });
+        json(res, 202, { name, existing: false, kind: mode === "stage" ? "sweep" : "panorama" });
       });
     });
   },

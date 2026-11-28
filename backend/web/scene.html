@@ -19,6 +19,9 @@
       button.primary { background: var(--accent); border-color: var(--accent); color: #0b1220; font-weight: 600; width: 100%; }
       button:disabled { opacity: 0.5; cursor: default; }
       .cost { font-size: 12px; margin-top: 6px; }
+      .modes { display: grid; gap: 6px; margin-top: 10px; font-size: 13px; }
+      .modes label { display: flex; gap: 8px; align-items: baseline; color: var(--dim); }
+      .modes b { color: #e6e9ee; font-weight: 600; }
       ol#steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
       ol#steps li { display: flex; gap: 8px; align-items: baseline; color: var(--dim); }
       ol#steps li::before { content: "○"; width: 1em; }
@@ -52,14 +55,18 @@
       <div>
         <h2>Describe the scene</h2>
         <textarea id="prompt" placeholder="A large, open Scandinavian living room. Light oak plank floor. White plaster walls, one wall of pale brick. A low grey sofa against the left wall, a wooden sideboard and plants against the back wall. Large windows on the right."></textarea>
+        <div class="modes">
+          <label><input type="radio" name="mode" value="room360" checked /> <span><b>Room you stand in</b> · look anywhere, 360°. Softer. About $0.20, 1 to 2 minutes.</span></label>
+          <label><input type="radio" name="mode" value="stage" /> <span><b>Stage view</b> · sharper, but only what is in front of the camera (±30°). About $0.60, 3 to 4 minutes.</span></label>
+        </div>
         <button id="go" class="primary" style="margin-top: 10px">Generate scene</button>
-        <p class="cost">Each new scene costs about $0.60 in fal calls and takes 3 to 4 minutes. A prompt you have already built loads for free.</p>
+        <p class="cost">A prompt you have already built loads for free.</p>
       </div>
       <div id="progress" hidden>
         <h2>Building</h2>
         <ol id="steps">
-          <li data-stage="still">Room image from the prompt</li>
-          <li data-stage="depth">Depth, floor and scale</li>
+          <li data-stage="still" data-sweep="Room image from the prompt" data-panorama="360° panorama of the room">Room image from the prompt</li>
+          <li data-stage="depth" data-sweep="Depth, floor and scale" data-panorama="Depth in six directions">Depth, floor and scale</li>
           <li data-stage="video">Filming the room along the capture path</li>
           <li data-stage="cameras">Cameras and depth for each frame</li>
           <li data-stage="splat">Gaussian splat</li>

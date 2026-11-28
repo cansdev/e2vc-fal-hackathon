@@ -70,6 +70,58 @@ export function cutFace(pano: Buffer, pw: number, ph: number, R: M3, size: numbe
   return out;
 }
 
+/** A depth map is soft at silhouettes where the picture is sharp, so dropFlyers leaves an empty band around
+ *  every plant, lamp and sofa edge: a halo of background colour. Hand each empty pixel back to one of the two
+ *  surfaces beside it: the nearer one when the pixel's colour is clearly closer to it, otherwise the farther
+ *  one, continued as a plane (1/depth is linear along an image line). From the centre the result is the
+ *  panorama itself; no pixels are invented. Grid in the view's own frame: pixel (x, y) lies on the ray
+ *  tanHalf * (u, v, -1). Returns how many pixels were filled. */
+export function fillEdges(g: Grid, tanHalf: number, reach = 24) {
+  const { W, H } = g, valid = Uint8Array.from(g.ok);
+  const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]];
+  const inside = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H && valid[y * W + x] === 1;
+  const depth = (x: number, y: number) => -g.P[(y * W + x) * 3 + 2];
+  let filled = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const p = y * W + x;
+    if (valid[p]) continue;
+    // The first surface met in each of eight directions.
+    type Side = { z: number; plane: number; col: number };
+    let near = null as Side | null, far = null as Side | null;
+    for (const [dx, dy] of dirs) {
+      for (let s = 1; s <= reach; s++) {
+        const qx = x + dx * s, qy = y + dy * s;
+        if (qx < 0 || qy < 0 || qx >= W || qy >= H) break;
+        if (!valid[qy * W + qx]) continue;
+        const z = depth(qx, qy);
+        // Slope of 1/depth measured a little away from the edge, where the depth map is no longer bent.
+        let plane = z;
+        if (inside(qx + dx * 2, qy + dy * 2) && inside(qx + dx * 8, qy + dy * 8)) {
+          const a = 1 / depth(qx + dx * 2, qy + dy * 2), b = 1 / depth(qx + dx * 8, qy + dy * 8);
+          plane = 1 / Math.min(1.12 / z, Math.max(0.88 / z, 1 / z + ((a - b) / 6) * s));
+        }
+        const col = inside(qx + dx * 2, qy + dy * 2) ? (qy + dy * 2) * W + qx + dx * 2 : qy * W + qx;
+        const cand = { z, plane, col };
+        if (!near || z < near.z) near = cand;
+        if (!far || z > far.z) far = cand;
+        break;
+      }
+    }
+    if (!near || !far) continue;
+    let z = far.plane;
+    if (near.z * 1.04 < far.z) {
+      const d = (q: number) => Math.abs(g.C[p * 3] - g.C[q * 3]) + Math.abs(g.C[p * 3 + 1] - g.C[q * 3 + 1]) + Math.abs(g.C[p * 3 + 2] - g.C[q * 3 + 2]);
+      if (d(near.col) < 0.6 * d(far.col)) z = near.z;
+    }
+    g.P[p * 3] = ((x + 0.5) / W - 0.5) * 2 * tanHalf * z;
+    g.P[p * 3 + 1] = -((y + 0.5) / H - 0.5) * 2 * tanHalf * z;
+    g.P[p * 3 + 2] = -z;
+    g.ok[p] = 1;
+    filled++;
+  }
+  return filled;
+}
+
 /** Step 1 + 2 only: the panorama, its six views, and how well its left and right edges meet. */
 export async function panoGenerate(i: PanoInput) {
   const dir = join("scenes", i.name, "pano");
@@ -127,6 +179,15 @@ export async function scenePano(i: PanoInput) {
   try {
     const { pano, pw, ph, url, dir, report: panoReport } = await panoGenerate(i);
 
+    // Sharper colour for 2 cents: upscale the panorama with an upscaler that keeps it tileable, so the wrap-around
+    // seam stays closed. Depth still comes from the original resolution; only the colours get finer.
+    writeStatus(i.name, { stage: "depth", message: "Sharpening the panorama" });
+    const K = 2;
+    const up = await run<{ image: { url: string } }>("scene_pano_upscale", "fal-ai/seedvr/upscale/image/seamless", {
+      image_url: await upload(join(dir, "pano.png"), "image/png"), upscale_mode: "factor", upscale_factor: K, output_format: "png", seed: 1,
+    });
+    const hi = await sharp(await fetchAsset(up.data.image.url, ".png")).resize(pw * K, ph * K, { fit: "fill" }).removeAlpha().raw().toBuffer();
+
     // Depth for six views, lens given. Size: about the panorama's own resolution over 100 degrees.
     writeStatus(i.name, { stage: "depth", message: "Measuring depth in six directions" });
     const F = Math.round(((pw / 360) * FACE_FOV) / 16) * 16, tanHalf = Math.tan(rad(FACE_FOV) / 2);
@@ -145,7 +206,7 @@ export async function scenePano(i: PanoInput) {
         const p = Math.min(F - 1, Math.floor(uv[k * 2 + 1] * F)) * F + Math.min(F - 1, Math.floor(uv[k * 2] * F));
         P[p * 3] = pos[k * 3]; P[p * 3 + 1] = pos[k * 3 + 1]; P[p * 3 + 2] = pos[k * 3 + 2]; ok[p] = 1;
       }
-      return { ...f, rgb, P, ok, mogeInput, requestId: d.requestId, scale: 1, agreement: 1, samples: 0 };
+      return { ...f, rgb, hiRgb: cutFace(hi, pw * K, ph * K, f.R, F * K), P, ok, mogeInput, requestId: d.requestId, scale: 1, agreement: 1, samples: 0 };
     }));
 
     // One scale per view. MoGe is metric per image but each image gets its own guess; neighbouring views share
@@ -198,17 +259,44 @@ export async function scenePano(i: PanoInput) {
     // Each direction belongs to exactly one view: the 90-degree core of its cube face.
     const out: Surfels = { pos: [], col: [], scale: [], quat: [] };
     const perView: Record<string, number> = {};
+    let edgeFilled = 0;
     for (const v of views) {
-      const g: Grid = { W: F, H: F, P: new Float32Array(F * F * 3), C: new Uint8Array(v.rgb), ok: new Uint8Array(F * F) };
-      for (let p = 0; p < F * F; p++) {
-        if (!v.ok[p]) continue;
-        const c: Vec3 = [v.P[p * 3], v.P[p * 3 + 1], v.P[p * 3 + 2]];
-        if (-c[2] <= 0 || Math.max(Math.abs(c[0]), Math.abs(c[1])) / -c[2] > 1.004) continue;
-        const w = mv(v.R, [c[0] * v.scale, c[1] * v.scale, c[2] * v.scale]); // the front view's frame = the panorama frame
-        g.P[p * 3] = w[0]; g.P[p * 3 + 1] = w[1]; g.P[p * 3 + 2] = w[2]; g.ok[p] = 1;
+      // Colour grid at K times the depth grid. A colour pixel takes its position from the four depth pixels around
+      // it when they lie on one surface, else from the nearest one: detail in colour, no invented geometry.
+      const G = F * K;
+      const g: Grid = { W: G, H: G, P: new Float32Array(G * G * 3), C: new Uint8Array(v.hiRgb), ok: new Uint8Array(G * G) };
+      const r = (p: number) => Math.hypot(v.P[p * 3], v.P[p * 3 + 1], v.P[p * 3 + 2]);
+      for (let Y = 0; Y < G; Y++) for (let X = 0; X < G; X++) {
+        const gx = (X + 0.5) / K - 0.5, gy = (Y + 0.5) / K - 0.5;
+        const x0 = Math.max(0, Math.min(F - 2, Math.floor(gx))), y0 = Math.max(0, Math.min(F - 2, Math.floor(gy)));
+        const ax = Math.max(0, Math.min(1, gx - x0)), ay = Math.max(0, Math.min(1, gy - y0));
+        const p00 = y0 * F + x0, p10 = p00 + 1, p01 = p00 + F, p11 = p01 + 1;
+        let c: Vec3 | null = null;
+        if (v.ok[p00] && v.ok[p10] && v.ok[p01] && v.ok[p11]) {
+          const r0 = r(p00), r1 = r(p10), r2 = r(p01), r3 = r(p11);
+          if (Math.max(r0, r1, r2, r3) < 1.04 * Math.min(r0, r1, r2, r3)) {
+            const w = [(1 - ax) * (1 - ay), ax * (1 - ay), (1 - ax) * ay, ax * ay], ps = [p00, p10, p01, p11];
+            c = [0, 0, 0];
+            for (let k = 0; k < 4; k++) for (let a = 0; a < 3; a++) c[a] += v.P[ps[k] * 3 + a] * w[k];
+          }
+        }
+        if (!c) { const pn = (ay < 0.5 ? y0 : y0 + 1) * F + (ax < 0.5 ? x0 : x0 + 1); if (v.ok[pn]) c = [v.P[pn * 3], v.P[pn * 3 + 1], v.P[pn * 3 + 2]]; }
+        if (!c || -c[2] <= 0) continue;
+        const p = Y * G + X;
+        g.P[p * 3] = c[0]; g.P[p * 3 + 1] = c[1]; g.P[p * 3 + 2] = c[2]; g.ok[p] = 1;
       }
       dropFlyers(g, 0.04);
-      perView[v.name] = emit(g, () => true, toWorld, 0.004, out);
+      edgeFilled += fillEdges(g, tanHalf);
+      // Into the panorama frame (= the front view's frame), keeping only this view's own cube face.
+      for (let p = 0; p < G * G; p++) {
+        if (!g.ok[p]) continue;
+        const c: Vec3 = [g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]];
+        if (Math.max(Math.abs(c[0]), Math.abs(c[1])) / -c[2] > 1.002) { g.ok[p] = 0; continue; }
+        const w = mv(v.R, [c[0] * v.scale, c[1] * v.scale, c[2] * v.scale]);
+        g.P[p * 3] = w[0]; g.P[p * 3 + 1] = w[1]; g.P[p * 3 + 2] = w[2];
+      }
+      // Plain walls and ceilings: one Gaussian per block of evenly coloured pixels instead of one per pixel.
+      perView[v.name] = emit(g, () => true, toWorld, 0.003, out, 6);
     }
     const bytes = writeSplatPly(join(outDir, "scene.ply"), out);
 
@@ -224,7 +312,7 @@ export async function scenePano(i: PanoInput) {
     const round = (x: number, d = 3) => Number(x.toFixed(d));
     const result = {
       name: i.name, prompt: i.prompt, kind: "panorama",
-      splat: { file: join(outDir, "scene.ply"), gaussians: out.pos.length / 3, megabytes: round(bytes / 1e6, 1), perView },
+      splat: { file: join(outDir, "scene.ply"), gaussians: out.pos.length / 3, megabytes: round(bytes / 1e6, 1), perView, edgePixelsFilled: edgeFilled },
       views: views.map((v) => ({ name: v.name, scale: round(v.scale), overlapAgreementP90overP10: round(v.agreement), overlapSamples: v.samples, requestId: v.requestId })),
       viewSizePx: F, cameraHeightM: round(floor.d, 2), panorama: panoReport, set: { triangles: set.output.triangles },
     };
