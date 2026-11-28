@@ -115,7 +115,7 @@ const video = createVideoPanel({
 // One control in the top bar, per room: "move furniture" when the pieces are on this machine; "Rebuild furniture"
 // when the room was split before (the stored results make it free); "Split into furniture" (paid, two clicks)
 // for a room never split; the running step while a build runs.
-type FurnitureStatus = { split: boolean; files: boolean; objects: number; stored: boolean; canBuild: boolean; python: string; running: boolean; build?: { state: string; step: string; k: number; n: number; error?: string } | null };
+type FurnitureStatus = { split: boolean; files: boolean; objects: number; stored: boolean; canBuild: boolean; python: string; running: boolean; build?: { state: string; step: string; k: number; n: number; started?: number; error?: string } | null };
 const furnitureLink = $<HTMLAnchorElement>("furniture"), furnitureBtn = $<HTMLButtonElement>("furnitureBuild");
 let furnitureScene = "", furnitureTimer = 0, furnitureStatus: FurnitureStatus | null = null;
 async function furnitureFor(name: string) {
@@ -129,8 +129,9 @@ async function furnitureFor(name: string) {
   if (s.running) {
     furnitureBtn.hidden = false;
     furnitureBtn.disabled = true;
-    furnitureBtn.textContent = `Furniture ${s.build?.k ?? 0}/${s.build?.n ?? 6}: ${s.build?.step ?? "starting"}…`;
-    furnitureBtn.title = `Building the furniture of this room. The log is in scenes/${name}/objects/build.log.`;
+    const t = s.build?.started ? Math.max(0, Math.round((Date.now() - s.build.started) / 1000)) : 0;
+    furnitureBtn.textContent = `Furniture ${s.build?.k ?? 0}/${s.build?.n ?? 6}: ${s.build?.step ?? "starting"}… ${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+    furnitureBtn.title = `Building the furniture of this room: usually 10 to 15 minutes. Finding the furniture on the GPU is the longest step (about 6 minutes for a 360 room on an RTX 3050, more the first time while the models download). You can keep working. The log is in scenes/${name}/objects/build.log.`;
     furnitureTimer = window.setTimeout(() => furnitureFor(name), 3000);
     return;
   }
