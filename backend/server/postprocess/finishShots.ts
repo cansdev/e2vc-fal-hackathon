@@ -17,7 +17,7 @@ import { finishRender, sound } from "../pipeline.js";
 export interface FinishShotsInput {
   render: string;                    // renders/<scene>/<name>.json from the exporter; the mp4 sits beside it
   video?: string;                    // raw mp4, if it is not <render>.mp4
-  reference_image_urls?: string[];   // identical for every shot
+  reference_image_urls?: string[];   // identical for every shot; URLs or local image paths (uploaded)
   prompt?: string;                   // identical for every shot; what the proxies represent, no camera words
   resolution?: FinishInput["resolution"]; // default 480P (dev). 768P is the model's native size
   padToS?: number;                   // hold the last frame so every clip is at least this long, trim afterwards.
@@ -59,6 +59,10 @@ export async function finishShots(i: FinishShotsInput) {
   const work = join(outDir, `${name}_${resolution}_shots`);
   mkdirSync(work, { recursive: true });
   const tag = i.tag ? `-${i.tag}` : "";
+  // References may be local files (e.g. product renders): uploaded once, cached by content.
+  const MIME: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
+  const baseRefs = i.reference_image_urls && await Promise.all(i.reference_image_urls.map((u) =>
+    /^https?:\/\//.test(u) ? u : upload(u, MIME[u.split(".").pop()!.toLowerCase()] ?? "application/octet-stream")));
   const out = (suffix: string) => join(outDir, `${name}_${resolution}_shots${tag}${suffix}`);
 
   // Local files are rebuilt only when what they were made from changes. This matters for money: a re-encoded
@@ -108,7 +112,7 @@ export async function finishShots(i: FinishShotsInput) {
   // 3. One finish call per shot, identical references and prompt.
   let padFrames = i.padToS ? Math.round(i.padToS * fps) : 0;
   const notes: string[] = [];
-  const finishOne = async (s: (typeof shots)[number], refs = i.reference_image_urls) => {
+  const finishOne = async (s: (typeof shots)[number], refs = baseRefs) => {
     const call = async (pad: number) => {
       const clip = await split(s, pad);
       const billedS = Math.max(MIN_BILLED_S, clip.sent / fps);
@@ -135,7 +139,7 @@ export async function finishShots(i: FinishShotsInput) {
   // Chained: the hero shot, whose frame becomes a reference for the others.
   // Otherwise: the shortest shot, as the test of whether fal takes a clip this short.
   const order = [...shots].sort((a, b) => (a.end - a.start) - (b.end - b.start));
-  let restRefs = i.reference_image_urls;
+  let restRefs = baseRefs;
   let chain: { hero: string; frame: number; file: string; url: string } | undefined;
   if (i.chain) {
     const k = order.findIndex((s) => s.id === i.chain!.hero);
@@ -154,7 +158,7 @@ export async function finishShots(i: FinishShotsInput) {
         `select='eq(n,${f})'` + (crop ? `,crop=iw*${crop[2]}:ih*${crop[3]}:iw*${crop[0]}:ih*${crop[1]}` : ""),
         "-frames:v", "1", "-update", "1", file]));
     const url = await upload(file, "image/png");
-    const refs = [...(i.reference_image_urls ?? [])];
+    const refs = [...(baseRefs ?? [])];
     refs.splice(i.chain.at ?? (refs.length > 1 ? 1 : 0), 0, url);
     if (refs.length > 8) throw new Error("more than 8 reference images with the hero frame added");
     restRefs = refs;

@@ -84,6 +84,18 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   reference that shows the room from a shot's viewpoint is used as a start keyframe, the same failure as the
   lone plate on the textured render. Do not chain room-context frames. Compare
   renders/loft/finish/test-orbit-grey_480P_shots{,-chain,-chain-crop}_proof.mp4.
+- WORKING RECIPE, real product (GPU Poor cap, Meshy GLB in products/gpu-poor-cap/, 28 cm assumed): raw grey
+  render with a product-SHAPED grey proxy (scenes/loft-cap/, new scene that reuses loft's set), one finish
+  call per shot, NO chaining, identical references [clean product render on white, plate] and one prompt that
+  names the product and pins light, materials and a closed furniture list (inputs/finish-shots-cap.json).
+  Result at 480P: cut on frame 72 in raw and finished, camera followed in both shots, the cap (black, white
+  "gpu poor." lettering) and the warm sun on the oak floor match across the cut. Remaining drift is small:
+  the sun-patch pattern and the background chairs differ a little between shots. Proof:
+  renders/loft-cap/finish/test-orbit-grey_480P_shots_proof.mp4. Not yet checked at 768P.
+- Product references are rendered locally from the GLB, free: `npm run stage -- productRefs
+  "@inputs/product-refs-cap.json"` (server/postprocess/productRefs.ts, headless Chrome + three.js) writes six
+  views on white plus the grey proxy GLB and its scene.json transform. A reference with no room in it cannot
+  be used as a start keyframe, which is why this works where the hero frame did not.
 - Holes in the set are filled as soft shading in the renderer (ARCHITECTURE 14).
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 

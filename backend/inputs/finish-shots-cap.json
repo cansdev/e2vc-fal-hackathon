@@ -1,0 +1,9 @@
+{
+  "render": "renders/loft-cap/test-orbit-grey.json",
+  "resolution": "480P",
+  "reference_image_urls": [
+    "products/gpu-poor-cap/refs/front.png",
+    "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+  ],
+  "prompt": "Grey-box previs of the loft living room shown in the room reference image. The light grey cap lying on the floor is a stand-in for the product shown in the product reference image: a black cotton baseball cap with the words 'gpu poor.' embroidered in white on its front panel, about 28 cm long, resting on the floor. Late afternoon, low warm sun coming through the steel-framed window wall, soft sun patches on the honey oak plank floor. White painted brick walls. The only furniture in the room: one brown leather sofa, one low wooden coffee table, wooden chairs, a rug and potted plants. Nothing else in the room."
+}

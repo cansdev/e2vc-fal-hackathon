@@ -16,6 +16,8 @@ Everything lives in `backend/`; run all commands from there.
     npm run stage -- finishRender "@inputs/finish-test.json"   # upload the raw mp4, ONE finish call (paid)
     npm run stage -- finishShots "@inputs/finish-shots-test.json"  # one finish call PER SHOT, joined frame-exact,
                                                       # + sound + raw|finished proof (paid; ffmpeg via ffmpeg-static)
+    npm run stage -- productRefs "@inputs/product-refs-cap.json"   # product GLB -> reference images on white
+                                                      # + grey proxy GLB for the raw render (free, headless Chrome)
     npm run ask -- "@inputs/agent/01-open-questions.md"        # ask the fal Agent; log in agent.jsonl
     npm run typecheck
     npm run fal-agent -- ask "question"               # ask fal Agent (free, generation blocked) -> docs/fal/consults/

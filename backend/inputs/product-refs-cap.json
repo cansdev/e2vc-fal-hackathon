@@ -1,0 +1,5 @@
+{
+  "glb": "products/gpu-poor-cap/cap.glb",
+  "out": "products/gpu-poor-cap/refs",
+  "proxy": { "out": "scenes/loft-cap/cap-proxy.glb", "realSizeM": 0.28 }
+}

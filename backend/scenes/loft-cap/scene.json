@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "subject": {
+    "assetUrl": "../products/gpu-poor-cap/cap.glb",
+    "proxyGlbUrl": "/loft-cap/cap-proxy.glb",
+    "realSizeM": 0.28,
+    "sourcePhotoUrl": "",
+    "transform": { "position": [0, 0.0692, 0], "rotationY": 0, "scale": 0.29332 }
+  },
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg",
+    "glbUrl": "../loft/set.glb",
+    "shellGlbUrl": "../loft/shell.glb",
+    "photoCamera": {
+      "position": [0, 1.4604, 5.4579],
+      "target": [1.4082, 0.8303, 0.0227],
+      "fovY": 30.47,
+      "aspect": 1.913876,
+      "rollDeg": 0.9496
+    }
+  },
+  "safeVolume": { "maxYawDeg": 30, "maxPitchDeg": 15, "minDistM": 0.5, "maxDistM": 5.65 }
+}
