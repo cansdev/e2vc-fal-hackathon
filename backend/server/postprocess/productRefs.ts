@@ -130,11 +130,13 @@ export async function productRefs(i: ProductRefsInput) {
   const profile = mkdtempSync(join(tmpdir(), "coverage-chrome-"));
   const proc = spawn(chrome, ["--headless=new", "--disable-gpu", "--enable-unsafe-swiftshader", `--window-size=${size + 40},${size + 140}`,
     `--user-data-dir=${profile}`, `http://127.0.0.1:${port}/`], { stdio: "ignore" });
+  let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+  let exitTimer: ReturnType<typeof setTimeout> | undefined;
   try {
     const r = await Promise.race([
       result,
-      new Promise<never>((_, rej) => setTimeout(() => rej(new Error("product render timed out after 3 minutes")), 180_000)),
-      new Promise<never>((_, rej) => proc.on("exit", (c) => setTimeout(() => rej(new Error(`Chrome exited early with code ${c}`)), 2000))),
+      new Promise<never>((_, rej) => { timeoutTimer = setTimeout(() => rej(new Error("product render timed out after 3 minutes")), 180_000); }),
+      new Promise<never>((_, rej) => proc.on("exit", (c) => { exitTimer = setTimeout(() => rej(new Error(`Chrome exited early with code ${c}`)), 2000); })),
     ]);
     if (r.error) throw new Error(`product render failed in the page: ${r.error}`);
     let proxy;
@@ -151,8 +153,10 @@ export async function productRefs(i: ProductRefsInput) {
     }
     return { glb: i.glb, modelSize: r.size, modelCenter: r.center, rotationY: i.rotationY ?? 0, images: written, proxy };
   } finally {
+    if (timeoutTimer) clearTimeout(timeoutTimer);
+    if (exitTimer) clearTimeout(exitTimer);
     proc.kill();
     server.close();
-    setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500);
+    setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500).unref();
   }
 }

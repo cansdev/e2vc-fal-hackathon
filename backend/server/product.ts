@@ -1,8 +1,7 @@
 // server/product.ts: one photo of a real product -> products/<id>/, a mesh that can stand in any scene.
 //   1. cut-out     fal-ai/birefnet/v2 keeps the product's own pixels and drops the background
 //   2. frame       crop to the product, pad, square, on white (what the 3D model wants: one object, filling the frame)
-//   3. mesh        fal-ai/hyper3d/rodin/v2.5, High tier, 150K triangles, PBR, lighting removed from the textures ($0.40;
-//                  Hunyuan 3D v3.1 Pro until 28 Nov, then briefly Meshy 7.1)
+//   3. mesh        fal-ai/hyper3d/rodin/v2.5 (Hyper3D Rodin V2.5 Image to 3D), GLB with PBR material ($0.40)
 //   4. optimise    simplify to ~40k triangles, textures to 1024 px, and NORMALISE: bottom centre at the origin,
 //                  Y up, longest side = 1, front toward +Z. A scene then only needs position, turn and size.
 //   5. proxy       the same mesh, grey and ~5k triangles, for the grey-box render
@@ -18,7 +17,15 @@ import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import sharp, { type Sharp } from "sharp";
-import { EP, type FalFile, type SubjectRodinInput, type SubjectRodinOutput } from "./endpoints.js";
+import {
+  EP,
+  type FalFile,
+  type RodinMaterial,
+  type RodinQualityMeshOption,
+  type RodinTier,
+  type SubjectRodinInput,
+  type SubjectRodinOutput,
+} from "./endpoints.js";
 import { run, upload } from "./fal.js";
 import { productRefs } from "./postprocess/productRefs.js";
 import { fetchAsset } from "./set.js";
@@ -28,6 +35,10 @@ export interface ProductInput {
   name?: string;
   photo: string;                   // local file: JPG, PNG or WEBP
   realSizeM: number;               // the product's longest side, in metres
+  prompt?: string;                 // optional text guidance for Rodin V2.5 (empty = auto-prompt from image)
+  tier?: RodinTier;                // default "Gen-2.5-High"
+  material?: RodinMaterial;        // default "PBR"
+  qualityMeshOption?: RodinQualityMeshOption; // default "50K Triangle"
   previewTris?: number;            // default 40,000
   proxyTris?: number;              // default 5,000
   references?: boolean;            // default true; false skips step 6
@@ -269,19 +280,29 @@ export async function product(i: ProductInput) {
       return { id: i.id, framed, photoCoverage: round(box.cover), box, cutout: { requestId: cut.requestId, seconds: round(cut.seconds, 1), cached: cut.cached } };
     }
 
-    status(i.id, { stage: "mesh", message: "Building the 3D model (this is the long step)" });
-    // Rodin 2.5: the framed cut-out on white. Its triangle count is cut to previewTris afterwards (prepareModel),
-    // so 150K is plenty; lighting is taken out of the textures, the room's light is applied when rendering.
-    const meshInput: SubjectRodinInput = { image_urls: [await upload(framed, "image/png")], tier: "Gen-2.5-High", quality_mesh_option: "150K Triangle", material: "PBR", texture_delight: true, geometry_file_format: "glb", seed: 1 };
+    status(i.id, { stage: "mesh", message: "Building the 3D model with Hyper3D Rodin V2.5 (this is the long step)" });
+    // Hyper3D Rodin V2.5 Image-to-3D: the framed cut-out on white -> .glb. Its triangle count is cut to
+    // previewTris afterwards (prepareModel), so 50K Triangle keeps geometry sharp without a huge download.
+    const meshInput: SubjectRodinInput = {
+      image_urls: [await upload(framed, "image/png")],
+      tier: i.tier ?? "Gen-2.5-High",
+      geometry_file_format: "glb",
+      material: i.material ?? "PBR",
+      quality_mesh_option: i.qualityMeshOption ?? "50K Triangle",
+      ...(i.prompt ? { prompt: i.prompt } : {}),
+    };
     const mesh = await run<SubjectRodinOutput>("product_mesh", EP.subjectRodin, meshInput as unknown as Record<string, unknown>);
-    const source = await fetchAsset(mesh.data.model_mesh.url, ".glb");
+    const sourceGlbUrl = mesh.data.model_mesh?.url ?? mesh.data.model_meshes?.find((m) => m.url)?.url;
+    if (!sourceGlbUrl) throw new Error("Hyper3D Rodin V2.5 returned no GLB mesh URL");
+    const source = await fetchAsset(sourceGlbUrl, ".glb");
+    copyFileSync(source, join(dir, "source.glb"));
 
     status(i.id, { stage: "optimise", message: "Making the model light enough for the browser" });
     const model = await prepareModel({ glb: source, outDir: dir, photoMask, previewTris: i.previewTris, proxyTris: i.proxyTris });
 
     const info = {
-      id: i.id, name, glb: "model.glb", proxy: "proxy.glb", thumb: undefined as string | undefined, realSizeM: i.realSizeM,
-      photo: "photo-upright.jpg", cutout: "cutout.png", framed: "framed.png", sourceGlbUrl: mesh.data.model_mesh.url,
+      id: i.id, name, glb: "model.glb", proxy: "proxy.glb", source: "source.glb", thumb: undefined as string | undefined, realSizeM: i.realSizeM,
+      photo: "photo-upright.jpg", cutout: "cutout.png", framed: "framed.png", sourceGlbUrl,
       photoCoverage: round(box.cover), model,
       calls: [
         { endpoint: CUTOUT, requestId: cut.requestId, seconds: round(cut.seconds, 1), cached: cut.cached },

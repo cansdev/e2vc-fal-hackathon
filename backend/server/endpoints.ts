@@ -4,7 +4,7 @@
 export const EP = {
   subject: "fal-ai/sam-3/3d-objects",
   subjectHunyuan: "fal-ai/hunyuan-3d/v3.1/pro/image-to-3d", // fal's pick; candidate, see ARCHITECTURE section 11
-  subjectMeshy: "meshy/v7.1/image-to-3d",                   // was the product model until 28 Nov evening; $0.80 a model
+  subjectMeshy: "meshy/v7.1/image-to-3d",                   // legacy alternative; $0.80 a model
   subjectRodin: "fal-ai/hyper3d/rodin/v2.5",                // product photo -> textured GLB (server/product.ts); $0.40 a model
   finishFallback: "minimax/h3-max/reference-to-video",      // plan B if 3d-to-video fails
   setPlate: "google/nano-banana-2.1/edit",
@@ -90,24 +90,59 @@ export interface SubjectMeshyOutput {
   seed?: number | null;
 }
 
-// ---- Product mesh: fal-ai/hyper3d/rodin/v2.5 (schema read 28 Nov 2026; not yet run) ----
-// Hyper3D Rodin Gen-2.5, image to 3D. $0.40 per generation (published). Up to 5 images of the same object.
+// ---- Product mesh: fal-ai/hyper3d/rodin/v2.5 (Hyper3D - Rodin V2.5 - Image to 3D; schema read 28 Nov 2026) ----
+// $0.40 per generation (+$0.80 if addons.high_pack is true).
+export type RodinTier =
+  | "Gen-2.5-Minimum"
+  | "Gen-2.5-Extreme-Low"
+  | "Gen-2.5-Low"
+  | "Gen-2.5-Medium"
+  | "Gen-2.5-High"
+  | "Gen-2.5-Extreme-High";
+
+export type RodinQualityMeshOption =
+  | "Auto"
+  | "4K Quad"
+  | "8K Quad"
+  | "18K Quad"
+  | "50K Quad"
+  | "100K Quad"
+  | "200K Quad"
+  | "2K Triangle"
+  | "20K Triangle"
+  | "50K Triangle"
+  | "150K Triangle"
+  | "500K Triangle"
+  | "1M Triangle"
+  | "2M Triangle";
+
+export type RodinMaterial = "PBR" | "Shaded" | "All" | "None";
+
 export interface SubjectRodinInput {
-  image_urls: string[];            // 1-5 views of the same object
-  prompt?: string;                 // optional; auto-generated from the images when empty
-  tier?: "Gen-2.5-Minimum" | "Gen-2.5-Extreme-Low" | "Gen-2.5-Low" | "Gen-2.5-Medium" | "Gen-2.5-High" | "Gen-2.5-Extreme-High"; // default High
-  quality_mesh_option?: "Auto" | "20K Triangle" | "50K Triangle" | "150K Triangle" | "500K Triangle" | "1M Triangle" | "2M Triangle" | "4K Quad" | "8K Quad" | "18K Quad" | "50K Quad" | "100K Quad" | "200K Quad" | "2K Triangle";
-  material?: "PBR" | "Shaded" | "All" | "None"; // default All
-  texture_delight?: boolean;       // remove baked lighting from the textures
-  geometry_file_format?: "glb" | "usdz" | "fbx" | "obj" | "stl";
-  seed?: number | null;
-  use_original_alpha?: boolean;
+  image_urls: string[];            // 1-5 images, required for Image-to-3D mode
+  prompt?: string;                 // <= 1024 chars; optional (auto-generated from images if empty)
+  tier?: RodinTier;                // default "Gen-2.5-High"
+  use_original_alpha?: boolean;    // default false
+  seed?: number | null;            // 0-65535
+  geometry_file_format?: "glb" | "usdz" | "fbx" | "obj" | "stl"; // default "glb"
+  material?: RodinMaterial;        // default "All"
+  quality_mesh_option?: RodinQualityMeshOption; // default "Auto"
+  texture_mode?: "legacy" | "extreme-low" | "low" | "medium" | "high" | null;
+  enable_creative_mode?: boolean;  // default false
+  hd_texture?: boolean;            // default false
+  texture_delight?: boolean;       // default false
+  is_micro?: boolean;              // default false (only effective with Gen-2.5-Extreme-High)
+  TAPose?: boolean;                // default false
+  bbox_condition?: { width: number; height: number; length: number } | null;
+  addons?: { high_pack?: boolean } | null;
+  preview_render?: boolean;        // default false
+  enable_safety_checker?: boolean; // default true
 }
 export interface SubjectRodinOutput {
-  model_mesh: FalFile;
-  model_meshes?: FalFile[];
-  textures: FalFile[];
+  model_mesh: FalFile;             // generated .glb 3D object file
+  model_meshes?: FalFile[];        // additional 3D object files besides model_mesh
   seed: number;
+  textures: FalFile[];
 }
 
 // ---- Set plate: google/nano-banana-2.1/edit ----

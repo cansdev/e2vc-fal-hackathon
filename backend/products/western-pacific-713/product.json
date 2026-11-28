@@ -1,0 +1,58 @@
+{
+  "id": "western-pacific-713",
+  "name": "Western Pacific 713 locomotive",
+  "glb": "model.glb",
+  "proxy": "proxy.glb",
+  "source": "source.glb",
+  "thumb": "refs/front34R.png",
+  "realSizeM": 0.45,
+  "photo": "photo-upright.jpg",
+  "cutout": "cutout.png",
+  "framed": "framed.png",
+  "sourceGlbUrl": "https://v3b.fal.media/files/b/0ab44bdd/DdQeN4oFEv59XQWnDXgu2_base_basic_pbr.glb",
+  "photoCoverage": 0.458,
+  "model": {
+    "trianglesIn": 50000,
+    "triangles": 40000,
+    "proxyTriangles": 16296,
+    "unitSize": [
+      0.3127,
+      0.4617,
+      1
+    ],
+    "turnDeg": 0,
+    "turnScores": [
+      {
+        "deg": 0,
+        "iou": 0.597
+      },
+      {
+        "deg": 90,
+        "iou": 0.43
+      },
+      {
+        "deg": 180,
+        "iou": 0.596
+      },
+      {
+        "deg": 270,
+        "iou": 0.455
+      }
+    ],
+    "megabytes": 4.93
+  },
+  "calls": [
+    {
+      "endpoint": "fal-ai/birefnet/v2",
+      "requestId": "01a222d1-9339-76b3-b5ed-fc7f0ab3af38",
+      "seconds": 1.5,
+      "cached": false
+    },
+    {
+      "endpoint": "fal-ai/hyper3d/rodin/v2.5",
+      "requestId": "01a222d1-a18b-7a03-8b2a-491e3951c933",
+      "seconds": 121,
+      "cached": false
+    }
+  ]
+}
