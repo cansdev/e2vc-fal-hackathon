@@ -10,6 +10,7 @@ fal.config({ credentials: process.env.FAL_KEY });
 
 const LOG = process.env.CALL_LOG ?? "calls.jsonl";
 const CACHE_DIR = process.env.CACHE_DIR ?? ".cache";
+const SHARED_CACHE_DIR = "cache-shared";
 const isDemo = () => process.env.DEMO === "1";
 
 export interface CallRecord {
@@ -67,8 +68,11 @@ export async function run<T = unknown>(
   onStatus?: (s: QueueStatus) => void,
 ): Promise<RunResult<T>> {
   const key = cacheKey(endpoint, input);
-  if (existsSync(cachePath(key))) {
-    const c = JSON.parse(readFileSync(cachePath(key), "utf8")) as CacheEntry;
+  // .cache is per machine and gitignored. cache-shared/ is committed: responses a teammate needs to re-run a
+  // committed scene or test without paying again. Same file format, read-only here.
+  const hit = [cachePath(key), join(SHARED_CACHE_DIR, `${key}.json`)].find((f) => existsSync(f));
+  if (hit) {
+    const c = JSON.parse(readFileSync(hit, "utf8")) as CacheEntry;
     return { data: c.data as T, requestId: c.requestId, seconds: c.seconds, cached: true };
   }
   if (isDemo()) throw new Error(`DEMO=1 and no cached response for ${endpoint} (${key}.json)`);

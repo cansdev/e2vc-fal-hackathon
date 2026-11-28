@@ -56,7 +56,7 @@ function mulberry32(seed: number) {
 
 /** Floor plane n.p + d = 0 (n unit, pointing up) in the MoGe camera frame.
  *  RANSAC over the lowest 30% of vertices, then two least-squares refits on the inliers. */
-function fitFloor(pos: Float32Array, tol = 0.03) {
+export function fitFloor(pos: Float32Array, tol = 0.03) {
   const n = pos.length / 3;
   const ys: number[] = [];
   for (let i = 0; i < n; i += 8) ys.push(pos[i * 3 + 1]);
@@ -140,7 +140,7 @@ export function projectToPlate(cam: SceneManifest["set"]["photoCamera"], p: Vec3
   return [0.5 + ((fy / cam.aspect) * dot(v, right)) / z, 0.5 - (fy * dot(v, up)) / z];
 }
 
-async function fetchAsset(url: string, ext: string) {
+export async function fetchAsset(url: string, ext: string) {
   const dir = join(process.env.CACHE_DIR ?? ".cache", "assets");
   mkdirSync(dir, { recursive: true });
   const file = join(dir, createHash("sha256").update(url).digest("hex").slice(0, 16) + ext);
@@ -162,6 +162,33 @@ function onlyPrimitive(doc: Document): Primitive {
     if (!identity) throw new Error(`node "${node.getName()}" has a non-identity transform; bake it first`);
   }
   return prims[0];
+}
+
+/** Camera frame (camera at the origin, looking -Z, Y up) -> world: level the floor, drop it to y = 0, put the
+ *  subject anchor (the floor point under plate pixel subjectUv) at the origin, turn about Y so the camera
+ *  sits on +Z. p_world = R p + t; t is also the camera's world position. Shared by the mesh set and the
+ *  generated-scene splat, so both land in the same frame. */
+export function worldFromCamera(floor: { n: Vec3; d: number }, fovYDeg: number, aspect: number, subjectUv: [number, number]) {
+  const n = floor.n;
+  const axisRaw: Vec3 = [-n[2], 0, n[0]]; // n x Y
+  const s = len(axisRaw), c = n[1];
+  let R1: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  if (s > 1e-9) {
+    const [x, y, z] = unit(axisRaw);
+    const C = 1 - c;
+    R1 = [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C];
+  }
+  const fyN = 0.5 / Math.tan((fovYDeg * Math.PI) / 360);
+  const fxN = fyN / aspect;
+  const ray: Vec3 = [(subjectUv[0] - 0.5) / fxN, -(subjectUv[1] - 0.5) / fyN, -1];
+  const tHit = -floor.d / dot(n, ray);
+  if (!(tHit > 0)) throw new Error(`subjectUv ${subjectUv} does not look at the floor; pick a lower point in the plate`);
+  const anchor = mv(R1, mul(ray, tHit)); // y = -d
+  const T: Vec3 = [-anchor[0], floor.d, -anchor[2]]; // camera position before the yaw
+  const r = Math.hypot(T[0], T[2]);
+  const sy = -T[0] / r, cy = T[2] / r;
+  const Ry: M3 = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
+  return { R: mm(Ry, R1), t: mv(Ry, T), fxN, fyN };
 }
 
 export async function buildSet(input: BuildSetInput) {
@@ -191,26 +218,7 @@ export async function buildSet(input: BuildSetInput) {
   // 3. Camera frame -> world. Level the floor, drop it to y = 0, put the subject anchor at the origin,
   //    then turn about Y so the photo camera sits on +Z.
   const n = floor.n;
-  const axisRaw: Vec3 = [-n[2], 0, n[0]]; // n x Y
-  const s = len(axisRaw), c = n[1];
-  let R1: M3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
-  if (s > 1e-9) {
-    const [x, y, z] = unit(axisRaw);
-    const C = 1 - c;
-    R1 = [c + x * x * C, x * y * C - z * s, x * z * C + y * s, y * x * C + z * s, c + y * y * C, y * z * C - x * s, z * x * C - y * s, z * y * C + x * s, c + z * z * C];
-  }
-  const fyN = 0.5 / Math.tan((data.fov_y * Math.PI) / 360);
-  const fxN = fyN / (w / h);
-  const ray: Vec3 = [(subjectUv[0] - 0.5) / fxN, -(subjectUv[1] - 0.5) / fyN, -1];
-  const tHit = -floor.d / dot(n, ray);
-  if (!(tHit > 0)) throw new Error(`subjectUv ${subjectUv} does not look at the floor; pick a lower point in the plate`);
-  const anchor = mv(R1, mul(ray, tHit)); // y = -d
-  const T: Vec3 = [-anchor[0], floor.d, -anchor[2]]; // camera position before the yaw
-  const r = Math.hypot(T[0], T[2]);
-  const sy = -T[0] / r, cy = T[2] / r;
-  const Ry: M3 = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
-  const R = mm(Ry, R1);
-  const t = mv(Ry, T);
+  const { R, t, fxN, fyN } = worldFromCamera(floor, data.fov_y, w / h, subjectUv);
   for (let i = 0; i < pos.length; i += 3) {
     const p = add(mv(R, [pos[i], pos[i + 1], pos[i + 2]]), t);
     pos[i] = p[0]; pos[i + 1] = p[1]; pos[i + 2] = p[2];

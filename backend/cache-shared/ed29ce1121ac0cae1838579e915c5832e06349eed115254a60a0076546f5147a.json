@@ -1,0 +1,61 @@
+{
+  "endpoint": "microsoft/moge-3",
+  "input": {
+    "image_url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+    "export_ply": false
+  },
+  "requestId": "01a2218e-46c6-7482-ad80-5eca8dcab41b",
+  "seconds": 49.292,
+  "data": {
+    "model_mesh": {
+      "url": "https://v3b.fal.media/files/b/0ab4438e/JeC6J0KTtV8amTm67dWcA_mesh.glb",
+      "content_type": "model/gltf-binary",
+      "file_name": "mesh.glb",
+      "file_size": 60115468
+    },
+    "point_cloud": null,
+    "depth_map": {
+      "url": "https://v3b.fal.media/files/b/0ab4438f/QvjL0YONTSRdIHw7w8zcf.png",
+      "content_type": "image/png",
+      "file_name": null,
+      "file_size": null,
+      "width": 1376,
+      "height": 768
+    },
+    "normal_map": {
+      "url": "https://v3b.fal.media/files/b/0ab4438f/MN9-skVolaPw6ozUrNVIk.png",
+      "content_type": "image/png",
+      "file_name": null,
+      "file_size": null,
+      "width": 1376,
+      "height": 768
+    },
+    "mask": {
+      "url": "https://v3b.fal.media/files/b/0ab4438f/60qdheHSGzBAGsiIatFha.png",
+      "content_type": "image/png",
+      "file_name": null,
+      "file_size": null,
+      "width": 1376,
+      "height": 768
+    },
+    "fov_x": 83.91,
+    "fov_y": 53.29,
+    "intrinsics": [
+      [
+        0.5561378002166748,
+        0,
+        0.5
+      ],
+      [
+        0,
+        0.9964134693145752,
+        0.5
+      ],
+      [
+        0,
+        0,
+        1
+      ]
+    ]
+  }
+}

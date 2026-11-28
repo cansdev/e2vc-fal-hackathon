@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+    "glbUrl": "set.glb",
+    "photoCamera": {
+      "position": [
+        0,
+        0.9868,
+        3.2694
+      ],
+      "target": [
+        0.002,
+        0.8252,
+        -0.1419
+      ],
+      "fovY": 53.29,
+      "aspect": 1.791667,
+      "rollDeg": 0.1295
+    },
+    "splatUrl": "scene.ply"
+  },
+  "safeVolume": {
+    "maxYawDeg": 30,
+    "maxPitchDeg": 15,
+    "minDistM": 0.5,
+    "maxDistM": 3.42
+  },
+  "generated": {
+    "prompt": "A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against the left wall, a wooden sideboard and two potted plants against the back wall, a floor lamp in the corner. Large windows on the right.",
+    "stillUrl": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+    "captureVideo": "capture/capture.mp4"
+  }
+}

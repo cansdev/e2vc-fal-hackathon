@@ -1,0 +1,66 @@
+{
+  "name": "gen-living",
+  "prompt": "A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against the left wall, a wooden sideboard and two potted plants against the back wall, a floor lamp in the corner. Large windows on the right.",
+  "still": {
+    "url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+    "size": "1376x768",
+    "fovX": 83.91,
+    "fovY": 53.29
+  },
+  "floor": {
+    "cameraHeightM": 0.99,
+    "pitchDownDeg": 2.7,
+    "inlierShare": 0.99
+  },
+  "productSpot": {
+    "uv": [
+      0.5,
+      0.75
+    ],
+    "distanceM": 3.42
+  },
+  "nearestContentM": 1.87,
+  "path": {
+    "frames": 240,
+    "arcDeg": 30,
+    "liftDeg": 8,
+    "maxCameraTravelM": 1.69
+  },
+  "video": {
+    "url": "https://v3b.fal.media/files/b/0ab44390/VnRhs822XZ_ijjrKnZwSr_minimax-h3.mp4",
+    "file": "scenes\\gen-living\\capture\\capture.mp4",
+    "frames": 243,
+    "fps": 24,
+    "size": "1344x768",
+    "seconds": 16
+  },
+  "cameraCheck": {
+    "framesCompared": 42,
+    "fittedScale": 3.7619,
+    "positionErrorCm": {
+      "median": 10.2,
+      "max": 17.4
+    },
+    "rotationErrorDeg": {
+      "median": 2.43,
+      "max": 5.12
+    },
+    "yawRangeDeg": {
+      "wanted": [
+        -29.9,
+        29.8
+      ],
+      "recovered": [
+        -25.5,
+        28.4
+      ]
+    }
+  },
+  "requests": {
+    "still": "01a2218e-0d4d-7b50-9d64-227306cfe6a1",
+    "depth": "01a2218e-46c6-7482-ad80-5eca8dcab41b",
+    "video": "01a2218f-2235-7773-a573-22b5643053ba",
+    "check": "01a22193-5d6a-7d01-b0a5-d7d9e3389e7b"
+  },
+  "files": "scenes\\gen-living\\capture"
+}

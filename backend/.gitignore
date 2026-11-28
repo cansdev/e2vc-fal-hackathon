@@ -6,3 +6,10 @@ dist/
 docs/fal/
 # per-shot finish intermediates (split clips, per-shot results); the joined outputs beside them are kept
 renders/**/finish/*_shots/
+
+# generated scenes: the splat is rebuilt from cache-shared/ (docs/SCENE.md)
+scenes/*/scene.ply
+scenes/*/capture/frames/
+scenes/*/status.json
+scenes/*/build.log
+scenes/*/input.json

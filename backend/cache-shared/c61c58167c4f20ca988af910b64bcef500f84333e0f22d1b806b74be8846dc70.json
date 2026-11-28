@@ -1,0 +1,26 @@
+{
+  "endpoint": "google/nano-banana-2.1",
+  "input": {
+    "prompt": "A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against the left wall, a wooden sideboard and two potted plants against the back wall, a floor lamp in the corner. Large windows on the right. Wide-angle eye-level interior photograph, 24mm lens, sharp focus throughout. The centre of the floor is completely empty; all furniture stands against the walls. Soft, even daylight, no harsh shadows, no strong reflections. Matte, visibly textured floor and walls. No glass tables, no mirrors, no people, no text.",
+    "aspect_ratio": "16:9",
+    "resolution": "1K",
+    "output_format": "png",
+    "num_images": 1,
+    "seed": 1
+  },
+  "requestId": "01a2218e-0d4d-7b50-9d64-227306cfe6a1",
+  "seconds": 13.924,
+  "data": {
+    "images": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44388/fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+        "content_type": "image/png",
+        "file_name": "fif8x_QH4yGqW_gUzun6g_Ium1Tnkt.png",
+        "file_size": null,
+        "width": 1376,
+        "height": 768
+      }
+    ],
+    "description": ""
+  }
+}
