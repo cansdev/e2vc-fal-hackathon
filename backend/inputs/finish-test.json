@@ -1,0 +1,8 @@
+{
+  "video": "renders/loft/test-orbit.mp4",
+  "resolution": "480P",
+  "reference_image_urls": [
+    "https://v3b.fal.media/files/b/0ab43f22/9aZVROPOG4kea2-11B9Kw_pexels-photo-20337840.jpeg"
+  ],
+  "prompt": "The plain grey box standing on the floor is a stand-in for the product: a modern armchair upholstered in tan leather, about 0.9 m tall. The room is the loft interior shown in the reference image. Flat grey areas are missing parts of the set, not objects: continue the same room there (wooden floor, white brick walls, large windows)."
+}

@@ -1,4 +1,4 @@
-import { run } from "./fal.js";
+import { run, upload } from "./fal.js";
 import {
   EP,
   type SubjectInput, type SubjectOutput,
@@ -24,7 +24,10 @@ export const moge = (i: SetGeometryInput) => run<SetGeometryOutput>("set_geometr
 // FINISH (pre-baked for the demo; one call per ad, never per shot).
 // 768P is the model's native size; 1080P only refines a 768P render. Pass 480P explicitly for cheap tests.
 export const finish = (i: FinishInput) => run<FinishOutput>("finish", EP.finish, R({ resolution: "768P", ...i }), dot);
-export const finishFallback = (i: FinishFallbackInput) =>
+/** Finish a local raw render: uploads the mp4 (once per file), then makes the single finish call. */
+export const finishRender = async ({ video, ...rest }: { video: string } & Omit<FinishInput, "video_url">) =>
+  finish({ ...rest, video_url: await upload(video, "video/mp4") });
+export const finishFallback =(i: FinishFallbackInput) =>
   run<FinishFallbackOutput>(
     "finish", EP.finishFallback,
     R({ resolution: "768P", aspect_ratio: "16:9", prompt_expansion_mode: "disabled", ...i }), dot,

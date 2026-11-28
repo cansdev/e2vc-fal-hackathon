@@ -1,0 +1,8 @@
+{
+  "text": "5 s finish test: one orbit inside the safe volume, then a hard cut to a push-in.",
+  "mood": "quiet loft interior, soft room tone",
+  "shots": [
+    { "id": "orbit", "framing": "medium", "anchor": "front", "move": "orbit", "orbitDeg": 40, "durationS": 3, "transitionIn": "cut" },
+    { "id": "push", "framing": "close", "anchor": "front34L", "move": "dolly_in", "durationS": 2, "transitionIn": "cut" }
+  ]
+}

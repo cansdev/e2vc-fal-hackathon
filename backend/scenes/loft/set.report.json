@@ -32,37 +32,37 @@
   },
   "output": {
     "file": "scenes\\loft\\set.glb",
-    "bytes": 4693988,
-    "vertices": 84682,
-    "triangles": 149992,
+    "bytes": 4694124,
+    "vertices": 84687,
+    "triangles": 149995,
     "boundsMin": [
-      -3.87,
+      -1.89,
       -0.02,
-      -5.89
+      -4.48
     ],
     "boundsMax": [
-      3.44,
+      4.94,
       3.03,
-      0.59
+      2.46
     ],
-    "trianglesWithin3cmOfFloor": 8206
+    "trianglesWithin3cmOfFloor": 6946
   },
   "subjectAnchor": {
     "plateUv": [
-      0.5,
-      0.92
+      0.26,
+      0.8
     ],
-    "distanceFromPhotoCameraM": 4.42
+    "distanceFromPhotoCameraM": 5.65
   },
   "checks": {
     "vertexOverlayPx": {
       "mean": 0.09,
-      "max": 0.597
+      "max": 0.595
     },
     "triangleTextureDriftPx": {
       "median": 0.06,
       "p95": 0.18,
-      "max": 0.56
+      "max": 0.76
     }
   }
 }

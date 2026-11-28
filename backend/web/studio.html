@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Coverage: studio</title>
+    <style>
+      body { margin: 0; background: #111; color: #ddd; font: 13px/1.4 system-ui, sans-serif; }
+      #bar { display: flex; gap: 14px; align-items: center; padding: 8px 12px; flex-wrap: wrap; }
+      #bar label { display: flex; gap: 6px; align-items: center; }
+      #frame { flex: 1; min-width: 240px; }
+      #stage { margin: 0 auto; }
+      #stage canvas { width: 100%; height: 100%; display: block; }
+      #shots { padding: 8px 12px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre; color: #9ab; }
+      button, select { font: inherit; }
+    </style>
+  </head>
+  <body>
+    <div id="bar">
+      <strong id="title">studio</strong>
+      <label>view
+        <select id="view"><option value="shot">shot camera</option><option value="overview">overview</option></select>
+      </label>
+      <button id="play">play</button>
+      <input id="frame" type="range" min="0" max="0" step="1" value="0" />
+      <span id="clock"></span>
+      <button id="export">export mp4</button>
+      <span id="status"></span>
+    </div>
+    <div id="stage"></div>
+    <div id="shots"></div>
+    <script type="module" src="./studio.ts"></script>
+  </body>
+</html>

@@ -105,8 +105,16 @@ export async function run<T = unknown>(
   }
 }
 
-/** Upload a local file (e.g. the raw mp4) to fal storage and get a public URL. */
+/** Upload a local file (e.g. the raw mp4) to fal storage and get a public URL.
+ *  Cached by file content, so the same bytes always give the same URL and model calls on it stay cacheable. */
 export async function upload(path: string, mime: string): Promise<string> {
   const buf = await readFile(path);
-  return fal.storage.upload(new Blob([buf], { type: mime }));
+  const dir = join(CACHE_DIR, "uploads");
+  const file = join(dir, createHash("sha256").update(buf).digest("hex") + ".json");
+  if (existsSync(file)) return (JSON.parse(readFileSync(file, "utf8")) as { url: string }).url;
+  if (isDemo()) throw new Error(`DEMO=1 and ${path} has not been uploaded before`);
+  const url = await fal.storage.upload(new Blob([buf], { type: mime }));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(file, JSON.stringify({ url, path, mime, ts: new Date().toISOString() }));
+  return url;
 }

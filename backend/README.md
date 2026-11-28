@@ -11,12 +11,20 @@ Everything lives in `backend/`; run all commands from there.
     npm run stage -- moge "@inputs/moge-loft.json"    # stages: subject, plate, moge, finish, sound
     npm run stage -- set "@inputs/set-loft.json"      # MoGe mesh -> scenes/loft/{set.glb,scene.json,set.report.json}
     npm run web                                       # http://localhost:5173/?scene=loft  set vs photo overlay check
+    # studio: shots, camera paths, export.  http://localhost:5173/studio.html?scene=loft&shots=test-orbit
+    npm run export -- loft test-orbit                 # headless: renders/loft/test-orbit.mp4 + .json (exact cameras)
+    npm run stage -- finishRender "@inputs/finish-test.json"   # upload the raw mp4, ONE finish call (paid)
+    npm run ask -- "@inputs/agent/01-open-questions.md"        # ask the fal Agent; log in agent.jsonl
     npm run typecheck
+
+Shot templates live in `inputs/shots/*.json` (intents only, no coordinates). `shared/compile.ts` turns them
+into camera keyframes; the same function drives the preview, the path overlay and the export.
 
 ## Layout
     server/   fal calls (fal.ts), endpoint types, pipeline stages, set builder (set.ts), CLI
-    web/      Vite + three.js viewer (set check only so far)
+    web/      Vite + three.js: index.html = set check, studio.html = shots + export
     scenes/   built scenes, one folder each
+    renders/  raw renders and their compiled shot lists
     shared/   scene.ts: types shared by server and web
     inputs/   JSON inputs for the CLI stages
     .cache/   response cache, one file per sha256(endpoint + canonical input); downloaded assets in .cache/assets

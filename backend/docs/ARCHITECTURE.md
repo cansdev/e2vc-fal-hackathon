@@ -104,6 +104,39 @@ Kept: nano-banana-2.1/edit, moge-3, openrouter/router, h3-max/3d-to-video, mirel
   reference_image_urls (it needs prompt and duration set explicitly).
 - Sound: duration must be the clip length (endpoint default is 10 s); preserve_speech false.
 
+## 12. fal Agent answers via SDK (28 Nov, full text in agent.jsonl)
+The Agent marked everything except the documented input spec as judgment to test, not documented behaviour.
+- Subject DEFAULT is now Hunyuan 3D v3.1 Pro, Trellis 2 as fallback: silhouette/geometry matters more than
+  texture because the finish repaints appearance. Cluttered photo: nano-banana cut-out on white first, then
+  Hunyuan; the cut-out doubles as the product reference. So the subject is a textured GLB (no splat).
+- Holes: render them neutral mid-grey, never near-black or magenta. Close silhouette gaps with a small
+  dilation. A clean-plate second mesh layer only if a test still shows blobs.
+- Raw render: keep the photo-textured set, flat/unlit lighting, a soft contact shadow under the product only.
+- Cuts: clean single-frame hard cuts, no dissolves or black frames, shots >= 1.5 s, clip <= 15 s.
+- References: clean product cut-out first, then the plate; add a back view only for orbits past ~90 deg.
+  Name the product in the prompt, since the plate's own furniture competes with it.
+- Testing: 480P is fine for camera adherence, holes and shot handling; do one 768P check for identity.
+- Scope with ~20 h left: cut the director LLM first (hand-written shot templates in JSON) and reduce frustum
+  gizmos to a debug overlay. Not cuttable: deterministic mp4 export with exact camera paths, and the
+  single-scene, single-finish-call pipeline with one fixed product reference. One end-to-end render first.
+
+## 13. First finish test and what it changed (28 Nov)
+Test: 5 s, 2 shots (40 deg orbit, hard cut, push-in), photo-textured raw render, references = [plate], 480P.
+Result (request 01a2211f): the camera was NOT followed. No orbit, no cut; the output opens on the composition
+of the second shot and is one slow push-in for 5 s. Grey holes stayed grey for ~2 s. The box did become the
+armchair and the room matched the plate. The input file itself was verified clean with ffprobe.
+fal Agent's reading (it did not watch the clips; judgment from the spec):
+- The plate sits on one shot's viewpoint, so a single plate reference plus a render that already looks like
+  the plate lets the model treat the plate as a keyframe instead of following the video.
+- REVERSES section 12: send GREY-BOX previs, not the photo-textured set. Flat mid-grey matte set, a different
+  grey for the product, soft light. Keep the MoGe geometry. Studio: `look=grey`; export: `npm run export -- loft <shots> grey`.
+- Never let the plate be the only reference covering a single shot; pair it with a product image.
+- Do not switch to reference-to-video: it treats the video as loose motion guidance, so it cannot back the
+  camera-control claim.
+- Safest fallback, REVERSES section 7: one finish call PER SHOT with identical references, cut together
+  locally. Cuts are then exact by construction and each call follows one camera move.
+- On stage, show the raw proxy and the finished clip side by side.
+
 ## 10. Build order (stop and show results at each line)
 1. server/fal.ts + cache + logging (done in starter, fix endpoint IDs).
 2. Set pipeline: moge -> floor fit -> triangle cull -> simplify -> scene.json. Render photo-camera view and

@@ -40,7 +40,13 @@ re-litigate them in code. If one seems wrong, stop and write the question down f
   cut long edges); simplified 1.42M -> 150k tris, 4.7 MB. Vertices reproject to their plate pixel within
   0.6 px; texture drift inside triangles <= 0.6 px, so the stored UVs are fine. Outputs in scenes/loft/.
   Visual check: `npm run web` -> http://localhost:5173/?scene=loft (overlay slider, difference blend).
-- No other fal model has run yet.
+- Shots + export (no fal spend): `shared/compile.ts` turns intents into keyframes; studio.html previews and
+  exports. test-orbit = 120 frames, 5.000 s, H.264 High 1280x720 24 fps, keyframe on the cut, ~45 s to export
+  headless. Two exports give the identical shot list; decoded frames match to ~47 dB PSNR (encoder noise), so
+  the camera path is deterministic but the mp4 bytes are not bit-identical.
+- Finish test 1, minimax/h3-max/3d-to-video, 480P, 5 s, textured render + [plate]: 60 s wall clock, output
+  832x480 24 fps with an AAC audio track. Camera NOT followed (see ARCHITECTURE 13). Use `look=grey`.
+- The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
 - SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
@@ -52,3 +58,6 @@ Claude Code (you): all code, repo changes, debugging, typecheck, single fal call
 fal Agent chat (the user pastes URLs/logs there): visual judgement of outputs, model shootouts,
 architecture or model-choice changes, hero generation with cost approval, final endpoint/cost table,
 pitch visuals. See docs/HANDOFF.md.
+Claude Code can also ask the fal Agent directly: `npm run ask -- "@inputs/agent/<file>.md" [--image=URL]`
+(server/ask.ts, alpha SDK, one running conversation, log in agent.jsonl). It prepends "advice only, do not
+spend" and never approves a pending request; anything the Agent wants to run goes to the user.

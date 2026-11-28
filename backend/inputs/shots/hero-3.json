@@ -1,0 +1,10 @@
+{
+  "text": "Hero ad, hand-written template: establish the room, travel around the product, land on a low hero frame.",
+  "mood": "warm afternoon loft, soft room tone, a single gentle whoosh on each cut",
+  "shots": [
+    { "id": "establish", "framing": "wide", "anchor": "front", "move": "dolly_in", "durationS": 4, "transitionIn": "cut" },
+    { "id": "travel", "framing": "medium", "anchor": "front", "move": "orbit", "orbitDeg": 60, "durationS": 4, "transitionIn": "cut" },
+    { "id": "detail", "framing": "detail", "anchor": "front34L", "move": "orbit", "orbitDeg": 90, "durationS": 3.5, "transitionIn": "cut" },
+    { "id": "hero", "framing": "medium", "anchor": "hero_low", "move": "crane_up", "durationS": 3.5, "transitionIn": "cut" }
+  ]
+}
