@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZeroShot: One scene. Endless shots.</title>
+    <link rel="icon" type="image/png" href="assets/brand/logo-light.png" />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem("zeroshot-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) { /* default: light */ }
+    </script>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --card: #ffffff;
+        --ink: #161821;
+        --muted: #6b7280;
+        --line: #e3e6ee;
+        --amber: #e0891c;
+        --amber-dark: #8a4f06;
+        --amber-light: #f0a03a;
+        --blue: #3d6fe0;
+        --stage: linear-gradient(160deg, #ffffff 0%, #eef1f7 100%);
+        --header-bg: rgba(246, 247, 251, 0.86);
+        --chip-bg: rgba(255, 255, 255, 0.85);
+        --step-bg: #fff3e2;
+        --th-bg: #fafbfd;
+        --amber-text: #8a4f06;
+        --grad-start: #8a4f06;
+        color-scheme: light;
+      }
+      [data-theme="dark"] {
+        --bg: #101216;
+        --card: #171a20;
+        --ink: #e9ecf1;
+        --muted: #9aa3b2;
+        --line: #272b33;
+        --blue: #7aa7ff;
+        --stage: linear-gradient(160deg, #c9ced8 0%, #a7aebb 100%);
+        --header-bg: rgba(16, 18, 22, 0.82);
+        --chip-bg: rgba(23, 26, 32, 0.85);
+        --step-bg: #2a2012;
+        --th-bg: #1b1f26;
+        --amber-text: #f0a03a;
+        --grad-start: #c97512;
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; scroll-padding-top: 84px; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+      a { color: inherit; text-decoration: none; }
+      :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 6px; }
+      .wrap { width: min(1120px, 92vw); margin: 0 auto; }
+
+      /* header */
+      header.top { position: sticky; top: 0; z-index: 10; background: var(--header-bg); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+      header.top .wrap { height: 68px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 20px; letter-spacing: -0.01em; }
+      .brand img { width: 36px; height: 36px; border-radius: 9px; border: 1px solid var(--line); display: block; }
+      nav.links { display: flex; gap: 34px; color: var(--muted); font-size: 15px; }
+      nav.links a:hover, nav.links a.on { color: var(--ink); }
+      .cta-top { justify-self: end; display: flex; gap: 12px; align-items: center; }
+      .theme-btn { width: 38px; height: 38px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--card); color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; flex: none; }
+      .theme-btn:hover { border-color: var(--muted); }
+      .theme-btn svg { width: 18px; height: 18px; }
+      .theme-btn .sun, [data-theme="dark"] .theme-btn .moon { display: none; }
+      [data-theme="dark"] .theme-btn .sun { display: block; }
+      .logo-dark, [data-theme="dark"] .logo-light { display: none !important; }
+      [data-theme="dark"] .logo-dark { display: block !important; }
+
+      .pill-btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 24px; border-radius: 999px; background: #c77a22; color: #fff; font-weight: 600; font-size: 15px; box-shadow: 0 1px 2px rgba(22, 24, 33, 0.12); transition: background .15s; }
+      .pill-btn:hover { background: #b56d1c; }
+      .pill-btn.sm { height: 38px; padding: 0 18px; font-size: 14px; }
+      .ghost { color: var(--blue); font-weight: 600; font-size: 16px; }
+      .ghost:hover { text-decoration: underline; }
+
+      /* hero */
+      .hero { text-align: center; padding: 72px 0 40px; }
+      .hero h1 { margin: 0; font-size: clamp(48px, 8.2vw, 96px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; }
+      .hero h1 .grad { background: linear-gradient(90deg, var(--grad-start) 0%, var(--amber) 55%, var(--amber-light) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+      .hero p.sub { margin: 22px auto 0; max-width: 640px; color: var(--muted); font-size: clamp(18px, 2.2vw, 24px); }
+      .hero .actions { display: flex; gap: 22px; justify-content: center; align-items: center; margin-top: 34px; }
+      .hero .pill-btn { height: 52px; padding: 0 34px; font-size: 17px; }
+
+      /* hero visual: the orbit around one product */
+      .stage { position: relative; margin: 56px auto 0; width: min(960px, 100%); aspect-ratio: 16 / 9; border-radius: 22px; background: var(--stage); border: 1px solid var(--line); box-shadow: 0 30px 60px -30px rgba(22, 24, 33, 0.25); overflow: hidden; }
+      .stage img.product { position: absolute; left: 50%; top: 50%; width: 44%; transform: translate(-50%, -52%); mix-blend-mode: multiply; }
+      .stage svg.orbit { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--blue); }
+      [data-theme="dark"] .stage svg.orbit { color: #3d6fe0; } /* the stage stays light-grey in dark mode */
+      /* live 3D stage (hero.ts); until it loads, the still picture and the drawn orbit above stay */
+      .hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+      .hero-canvas:active { cursor: grabbing; }
+      .stage.lens .hero-canvas { cursor: default; }
+      .stage.live img.product, .stage.live svg.orbit { display: none; }
+      .hero-ui { position: absolute; right: 16px; top: 16px; display: flex; gap: 8px; align-items: center; }
+      .hero-ui .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--chip-bg); border: 1px solid var(--line); }
+      .hero-ui .seg button { border: 0; background: none; color: var(--muted); font: 500 13px/1 Inter, system-ui, "Segoe UI", sans-serif; padding: 8px 13px; border-radius: 999px; cursor: pointer; }
+      .hero-ui .seg button.on { background: var(--ink); color: var(--bg); }
+      .hero-ui .play { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--chip-bg); color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+      .hero-ui .play svg { width: 16px; height: 16px; }
+      .hero-hint { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: 12.5px; color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; pointer-events: none; transition: opacity .4s; }
+      .hero-hint.gone, .stage.lens .hero-hint { opacity: 0; }
+      .stage .chip { position: absolute; left: 18px; bottom: 16px; font: 500 12.5px/1 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--chip-bg); border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; }
+
+      /* sections */
+      section.block { padding: 96px 0 0; }
+      section.block h2 { margin: 0; font-size: clamp(30px, 4vw, 44px); letter-spacing: -0.025em; line-height: 1.1; }
+      section.block .kicker { color: var(--amber); font-weight: 700; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
+      section.block .lead { color: var(--muted); max-width: 640px; margin: 14px 0 0; font-size: 18px; }
+
+      .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 44px; }
+      .step { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px; }
+      .step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--step-bg); color: var(--amber-text); font-weight: 700; font-size: 15px; }
+      .step h3 { margin: 18px 0 8px; font-size: 19px; letter-spacing: -0.01em; }
+      .step p { margin: 0; color: var(--muted); font-size: 15px; }
+
+      .film { margin-top: 44px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 18px; display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: center; }
+      .film video { width: 100%; border-radius: 12px; background: #0b0d12; display: block; }
+      .film h3 { margin: 0 0 10px; font-size: 22px; letter-spacing: -0.01em; }
+      .film ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15px; }
+      .film ul li { margin-bottom: 8px; }
+
+      table.price { width: 100%; border-collapse: collapse; margin-top: 40px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; font-size: 15px; }
+      table.price th, table.price td { text-align: left; padding: 15px 20px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.price th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; background: var(--th-bg); }
+      table.price tr:last-child td { border-bottom: none; }
+      table.price td.cost { font-weight: 700; white-space: nowrap; color: var(--amber-text); }
+      table.price td.muted { color: var(--muted); }
+      .note { margin-top: 14px; color: var(--muted); font-size: 13.5px; }
+
+      footer { margin-top: 110px; border-top: 1px solid var(--line); padding: 34px 0 48px; color: var(--muted); font-size: 14px; }
+      footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+
+      @media (max-width: 900px) {
+        nav.links { display: none; }
+        header.top .wrap { grid-template-columns: 1fr auto; }
+        .steps { grid-template-columns: 1fr 1fr; }
+        .film { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 560px) {
+        .steps { grid-template-columns: 1fr; }
+        .hero .actions { flex-direction: column; gap: 14px; }
+        table.price th:nth-child(4), table.price td:nth-child(4) { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="ZeroShot home">
+          <img class="logo-light" src="assets/brand/logo-light.png" alt="" />
+          <img class="logo-dark" src="assets/brand/logo-dark.png" alt="" />
+          ZeroShot
+        </a>
+        <nav class="links" aria-label="Main">
+          <a href="#top" class="on">Overview</a>
+          <a href="#how">How it works</a>
+          <a href="scene.html">Studio</a>
+          <a href="#pricing">Pricing</a>
+        </nav>
+        <div class="cta-top">
+          <button type="button" class="theme-btn" data-theme-toggle aria-label="Switch to dark mode">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <a class="pill-btn sm" href="scene.html">Get started</a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <div class="wrap">
+        <div class="hero">
+          <h1>One scene.<br /><span class="grad">Endless shots.</span></h1>
+          <p class="sub">Product films with frame-exact camera control.</p>
+          <div class="actions">
+            <a class="pill-btn" href="scene.html">Try it free</a>
+            <a class="ghost" href="#film">Watch the film &rsaquo;</a>
+          </div>
+
+          <div class="stage" role="region" aria-label="Interactive 3D preview: a product with two cameras orbiting it. Drag to look around.">
+            <img class="product" src="/products/gpu-poor-cap/refs/front34R.png" alt="" />
+            <svg class="orbit" viewBox="0 0 960 540" preserveAspectRatio="none" aria-hidden="true">
+              <g transform="rotate(-8 480 290)" fill="none" stroke="currentColor" stroke-width="2.4">
+                <ellipse cx="480" cy="290" rx="330" ry="120" />
+              </g>
+              <g fill="currentColor">
+                <circle cx="645" cy="186" r="7" />
+                <circle cx="318" cy="382" r="6" />
+                <circle cx="811" cy="279" r="4" />
+              </g>
+              <!-- cameras on the path -->
+              <g transform="translate(688 178) rotate(-8)">
+                <rect x="-16" y="-10" width="24" height="18" rx="4" fill="currentColor" />
+                <polygon points="8,-4 20,-10 20,8 8,2" fill="currentColor" />
+              </g>
+              <g transform="translate(232 332) rotate(-8)">
+                <rect x="-16" y="-10" width="24" height="18" rx="4" fill="currentColor" />
+                <polygon points="8,-4 20,-10 20,8 8,2" fill="currentColor" />
+              </g>
+            </svg>
+            <span class="chip">orbit &middot; 120 frames &middot; 5.0 s &middot; 24 fps</span>
+          </div>
+        </div>
+
+        <section class="block" id="how">
+          <div class="kicker">How it works</div>
+          <h2>From one photo to a multi-shot film.</h2>
+          <p class="lead">Every shot is cut from one 3D scene, so the room, the light and the product stay the same from shot to shot.</p>
+          <div class="steps">
+            <div class="step">
+              <div class="n">1</div>
+              <h3>Room</h3>
+              <p>Describe a room and generate it as a 360&deg; space you can stand in, or as a sharper stage view.</p>
+            </div>
+            <div class="step">
+              <div class="n">2</div>
+              <h3>Product</h3>
+              <p>Upload one photo and its real size. It becomes a 3D model you place on the floor or any surface.</p>
+            </div>
+            <div class="step">
+              <div class="n">3</div>
+              <h3>Shots</h3>
+              <p>Plan the film with a director, then set each camera path on a timeline. Cuts land on exact frames.</p>
+            </div>
+            <div class="step">
+              <div class="n">4</div>
+              <h3>Video</h3>
+              <p>Render a free preview, then produce the final video, one finishing pass per take, with sound.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="film">
+          <div class="kicker">The film</div>
+          <h2>From the wide view to the detail.</h2>
+          <p class="lead">A finished video made with ZeroShot: one camera move through one scene, from the whole wall to the product.</p>
+          <div class="film">
+            <video controls preload="metadata" playsinline src="assets/video/billboard_demo.mp4"></video>
+            <div>
+              <h3>What the clip shows</h3>
+              <ul>
+                <li>A sticker sheet on a cork board, in a room with a brick wall.</li>
+                <li>The camera starts wide on the whole board and moves in to a close-up of the sheet.</li>
+                <li>The sheet keeps the same design from the first frame to the last.</li>
+                <li>11 s at 24 fps, 1344&times;768, with sound.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section class="block" id="pricing">
+          <div class="kicker">Pricing</div>
+          <h2>Pay per run, not per seat.</h2>
+          <p class="lead">There are no plans yet. This is what each step costs at the list prices recorded in the project on 28 Nov 2026.</p>
+          <table class="price">
+            <thead>
+              <tr><th>Step</th><th>What runs</th><th>Cost</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Room, 360&deg;</td><td>Panorama, upscale and depth in six directions</td><td class="cost">about $0.20</td><td class="muted">1 to 2 minutes</td></tr>
+              <tr><td>Room, stage view</td><td>One still, depth, a 10 s camera video and reconstruction</td><td class="cost">about $0.60</td><td class="muted">3 to 4 minutes</td></tr>
+              <tr><td>Product</td><td>Cut-out and image-to-3D mesh</td><td class="cost">about $0.40</td><td class="muted">Plus the cut-out call (price not recorded in the docs)</td></tr>
+              <tr><td>Shot plan</td><td>Director model writes the shot list</td><td class="cost">about $0.01</td><td class="muted">Per plan</td></tr>
+              <tr><td>Video</td><td>Finishing pass, one call per take</td><td class="cost">$0.05 / s</td><td class="muted">480P. $0.08 at 768P, $0.16 at 1080P. Minimum 5 s per call</td></tr>
+              <tr><td>Sound</td><td>Added to the joined video</td><td class="cost">$0.01 / s</td><td class="muted">Per sample, until 13 Dec 2026</td></tr>
+            </tbody>
+          </table>
+          <p class="note">Prices come from the project docs and drift. Check them in the fal dashboard before a long run.</p>
+        </section>
+      </div>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>&copy; ZeroShot. Hackathon prototype.</span>
+        <span><a href="scene.html">Studio</a> &nbsp;&middot;&nbsp; <a href="check.html">Set check</a></span>
+      </div>
+    </footer>
+    <script type="module" src="./theme.ts"></script>
+    <script type="module" src="./hero.ts"></script>
+  </body>
+</html>

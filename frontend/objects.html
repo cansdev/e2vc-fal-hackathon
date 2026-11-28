@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ZeroShot · Movable objects</title>
+    <link rel="icon" type="image/png" href="assets/brand/logo-light.png" />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem("zeroshot-theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"); } catch (e) { /* default: light */ }
+    </script>
+    <style>
+      /* Same palette as scene.html; the lighting panel (lighting.ts) reads these variables too. */
+      :root { color-scheme: light; --bg: #f6f7fb; --panel: #ffffff; --field: #f1f3f8; --line: #e3e6ee; --line-strong: #c9ced9; --dim: #6b7280; --soft: #4b5563; --text: #161821; --accent: #e0891c; --accent-tint: #fff3e2; --accent-ink: #ffffff; --blue: #3d6fe0; --blue-tint: #e8effd; --raised: #ffffff; --overlay: rgba(255, 255, 255, 0.9); --ok: #1f9d55; --warn: #b7791f; --bad: #d64545; }
+      [data-theme="dark"] { color-scheme: dark; --bg: #101216; --panel: #15181d; --field: #1b1f26; --line: #2b2f36; --line-strong: #3a404a; --dim: #8b93a1; --soft: #b9c2cf; --text: #e6e9ee; --accent-tint: #2a2012; --blue: #7aa7ff; --blue-tint: #1d2a3d; --raised: #1c2028; --overlay: rgba(16, 18, 22, 0.85); --ok: #5fd08a; --warn: #ffd479; --bad: #ff8a8a; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 13px/1.45 Inter, system-ui, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+      body { display: grid; grid-template-columns: 290px 1fr; }
+      aside { padding: 14px; overflow: auto; background: var(--panel); border-right: 1px solid var(--line); }
+      main { position: relative; min-width: 0; }
+      canvas { display: block; width: 100%; height: 100%; }
+      .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+      .brand { display: inline-flex; align-items: center; gap: 9px; color: inherit; text-decoration: none; font-weight: 700; font-size: 15px; }
+      .brand img { width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--line); display: block; }
+      h1 { font-size: 15px; margin: 0 0 2px; }
+      p { margin: 4px 0 10px; color: var(--dim); }
+      ul { list-style: none; margin: 10px 0; padding: 0; }
+      li button { width: 100%; text-align: left; margin-bottom: 4px; display: grid; grid-template-columns: 12px 1fr; gap: 8px; align-items: center; }
+      li small { grid-column: 2; color: var(--dim); }
+      button { background: var(--raised); color: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 6px 9px; font: inherit; cursor: pointer; }
+      button:hover { border-color: var(--line-strong); }
+      button.active { border-color: var(--blue); background: var(--blue-tint); }
+      .dot { width: 10px; height: 10px; border-radius: 50%; }
+      .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+      label { display: block; margin: 4px 0; color: var(--soft); }
+      #status { margin-top: 10px; min-height: 2.9em; color: var(--soft); white-space: pre-line; }
+      #status.warn, #saved.warn { color: var(--warn); }
+      #saved { margin: 0 0 8px; min-height: 1.45em; }
+      #saved.ok { color: var(--ok); }
+      button.primary { background: #c77a22; border-color: #c77a22; color: #fff; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #back { color: var(--blue); align-self: center; text-decoration: none; }
+      #back:hover { text-decoration: underline; }
+      #empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); pointer-events: none; }
+      [hidden] { display: none !important; }
+      .theme-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; display: inline-grid; place-items: center; color: var(--soft); }
+      .theme-btn svg { width: 16px; height: 16px; }
+      .theme-btn .sun, [data-theme="dark"] .theme-btn .moon { display: none; }
+      [data-theme="dark"] .theme-btn .sun { display: block; }
+      .logo-dark, [data-theme="dark"] .logo-light { display: none !important; }
+      [data-theme="dark"] .logo-dark { display: block !important; }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <div class="top">
+        <a class="brand" href="index.html" title="Back to the home page"><img class="logo-light" src="assets/brand/logo-light.png" alt="" /><img class="logo-dark" src="assets/brand/logo-dark.png" alt="" />ZeroShot</a>
+        <button type="button" class="theme-btn" data-theme-toggle aria-label="Switch to dark mode">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <h1>Movable objects</h1>
+      <p id="info">Loading…</p>
+      <div class="row">
+        <button id="save" disabled title="The room saves itself a moment after you let an object go; this saves it at once. The room, product, shots and video page then shows the room this way.">Save room</button>
+        <a id="back" href="/scene.html">← shots page</a>
+      </div>
+      <p id="saved"></p>
+      <ul id="list"></ul>
+      <div class="row">
+        <button id="mode-move" class="active" title="W">Move</button>
+        <button id="mode-rotate" title="E">Rotate</button>
+        <button id="reset">Reset object</button>
+        <button id="reset-all">Reset all</button>
+      </div>
+      <label><input id="show-bg" type="checkbox" checked /> background</label>
+      <label><input id="show-proxy" type="checkbox" checked /> object boxes</label>
+      <label id="completed-row" hidden><input id="show-completed" type="checkbox" /> completed objects (off = captured shells)</label>
+      <label id="fill-row" hidden><input id="show-fill" type="checkbox" /> filled background (off = holes)</label>
+      <div class="row">
+        <button id="home">Start view</button>
+        <button id="download">Download objects.json</button>
+      </div>
+      <div id="status"></div>
+      <p>Drag an object to slide it. Left / Right arrows turn it. Drag empty space to look around.</p>
+    </aside>
+    <main><div id="empty">Loading the splats…</div></main>
+    <script type="module" src="./theme.ts"></script>
+    <script type="module" src="./objects.ts"></script>
+  </body>
+</html>
