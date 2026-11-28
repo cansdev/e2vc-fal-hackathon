@@ -13,3 +13,7 @@ scenes/*/capture/frames/
 scenes/*/status.json
 scenes/*/build.log
 scenes/*/capture/capture.mp4
+
+# control panel (web/app.html): job logs and uploaded inputs
+jobs/
+uploads/

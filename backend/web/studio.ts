@@ -22,7 +22,9 @@ const HOLE_GREY = 0x808080; // fal Agent: holes neutral mid-grey, never near-bla
 const status = (s: string) => ($("status").textContent = s);
 
 const briefs = import.meta.glob<Brief>("../inputs/shots/*.json", { eager: true, import: "default" });
-const brief = briefs[`../inputs/shots/${shotsName}.json`];
+// The control panel (web/app.html) writes templates at runtime; read the file fresh, fall back to the build-time glob.
+const brief = (await fetch(`/api/brief?name=${encodeURIComponent(shotsName)}`).then((r) => (r.ok ? (r.json() as Promise<Brief>) : undefined), () => undefined))
+  ?? briefs[`../inputs/shots/${shotsName}.json`];
 if (!brief) throw new Error(`no shot template inputs/shots/${shotsName}.json`);
 const manifest = (await (await fetch(`/${sceneName}/scene.json`)).json()) as Pick<SceneManifest, "set" | "safeVolume"> & Partial<Pick<SceneManifest, "subject">>;
 
