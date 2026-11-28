@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab44522/peGTx8MWJjfwq8H0tM6fk_1795863381075.png",
+    "glbUrl": "set.glb",
+    "photoCamera": {
+      "position": [
+        0,
+        0.7098,
+        1.2515
+      ],
+      "target": [
+        0.0057,
+        0.7407,
+        -0.1869
+      ],
+      "fovY": 100,
+      "aspect": 1,
+      "rollDeg": 0.3891
+    },
+    "splatUrl": "scene.ply"
+  },
+  "safeVolume": {
+    "maxYawDeg": 30,
+    "maxPitchDeg": 15,
+    "minDistM": 0.5,
+    "maxDistM": 1.44
+  },
+  "generated": {
+    "kind": "panorama",
+    "prompt": "A calm modern gallery space. Pale grey matte concrete floor. Tall white walls, one wall of warm oak panelling. A long low wooden bench against one wall, two large abstract paintings on the walls, a tall potted olive tree in a corner. A skylight in the ceiling.",
+    "stillUrl": "https://v3b.fal.media/files/b/0ab44521/IDucCZtMWb_TOGbi8LIUJ.png",
+    "panorama": "pano/pano.png"
+  }
+}

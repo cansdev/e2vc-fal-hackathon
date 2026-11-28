@@ -1,0 +1,41 @@
+{
+  "endpoint": "fal-ai/flux-lora",
+  "input": {
+    "prompt": "equirectangular 360 degree panorama. A calm modern gallery space. Pale grey matte concrete floor. Tall white walls, one wall of warm oak panelling. A long low wooden bench against one wall, two large abstract paintings on the walls, a tall potted olive tree in a corner. A skylight in the ceiling. Interior photographed from the middle of the room at eye level. The centre of the floor is completely empty; all furniture stands against the walls. Soft, even daylight, no harsh shadows, no strong reflections. Matte, visibly textured floor and walls. No glass tables, no mirrors, no people, no text.",
+    "image_size": {
+      "width": 2048,
+      "height": 1024
+    },
+    "num_inference_steps": 28,
+    "guidance_scale": 3.5,
+    "output_format": "png",
+    "num_images": 1,
+    "seed": 1,
+    "loras": [
+      {
+        "path": "https://huggingface.co/Akbartus/Flux360-LORA/resolve/main/equirectangular_flux_lora_v3_000003072.safetensors",
+        "scale": 1
+      }
+    ]
+  },
+  "requestId": "01a221cc-320c-7b22-96a9-5a028fd42d63",
+  "seconds": 18.998,
+  "data": {
+    "images": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab44521/IDucCZtMWb_TOGbi8LIUJ.png",
+        "width": 1536,
+        "height": 768,
+        "content_type": "image/png"
+      }
+    ],
+    "timings": {
+      "inference": 17.39982856100005
+    },
+    "seed": 1,
+    "has_nsfw_concepts": [
+      false
+    ],
+    "prompt": "equirectangular 360 degree panorama. A calm modern gallery space. Pale grey matte concrete floor. Tall white walls, one wall of warm oak panelling. A long low wooden bench against one wall, two large abstract paintings on the walls, a tall potted olive tree in a corner. A skylight in the ceiling. Interior photographed from the middle of the room at eye level. The centre of the floor is completely empty; all furniture stands against the walls. Soft, even daylight, no harsh shadows, no strong reflections. Matte, visibly textured floor and walls. No glass tables, no mirrors, no people, no text."
+  }
+}

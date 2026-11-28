@@ -1,0 +1,23 @@
+{
+  "endpoint": "fal-ai/seedvr/upscale/image/seamless",
+  "input": {
+    "image_url": "https://v3b.fal.media/files/b/0ab44584/if_vs7A5Og01-QzG8jQYM_1795864365974.png",
+    "upscale_mode": "factor",
+    "upscale_factor": 2,
+    "output_format": "png",
+    "seed": 1
+  },
+  "requestId": "01a221db-94fb-7402-9cc2-a1fbd8eb1473",
+  "seconds": 22.726,
+  "data": {
+    "image": {
+      "url": "https://v3b.fal.media/files/b/0ab44586/sV44qmAcDZEovPtpBC2j2_cHSscnCs.png",
+      "content_type": "image/png",
+      "file_name": "sV44qmAcDZEovPtpBC2j2_cHSscnCs.png",
+      "file_size": null,
+      "width": 4096,
+      "height": 2048
+    },
+    "seed": 1
+  }
+}

@@ -102,6 +102,26 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   The live orbit is a preview with gaps: no inpainting fill (tried and removed for cost, ARCHITECTURE 15).
 - The live submit/poll path in server/fal.ts and the upload cache have now run for real and work.
 
+- Product in the scene page (web/product.ts, web/productApi.ts; works in 360 and stage scenes): the product is an
+  opaque mesh; Spark depth-tests the splats against it, so splat furniture in front hides it correctly (checked
+  with the cap half inside the sofa of pano-living). 360 scenes light it with pano/pano.png as the environment
+  map (quarter turn about Y; checked against the splat). Drag = slide on the floor, ring = turn, size typed;
+  every change is written to `subject` in scene.json, and a scene rebuild keeps that block (set.ts).
+- Photo -> product (`npm run stage -- product "@products/<id>/input.json"`, server/product.ts): cut-out
+  `fal-ai/birefnet/v2` (1.2 s) -> square on white -> `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` -> simplify,
+  normalise (bottom centre at origin, longest side 1, front +Z), grey proxy. Steps after the mesh call were
+  tested on the cap GLB; the Hunyuan call itself has NOT been run yet (fal Agent says $0.375, unconfirmed).
+  `"cutoutOnly": true` stops before the paid mesh call.
+
+- Scene page = the whole product now (docs/SCENE.md, "The scene page: room, product, shots, video"): planner +
+  user cameras, cut or move joins, free preview render in the browser, paid final video from the page
+  (`finishShots` makes one call per TAKE: cuts split, camera moves do not). The page shows a cost estimate
+  before the user presses the button; the $0.56-per-call reference cost is the fal Agent's figure, unverified.
+- Shot planner on the scene page: `openrouter/router/openai/v1/chat/completions`
+  goes through `server/fal.ts` (queue) and accepts `response_format` json_schema. `anthropic/claude-sonnet-5`:
+  8.3 s, 15.0 s and 5.1 s per plan, $0.0085 for 1,741 in + 502 out tokens. `google/gemini-3.8-flash`: 24.5 s on
+  one try, so it is only the fallback. The plan is words only; `shared/plan.ts` makes the cameras.
+
 ## Schema notes (fal MCP, 28 Nov, not yet measured)
 - SAM-3 output has BOTH `gaussian_splat` (.ply, always) and `model_glb`: splat for looks, GLB as the proxy.
 - `openrouter/router` has no JSON-mode / response_format input. Enforce JSON by prompt + validation + retry.

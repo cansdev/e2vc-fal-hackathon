@@ -38,6 +38,51 @@ Step 5 has two layers, both written as flat oriented Gaussians (surfels) sized t
 
 There is no training step. A trained splat would be more complete; this takes under a minute and installs nothing.
 
+## 360 mode: a room you stand inside
+
+    npm run stage -- scenePano "@inputs/scene-pano-test.json"
+
+Also free from `cache-shared/` (it writes `scenes/pano-living/`, 1,592,181 Gaussians, 108 MB). A new prompt
+costs about $0.20 and takes 1 to 2 minutes. The viewer starts at the point the panorama was taken from and
+can look in every direction; the same `scene.json`, `set.glb` and world frame as the sweep mode.
+
+| Step | Model | File |
+|---|---|---|
+| 1. Prompt -> one 2048x1024 equirectangular panorama | `fal-ai/flux-lora` + a public 360 LoRA | `server/scenePano.ts` |
+| 2. Close the left/right seam (24-column cross-fade, no model) | local | same |
+| 3. Upscale 2x, keeping the wrap-around | `fal-ai/seedvr/upscale/image/seamless` | same |
+| 4. Cut six 100-degree views (front, right, back, left, up, down); metric depth of each | `microsoft/moge-3`, six calls, `fov_x: 100` | same |
+| 5. Fit the six depth maps together over the 10-degree bands neighbouring views share | local | same |
+| 6. Gaussians from each view's own 90-degree cube face; `set.glb` from the front view | local | same, `buildSet` |
+
+Step 5 is a joint fit, not one scale per view. The six depth maps disagree in shape as well as scale (in a
+plain room one view's floor can sit 15 degrees off another's), so each view except the front gets a smooth
+correction to its distances (log scale on a 5x5 grid of nodes) and all views are solved together until every
+shared direction has one distance. The front view is not touched: the world frame and `set.glb` come from it.
+
+| p90 / p10 of the distance ratio in the shared bands | one scale per view | joint fit |
+|---|---|---|
+| `pano-living` (textured room) | 1.10 to 1.57 | 1.02 to 1.04 |
+| `calm-modern-gallery-space-360-72dc1c` (plain room) | 1.42 to 2.17 | 1.03 to 1.05 |
+
+Step 6 details that matter:
+- Colour comes from the upscaled panorama at twice the depth resolution (1152 px per face).
+- Evenly coloured 4x4 and 2x2 pixel blocks on one surface become one Gaussian, so plain walls stay cheap.
+- `fillEdges`: the empty band the depth map leaves around every silhouette is handed back to the surface on
+  either side, chosen by colour. Without it every plant and lamp has a halo of background colour.
+- `backing`: at every silhouette the farther surface is continued as a plane behind the nearer object (up
+  to 80 px, about 7 degrees), in the average colour beside the edge, slightly darkened. From the centre it is
+  never seen. Walking sideways uncovers it instead of a grey gap. It is a guess, not a picture, costs no
+  model call, and adds about 6% Gaussians.
+
+Limits of this mode:
+- Exact only from the centre. About a metre of walking holds up; farther, the plain continuation behind
+  objects runs out and thin things (lamp poles, chair legs) look rough from the side.
+- After the fit the other views' floors still sit 1 to 9 degrees off the front view's and 1 to 7% off its
+  height (`build.report.json` -> `views[].floorTiltDeg`, `floorHeightVsFront`). The product stands on the
+  front view's floor, which is exact; far from the product spot the floor is not exactly y = 0.
+- Softer than the sweep mode: 2048 px of panorama cover the whole sphere.
+
 ## World frame
 
 Same as the rest of the project: metres, Y up, floor at y = 0, the product spot at the origin, the still's
@@ -77,8 +122,74 @@ and the mesh, so `scene.ply` and `set.glb` line up.
 - The fal CDN keeps generated files for a limited time (at least 7 days); after that the committed cache
   cannot rebuild the scene.
 
+## The scene page
+
+    npm run web        # then open http://localhost:5173/scene.html
+
+Type a description, choose "Room you stand in" (360, the default) or "Stage view" (the sweep), press Generate,
+watch the build steps, then look around. Built scenes are listed and load for free; a prompt that was already
+built is recognised and not paid for again.
+- `web/scene.html`, `web/scene.ts`: the page. Splat rendering is Spark (`@sparkjsdev/spark`) inside three.js.
+- `web/vite.config.ts`: `GET /api/scenes` lists scene folders; `POST /api/scene {prompt, mode}` starts
+  `scenePano` (`mode: "room360"`, default) or `sceneBuild` (`mode: "stage"`) as a child process, one at a
+  time, and the page polls `/<name>/status.json`. The fal key stays on the server.
+- A 360 scene opens at the panorama's own viewpoint: drag to look, W A S D or scroll to walk, Q / E down / up.
+  `?scene=<name>&yaw=<deg>&pitch=<deg>&step=<forward m>,<right m>` sets the view from the URL.
+- The start view is the generated image's own camera and lens. With "stay inside the captured range" on, the
+  orbit is limited to +-30 degrees, up to 10 degrees higher, and no farther back than the start; panning is
+  off. Areas nothing captured show as neutral grey.
+- `?scene=<name>&az=<deg>&el=<deg>&dist=<m>&free=1` set the scene and view from the URL.
+
+## The scene page: room, product, shots, video (28 Nov)
+
+    npm run web        # then open http://localhost:5173/scene.html
+
+Four steps in the sidebar, one shown at a time: **Room** (pick or generate), **Product** (stand it in the
+room), **Shots** (the cameras), **Video** (preview and final). A timeline of the shots sits under the 3D view.
+
+Moving around: stage rooms orbit (drag); with "stay inside the captured range" off they also slide (right-drag)
+and fly (W A S D, Q / E). 360 rooms look (drag), slide (right-drag) and walk (W A S D, Q / E, wheel).
+
+### Shots: the user and the planner share one list
+- **Planner**: type what the ad should be. ONE chat call (`server/plan.ts`, `openrouter/router/openai/v1/chat/completions`,
+  `anthropic/claude-sonnet-5`, strict JSON schema) answers in fixed words: framing, where the camera stands,
+  height, lens feel, move, seconds, and cut or move into each shot. Never coordinates. Measured 5 to 15 s and
+  about $0.009 a plan; the same request again is replayed from the cache. A second request changes the plan.
+- **User**: double-click the floor to stand a camera there; C adds one where the view is; drag a camera's dot
+  to move it (Shift: up / down); Del removes; Ctrl+Z undoes; Space plays; Esc leaves the shot camera. A camera
+  the user placed keeps its position exactly (its words still apply: the lens is solved for the framing).
+  The planner is told about it in words, keeps its id and may change its words but never moves it; the page
+  puts the position back after every reply. One placed outside what the room can show turns red, with a
+  warning and "Move it inside". Rules from the fal Agent: inputs/agent/15-copilot-cameras.md.
+- **Cut or move** between shots (pill on the timeline, or in the shot's card). A move adds a travel: the camera
+  arcs around the product from where one shot ends to where the next starts (1 to 3 s, at most about 30
+  degrees a second, easing only next to a static shot). Shots joined by moves are one TAKE.
+- `shared/plan.ts` turns words into cameras instantly: aim, pull the direction into what the room can show,
+  pick the distance, solve the lens, shrink moves until every frame is inside; every change is listed with its
+  reason. Checked: 3,888 word combinations in six cases, every frame inside; 432 timing cases, never over 15 s
+  (shots shrink, then travels, then the latest moves become cuts).
+- What the room can show: a stage room keeps the planner's cameras within `safeVolume` of the room photo's
+  view; a 360 room within "Camera range" of the panorama's centre (default 0.8 m, a slider, not tuned by eye).
+- Saved to `scenes/<name>/shots.json` (`{ text, brief, shotList, report, takes }`). `?nosave=1` keeps the page
+  from writing it.
+
+### Video
+- **Preview (free)**: the studio page renders the plan in a hidden frame of the scene page (grey look, set.glb +
+  the product's grey proxy, 1280x720, 24 fps, WebCodecs), about 15 s for a 15 s ad on this laptop. Saved as
+  `renders/<scene>/plan-<hash>-grey.{mp4,json}`; the hash covers the shots and the product placement, so an
+  unchanged plan is not rendered twice. Play and download in the page.
+- **Final (paid)**: `finishShots` now makes ONE CALL PER TAKE (cuts split the video, moves do not), joined
+  locally, then sound. References: the product's white render least like any shot's view, and a room picture
+  no shot looks along (360: one of the panorama's four side views; stage: the generated still). The prompt is
+  the fal Agent's template filled from the room prompt (camera words removed) and the product; editable in the
+  page. The page shows an estimate first: per take max(5 s, length) x rate + about $0.56 for the two pictures
+  (fal Agent figure, not yet checked against a real charge), plus $0.01/s sound. Result, side-by-side proof and
+  downloads in the page; files in `renders/<scene>/finish/`. `?replay=1` runs the finish in DEMO mode (cache only).
+- Files: `shared/planVocab.ts`, `shared/plan.ts`, `server/plan.ts`, `web/shots.ts`, `web/video.ts`, `web/shotsApi.ts`
+  (`/api/plan`, `/api/shots`, `/api/plan-render`, `/api/finish/prepare`, `/api/finish`, `/api/finish/status`, `/renders/*`),
+  `web/studio.ts` (`?plan=` mode), `server/postprocess/finishShots.ts` (takes).
+
 ## Not done yet
 
-- The scene page (prompt box, progress, orbit view) exists locally and is not committed.
 - The studio (shots, export) does not load `set.splatUrl` yet; a generated scene currently shows its mesh there.
 - Product placement into a generated scene uses the same `subject` block as any other scene, untested here.

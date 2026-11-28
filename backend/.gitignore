@@ -12,4 +12,4 @@ scenes/*/scene.ply
 scenes/*/capture/frames/
 scenes/*/status.json
 scenes/*/build.log
-scenes/*/input.json
+scenes/*/capture/capture.mp4

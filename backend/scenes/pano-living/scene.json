@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "subject": {
+    "assetUrl": "/products/gpu-poor-cap/cap.glb",
+    "proxyGlbUrl": "/products/gpu-poor-cap/proxy.glb",
+    "realSizeM": 0.28,
+    "sourcePhotoUrl": "",
+    "productId": "gpu-poor-cap",
+    "transform": {
+      "position": [
+        -0.9157,
+        0.0692,
+        1.0707
+      ],
+      "rotationY": -0.38,
+      "scale": 0.29332
+    }
+  },
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab444cb/V5N4W0A4DGY1er00-EOKU_1795862516909.png",
+    "glbUrl": "set.glb",
+    "photoCamera": {
+      "position": [
+        0,
+        0.9142,
+        1.4749
+      ],
+      "target": [
+        -0.0165,
+        0.8837,
+        -0.26
+      ],
+      "fovY": 100,
+      "aspect": 1,
+      "rollDeg": -0.9063
+    },
+    "splatUrl": "scene.ply"
+  },
+  "safeVolume": {
+    "maxYawDeg": 30,
+    "maxPitchDeg": 15,
+    "minDistM": 0.5,
+    "maxDistM": 1.74
+  },
+  "generated": {
+    "kind": "panorama",
+    "prompt": "A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against one wall, a wooden sideboard and two potted plants against another wall, a floor lamp in a corner. Large windows on one side.",
+    "stillUrl": "https://v3b.fal.media/files/b/0ab444bd/yuuU18FIc2tVZRTfqmvkV.png",
+    "panorama": "pano/pano.png"
+  }
+}

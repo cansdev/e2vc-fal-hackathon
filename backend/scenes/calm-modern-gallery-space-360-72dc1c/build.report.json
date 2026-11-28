@@ -1,0 +1,105 @@
+{
+  "name": "calm-modern-gallery-space-360-72dc1c",
+  "prompt": "A calm modern gallery space. Pale grey matte concrete floor. Tall white walls, one wall of warm oak panelling. A long low wooden bench against one wall, two large abstract paintings on the walls, a tall potted olive tree in a corner. A skylight in the ceiling.",
+  "kind": "panorama",
+  "splat": {
+    "file": "scenes\\calm-modern-gallery-space-360-72dc1c\\scene.ply",
+    "gaussians": 921005,
+    "megabytes": 62.6,
+    "perView": {
+      "front": 212079,
+      "right": 193990,
+      "back": 169867,
+      "left": 119973,
+      "up": 116501,
+      "down": 85414
+    },
+    "edgePixelsFilled": 29808,
+    "behindObjects": 23181
+  },
+  "views": [
+    {
+      "name": "front",
+      "scale": 1,
+      "overlapAgreementBefore": 1.421,
+      "overlapAgreementAfter": 1.044,
+      "overlapSamples": 0,
+      "requestId": "01a221cc-8c61-7350-aeb8-642e38123e5d"
+    },
+    {
+      "name": "right",
+      "scale": 0.591,
+      "overlapAgreementBefore": 1.665,
+      "overlapAgreementAfter": 1.038,
+      "overlapSamples": 14900,
+      "floorHeightVsFront": 0.942,
+      "floorTiltDeg": 7.8,
+      "requestId": "01a221cc-8c76-71b2-bc36-10b0e580dbea"
+    },
+    {
+      "name": "back",
+      "scale": 0.991,
+      "overlapAgreementBefore": 2.071,
+      "overlapAgreementAfter": 1.029,
+      "overlapSamples": 58142,
+      "floorHeightVsFront": 1.033,
+      "floorTiltDeg": 7.1,
+      "requestId": "01a221cc-8ca2-7671-b902-c91bc321dfbd"
+    },
+    {
+      "name": "left",
+      "scale": 0.804,
+      "overlapAgreementBefore": 1.571,
+      "overlapAgreementAfter": 1.033,
+      "overlapSamples": 13960,
+      "floorHeightVsFront": 0.927,
+      "floorTiltDeg": 8.8,
+      "requestId": "01a221cc-8c71-7081-b0eb-2f573481ff9c"
+    },
+    {
+      "name": "up",
+      "scale": 0.507,
+      "overlapAgreementBefore": 2.165,
+      "overlapAgreementAfter": 1.025,
+      "overlapSamples": 43480,
+      "requestId": "01a221cc-8d78-7612-a479-dad1ae4622f5"
+    },
+    {
+      "name": "down",
+      "scale": 2.954,
+      "overlapAgreementBefore": 1.589,
+      "overlapAgreementAfter": 1.051,
+      "overlapSamples": 43801,
+      "floorHeightVsFront": 1.037,
+      "floorTiltDeg": 6.9,
+      "requestId": "01a221cc-8d86-7e62-b8ec-e1c21a4b3403"
+    }
+  ],
+  "viewSizePx": 576,
+  "cameraHeightM": 0.71,
+  "panorama": {
+    "name": "calm-modern-gallery-space-360-72dc1c",
+    "url": "https://v3b.fal.media/files/b/0ab44521/IDucCZtMWb_TOGbi8LIUJ.png",
+    "size": "2048x1024",
+    "lora": "https://huggingface.co/Akbartus/Flux360-LORA/resolve/main/equirectangular_flux_lora_v3_000003072.safetensors",
+    "requestId": "01a221cc-320c-7b22-96a9-5a028fd42d63",
+    "seconds": 19,
+    "seam": {
+      "edgeDifference": 0.4,
+      "typicalNeighbourDifference": 0.6,
+      "ratio": 0.8
+    },
+    "faces": {
+      "front": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\front.png",
+      "right": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\right.png",
+      "back": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\back.png",
+      "left": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\left.png",
+      "up": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\up.png",
+      "down": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano\\down.png"
+    },
+    "dir": "scenes\\calm-modern-gallery-space-360-72dc1c\\pano"
+  },
+  "set": {
+    "triangles": 150000
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "name": "pano-living",
+  "prompt": "A large, open Scandinavian living room. Light oak plank floor with visible grain. White plaster walls, one wall of pale exposed brick. A low grey fabric sofa against one wall, a wooden sideboard and two potted plants against another wall, a floor lamp in a corner. Large windows on one side.",
+  "kind": "panorama",
+  "splat": {
+    "file": "scenes\\pano-living\\scene.ply",
+    "gaussians": 1592181,
+    "megabytes": 108.3,
+    "perView": {
+      "front": 318436,
+      "right": 260286,
+      "back": 322587,
+      "left": 206249,
+      "up": 70410,
+      "down": 323478
+    },
+    "edgePixelsFilled": 117672,
+    "behindObjects": 90735
+  },
+  "views": [
+    {
+      "name": "front",
+      "scale": 1,
+      "overlapAgreementBefore": 1.146,
+      "overlapAgreementAfter": 1.03,
+      "overlapSamples": 0,
+      "requestId": "01a221bf-5da5-7a82-a9f9-6334f089c6e2"
+    },
+    {
+      "name": "right",
+      "scale": 0.864,
+      "overlapAgreementBefore": 1.14,
+      "overlapAgreementAfter": 1.037,
+      "overlapSamples": 14729,
+      "floorHeightVsFront": 0.991,
+      "floorTiltDeg": 2.7,
+      "requestId": "01a221bf-5e40-7fe0-864b-036b9c148095"
+    },
+    {
+      "name": "back",
+      "scale": 1.008,
+      "overlapAgreementBefore": 1.095,
+      "overlapAgreementAfter": 1.02,
+      "overlapSamples": 57170,
+      "floorHeightVsFront": 0.967,
+      "floorTiltDeg": 1.2,
+      "requestId": "01a221bf-5db5-7e41-8719-05c5a10f3709"
+    },
+    {
+      "name": "left",
+      "scale": 0.879,
+      "overlapAgreementBefore": 1.214,
+      "overlapAgreementAfter": 1.025,
+      "overlapSamples": 14018,
+      "floorHeightVsFront": 0.953,
+      "floorTiltDeg": 1.6,
+      "requestId": "01a221bf-5e46-7a63-9045-d9d4a640e480"
+    },
+    {
+      "name": "up",
+      "scale": 1.663,
+      "overlapAgreementBefore": 1.126,
+      "overlapAgreementAfter": 1.034,
+      "overlapSamples": 43615,
+      "requestId": "01a221bf-5d69-73e3-b04f-3bc14f534319"
+    },
+    {
+      "name": "down",
+      "scale": 0.964,
+      "overlapAgreementBefore": 1.569,
+      "overlapAgreementAfter": 1.024,
+      "overlapSamples": 43228,
+      "floorHeightVsFront": 0.96,
+      "floorTiltDeg": 3.7,
+      "requestId": "01a221bf-5d51-7521-858e-6f644d50a890"
+    }
+  ],
+  "viewSizePx": 576,
+  "cameraHeightM": 0.91,
+  "panorama": {
+    "name": "pano-living",
+    "url": "https://v3b.fal.media/files/b/0ab444bd/yuuU18FIc2tVZRTfqmvkV.png",
+    "size": "2048x1024",
+    "lora": "https://huggingface.co/Akbartus/Flux360-LORA/resolve/main/equirectangular_flux_lora_v3_000003072.safetensors",
+    "requestId": "01a221bc-ed21-7b40-a658-ea1b812c05fd",
+    "seconds": 17,
+    "seam": {
+      "edgeDifference": 0.5,
+      "typicalNeighbourDifference": 0.9,
+      "ratio": 0.5
+    },
+    "faces": {
+      "front": "scenes\\pano-living\\pano\\front.png",
+      "right": "scenes\\pano-living\\pano\\right.png",
+      "back": "scenes\\pano-living\\pano\\back.png",
+      "left": "scenes\\pano-living\\pano\\left.png",
+      "up": "scenes\\pano-living\\pano\\up.png",
+      "down": "scenes\\pano-living\\pano\\down.png"
+    },
+    "dir": "scenes\\pano-living\\pano"
+  },
+  "set": {
+    "triangles": 149999
+  }
+}

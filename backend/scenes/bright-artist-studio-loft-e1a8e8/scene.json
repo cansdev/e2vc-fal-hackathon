@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "subject": {
+    "assetUrl": "/products/gpu-poor-cap/cap.glb",
+    "proxyGlbUrl": "/products/gpu-poor-cap/proxy.glb",
+    "realSizeM": 0.28,
+    "sourcePhotoUrl": "",
+    "productId": "gpu-poor-cap",
+    "transform": {
+      "position": [
+        -0.3299,
+        0.0692,
+        0.0561
+      ],
+      "rotationY": 0.8203,
+      "scale": 0.29332
+    }
+  },
+  "set": {
+    "plateUrl": "https://v3b.fal.media/files/b/0ab44464/cCyOqT12XLBVaN3tEDU0e_NId7FCbo.png",
+    "glbUrl": "set.glb",
+    "photoCamera": {
+      "position": [
+        0,
+        0.6791,
+        2.4439
+      ],
+      "target": [
+        -0.0015,
+        0.6103,
+        -0.0917
+      ],
+      "fovY": 52.92,
+      "aspect": 1.791667,
+      "rollDeg": -0.1395
+    },
+    "splatUrl": "scene.ply"
+  },
+  "safeVolume": {
+    "maxYawDeg": 30,
+    "maxPitchDeg": 15,
+    "minDistM": 0.5,
+    "maxDistM": 2.54
+  },
+  "generated": {
+    "prompt": "A bright artist's studio loft. Wide whitewashed wooden floorboards. Rough white-painted concrete walls. A long wooden workbench against the back wall with a few ceramic vases on it, a tall leafy plant in the left corner, a large blank canvas leaning against the right wall. Tall industrial windows on the left.",
+    "stillUrl": "https://v3b.fal.media/files/b/0ab44464/cCyOqT12XLBVaN3tEDU0e_NId7FCbo.png",
+    "captureVideo": "capture/capture.mp4"
+  }
+}

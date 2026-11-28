@@ -28,12 +28,13 @@ export function writeStatus(name: string, s: Record<string, unknown>) {
   writeFileSync(file, JSON.stringify({ ...prev, ...s, updatedAt: new Date().toISOString() }, null, 2));
 }
 
-interface Grid { W: number; H: number; P: Float32Array; C: Uint8Array; ok: Uint8Array } // camera-space points on a pixel grid
-interface Surfels { pos: number[]; col: number[]; scale: number[]; quat: number[] }
+export interface Grid { W: number; H: number; P: Float32Array; C: Uint8Array; ok: Uint8Array } // camera-space points on a pixel grid
+export interface Surfels { pos: number[]; col: number[]; scale: number[]; quat: number[] }
 
-/** Drop points on depth edges ("flyers" hanging between a near and a far surface). depth = distance along -Z or +Z. */
-function dropFlyers(g: Grid, tol: number) {
-  const z = (p: number) => Math.abs(g.P[p * 3 + 2]);
+/** Drop points on depth edges ("flyers" hanging between a near and a far surface), judged by their distance
+ *  from the camera at the origin of the grid's frame. */
+export function dropFlyers(g: Grid, tol: number) {
+  const z = (p: number) => Math.hypot(g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]);
   const keep = Uint8Array.from(g.ok);
   for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
     const p = y * g.W + x;
@@ -45,20 +46,13 @@ function dropFlyers(g: Grid, tol: number) {
   g.ok = keep;
 }
 
-/** Turn grid points into oriented flat Gaussians. toWorld maps a camera-space point to the world frame. */
-function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec3, minSpacing: number, out: Surfels) {
+/** Turn grid points into oriented flat Gaussians. toWorld maps a grid-frame point to the world frame.
+ *  With `mergeTol` set, a 4x4 or 2x2 block of pixels whose colours stay within that many levels becomes ONE
+ *  Gaussian the size of the block: plain walls and ceilings need far fewer than one per pixel. Only use it
+ *  when `select` has no side effects. */
+export function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec3, minSpacing: number, out: Surfels, mergeTol?: number) {
   const at = (p: number): Vec3 => toWorld([g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]]);
-  let n = 0;
-  for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
-    const p = y * g.W + x;
-    if (!g.ok[p] || !select(p)) continue;
-    const c = at(p);
-    // Tangents from the neighbours that exist (right or left, down or up).
-    const px = x < g.W - 1 && g.ok[p + 1] ? p + 1 : x > 0 && g.ok[p - 1] ? p - 1 : -1;
-    const py = y < g.H - 1 && g.ok[p + g.W] ? p + g.W : y > 0 && g.ok[p - g.W] ? p - g.W : -1;
-    let e1: Vec3 = [minSpacing, 0, 0], e2: Vec3 = [0, minSpacing, 0];
-    if (px >= 0) { const q = at(px); e1 = [q[0] - c[0], q[1] - c[1], q[2] - c[2]]; }
-    if (py >= 0) { const q = at(py); e2 = [q[0] - c[0], q[1] - c[1], q[2] - c[2]]; }
+  const push = (c: Vec3, e1: Vec3, e2: Vec3, cap: number, rgb: [number, number, number]) => {
     let l1 = Math.hypot(...e1), l2 = Math.hypot(...e2);
     if (l1 < 1e-6) { e1 = [minSpacing, 0, 0]; l1 = minSpacing; }
     const u1: Vec3 = [e1[0] / l1, e1[1] / l1, e1[2] / l1];
@@ -77,18 +71,72 @@ function emit(g: Grid, select: (p: number) => boolean, toWorld: (v: Vec3) => Vec
     else if (m11 > m22) { const s = Math.sqrt(1 + m11 - m00 - m22) * 2; qw = (m02 - m20) / s; qx = (m01 + m10) / s; qy = s / 4; qz = (m12 + m21) / s; }
     else { const s = Math.sqrt(1 + m22 - m00 - m11) * 2; qw = (m10 - m01) / s; qx = (m02 + m20) / s; qy = (m12 + m21) / s; qz = s / 4; }
     // Std dev ~0.6 of the spacing closes the surface without blurring it; capped so a stray pair cannot smear.
-    const s1 = 0.6 * Math.min(Math.max(l1, minSpacing), minSpacing * 8), s2 = 0.6 * Math.min(Math.max(l2, minSpacing), minSpacing * 8);
+    const s1 = 0.6 * Math.min(Math.max(l1, minSpacing), cap), s2 = 0.6 * Math.min(Math.max(l2, minSpacing), cap);
     out.pos.push(c[0], c[1], c[2]);
-    out.col.push(g.C[p * 3], g.C[p * 3 + 1], g.C[p * 3 + 2]);
+    out.col.push(rgb[0], rgb[1], rgb[2]);
     out.scale.push(s1, s2, 0.15 * Math.min(s1, s2));
     out.quat.push(qw, qx, qy, qz);
+  };
+
+  // Which pixels are already covered by a merged block.
+  const used = mergeTol === undefined ? null : new Uint8Array(g.W * g.H);
+  const uniform = (x: number, y: number, b: number) => {
+    const lo = [255, 255, 255], hi = [0, 0, 0];
+    let rLo = Infinity, rHi = 0;
+    for (let j = 0; j < b; j++) for (let i = 0; i < b; i++) {
+      const p = (y + j) * g.W + x + i;
+      if (!g.ok[p] || used![p] || !select(p)) return null;
+      // One surface only: a block that straddles a silhouette would hang in mid air.
+      const r = Math.hypot(g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]);
+      if (r < rLo) rLo = r; if (r > rHi) rHi = r;
+      if (rHi > rLo * 1.08) return null;
+      for (let c = 0; c < 3; c++) { const v = g.C[p * 3 + c]; if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; }
+    }
+    return hi[0] - lo[0] <= mergeTol! && hi[1] - lo[1] <= mergeTol! && hi[2] - lo[2] <= mergeTol!;
+  };
+  let n = 0;
+  if (used) for (const b of [4, 2]) {
+    for (let y = 0; y + b <= g.H; y += b) for (let x = 0; x + b <= g.W; x += b) {
+      if (!uniform(x, y, b)) continue;
+      const mid = b / 2, sum: Vec3 = [0, 0, 0], rgb: [number, number, number] = [0, 0, 0];
+      for (let j = 0; j < b; j++) for (let i = 0; i < b; i++) {
+        const p = (y + j) * g.W + x + i, q = at(p);
+        sum[0] += q[0]; sum[1] += q[1]; sum[2] += q[2];
+        rgb[0] += g.C[p * 3]; rgb[1] += g.C[p * 3 + 1]; rgb[2] += g.C[p * 3 + 2];
+        used[p] = 1;
+      }
+      const k = b * b, f = b / (b - 1); // the block spans b pixels; its outer pixels are b-1 apart
+      const a = at((y + mid) * g.W + x), a2 = at((y + mid) * g.W + x + b - 1), c1 = at(y * g.W + x + mid), c2 = at((y + b - 1) * g.W + x + mid);
+      push([sum[0] / k, sum[1] / k, sum[2] / k], [(a2[0] - a[0]) * f, (a2[1] - a[1]) * f, (a2[2] - a[2]) * f], [(c2[0] - c1[0]) * f, (c2[1] - c1[1]) * f, (c2[2] - c1[2]) * f],
+        minSpacing * 8 * b, [Math.round(rgb[0] / k), Math.round(rgb[1] / k), Math.round(rgb[2] / k)]);
+      n++;
+    }
+  }
+  for (let y = 0; y < g.H; y++) for (let x = 0; x < g.W; x++) {
+    const p = y * g.W + x;
+    if (!g.ok[p] || used?.[p] || !select(p)) continue;
+    const c = at(p);
+    // Tangents from the neighbours that exist (right or left, down or up).
+    // The nearer of the two when both exist, so a tangent never reaches across a silhouette.
+    const tangent = (a: number, b: number, fallback: Vec3): Vec3 => {
+      let best: Vec3 | null = null, bl = Infinity;
+      for (const q of [a, b]) {
+        if (q < 0 || !g.ok[q]) continue;
+        const w = at(q), e: Vec3 = [w[0] - c[0], w[1] - c[1], w[2] - c[2]], l = Math.hypot(...e);
+        if (l < bl) { bl = l; best = q === a ? e : [-e[0], -e[1], -e[2]]; }
+      }
+      return best ?? fallback;
+    };
+    const e1 = tangent(x < g.W - 1 ? p + 1 : -1, x > 0 ? p - 1 : -1, [minSpacing, 0, 0]);
+    const e2 = tangent(y < g.H - 1 ? p + g.W : -1, y > 0 ? p - g.W : -1, [0, minSpacing, 0]);
+    push(c, e1, e2, minSpacing * 8, [g.C[p * 3], g.C[p * 3 + 1], g.C[p * 3 + 2]]);
     n++;
   }
   return n;
 }
 
 /** Standard 3DGS .ply (INRIA layout, SH degree 0): loads in Spark and other splat viewers. */
-function writeSplatPly(file: string, s: Surfels) {
+export function writeSplatPly(file: string, s: Surfels) {
   const n = s.pos.length / 3, F = 17;
   const props = ["x", "y", "z", "nx", "ny", "nz", "f_dc_0", "f_dc_1", "f_dc_2", "opacity", "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3"];
   const header = `ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n${props.map((p) => `property float ${p}`).join("\n")}\nend_header\n`;
