@@ -72,9 +72,9 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
   });
   for (const x of lookButtons) x.b.classList.toggle("on", x.l === look);
   const LOOK_NOTE = {
-    clay: "The room as you see it here, in soft grey: walls, paintings and furniture are there, the splat's colour noise is not. Recommended.",
-    splat: "The room as you see it here, colour noise included. The final video tends to copy the noise.",
-    grey: "Only the room's rough mesh. In a 360 room most views are empty grey.",
+    clay: "The room in soft grey: every shape, no colour noise. Recommended.",
+    splat: "The room in colour. The final video tends to copy its noise.",
+    grey: "The rough mesh only. Mostly empty in a 360 room.",
   } as const;
   const LOOK_NAME = { clay: "Room in grey", splat: "Room in colour", grey: "Grey box" } as const;
   const lookNote = el("p", { className: "lookNote" });
@@ -86,7 +86,7 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
   const shotListDl = el("a", { className: "dl", textContent: "Camera data (.json)", hidden: true });
   const previewBox = el("section", {},
     el("h3", {}, "Preview video", el("span", { className: "price free", textContent: "free" })),
-    el("p", { textContent: "Every frame through your exact cameras, cuts and timing, rendered in this browser. Pick how the room looks in it:" }),
+    el("p", { textContent: "Your exact cameras, cuts and timing, rendered in this browser." }),
     lookSeg, lookNote, renderBtn, barBox, renderMsg, preview, el("div", { className: "downloads" }, previewDl, shotListDl));
 
   // ---- final ----
@@ -117,13 +117,13 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
     el("div", { className: "input" }, num(2, "Pictures"), refs, refsNote),
     el("div", { className: "input" }, num(3, "Description"),
       el("details", {}, el("summary", { textContent: "Show / edit the text" }), promptIn,
-        el("p", { className: "cost", textContent: "Says what the room and product are and to clean up the capture's smears. Leave camera words out: the camera comes from the video." }))),
+        el("p", { className: "cost", textContent: "Describes the room and product. No camera words: the camera comes from the video." }))),
     el("div", {}, el("h2", { textContent: "Quality" }), resSeg),
-    el("label", { className: "check" }, soundIn, "Add sound (room tone and soft whooshes, no music)"),
+    el("label", { className: "check" }, soundIn, "Add sound (room tone, no music)"),
     costOut, finishBtn);
   const finishBox = el("section", {},
     el("h3", {}, "Final video", el("span", { className: "price paid", textContent: "paid" })),
-    el("p", { textContent: "Made from these 3 inputs by one model (MiniMax H3 Max, 3D to video): it keeps the preview's cameras and cuts and paints the room and product photoreal over it. Sound is added after." }),
+    el("p", { textContent: "MiniMax H3 Max paints the room and product over the preview, keeping its cameras and cuts. Sound is added after." }),
     finishBody, finishMsg, final, sideRow, el("div", { className: "downloads" }, finalDl, proofDl));
 
   const empty = el("p", { className: "lead", textContent: "Plan some shots first (step 3)." });
@@ -151,7 +151,7 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
     videoIn.textContent = has
       ? `The "${LOOK_NAME[look]}" preview in the player above. Switch the look above to send a different one.`
       : `Render the "${LOOK_NAME[look]}" preview first.`;
-    refsNote.textContent = look === "clay" ? "The product, then pictures of the room's objects (paintings, furniture) cut from colour frames of the preview, for their colours. They are found when you press the button (about 5 cents)."
+    refsNote.textContent = look === "clay" ? "The product, plus the room's objects cut from the preview (found when you press the button, about 5 cents)."
       : look === "splat" ? "The product, then frames of the colour preview." : "The product, then one picture of the room.";
     // The player never goes empty after a small change (a nudged product, a light, moved furniture): the last
     // preview of this look stays, marked as out of date. Only a preview of the current state unlocks the final video.
@@ -169,7 +169,7 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
     renderBtn.hidden = has;
     finishBody.classList.toggle("locked", !has);
     if (!rendering) {
-      if (old) say(renderMsg, "This preview is from before your last change (shots, product, lights or furniture). Render it again to use it for the final video.", "warn");
+      if (old) say(renderMsg, "Out of date: made before your last change. Render again to use it for the final video.", "warn");
       else say(renderMsg, has ? "" : render ? "Not rendered yet for these shots and this look." : "");
     }
   }
@@ -178,7 +178,7 @@ export function createVideoPanel(o: { panel: HTMLElement; plan: () => PlanSnapsh
     if (!prepared) { costOut.textContent = ""; finishBtn.textContent = "Make the final video"; return; }
     const usd = (soundIn.checked ? prepared.cost.withSound : prepared.cost.withoutSound)[res];
     const n = prepared.takes.length;
-    say(costOut, `${n} take${n === 1 ? "" : "s"}, ${prepared.seconds.toFixed(1)} s. About $${usd.toFixed(2)}: an estimate. Each take is billed for at least 5 s, and every picture sent with it adds to the price. Usually 1 to 3 minutes; the takes are made at the same time.`, "warn");
+    say(costOut, `${n} take${n === 1 ? "" : "s"}, ${prepared.seconds.toFixed(1)} s. About $${usd.toFixed(2)} (estimate; each take is billed for at least 5 s). Usually 1 to 3 minutes.`, "warn");
     finishBtn.textContent = `Make the final video · about $${usd.toFixed(2)}`;
   }
   soundIn.addEventListener("change", showCost);

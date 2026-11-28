@@ -469,7 +469,7 @@ export function createLighting(o: {
     edit,
     el("div", {}, el("h4", { textContent: "Looks" }), looks),
     note,
-    el("p", { textContent: "Drag a light to slide it, Shift-drag to lift it. The small ring under it slides it too; the large ring is where a spot or the sun points." }),
+    el("p", { textContent: "Drag a light to slide it, Shift-drag to lift it. The large ring aims a spot or the sun." }),
     style);
   o.main.append(panel);
   for (const type of ["keydown", "keyup"]) panel.addEventListener(type, (e) => e.stopPropagation()); // typing must not walk the camera

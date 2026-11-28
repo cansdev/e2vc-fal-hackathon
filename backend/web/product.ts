@@ -549,7 +549,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
   const wordsIn = el("input", { type: "text", id: "productWords", placeholder: "e.g. on the bench, next to the sofa" }), wordsBtn = el("button", { textContent: "Place it" });
   const wordsMsg = el("p", { className: "msg" }), foundBox = el("div", { className: "found", hidden: true });
   const words = el("div", { className: "words" }, el("b", { textContent: "Say or click where it goes" }), el("div", { className: "row", style: "margin-top:0" }, wordsIn, wordsBtn),
-    el("p", { className: "cost", textContent: "Type where it goes, or leave it empty and click the spot after pressing Place it. Alt+click an object to point the words at it." }), wordsMsg, foundBox);
+    el("p", { className: "cost", textContent: "Type where it goes, or press Place it and click the spot." }), wordsMsg, foundBox);
   const edit = el("div", { hidden: true },
     words,
     el("div", { className: "row" }, el("label", { textContent: "Longest side" }), sizeIn, el("label", { textContent: "m" })),
@@ -558,7 +558,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     el("div", { className: "row" }, el("label", { textContent: "Roll", htmlFor: "productRoll", title: "Tip it to the side" }), rollIn, rollOut, uprightBtn),
     el("div", { className: "row" }, el("label", { textContent: "Height", htmlFor: "productHeight" }), heightIn, el("label", { textContent: "m" }), floorBtn),
     el("div", { className: "row", style: "flex-wrap:wrap" }, resetBtn, removeBtn, dlBtn),
-    el("p", { className: "cost", textContent: "Drag the product to move it. Resting on something, it lands on whatever is under the pointer (the floor, a table); lifted, it moves through the air at its height; hung, it slides along its wall. Shift+drag lifts it straight up or down. Drag the ring around it to turn it." }));
+    el("p", { className: "cost", textContent: "Drag to move: it lands on what is under the pointer. Shift+drag lifts. Drag the ring to turn." }));
   const photoIn = el("input", { type: "file", accept: "image/jpeg,image/png,image/webp" }), nameIn = el("input", { type: "text", placeholder: "Name, for example: blue kettle" });
   const newSizeIn = el("input", { type: "number", step: "0.01", min: "0.01", max: "10", placeholder: "0.30" }), makeBtn = el("button", { textContent: "Make 3D model", className: "primary" });
   makeBtn.style.marginTop = "10px";
@@ -583,7 +583,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     edit,
     el("details", {},
       el("summary", { textContent: "Use your own 3D model" }),
-      el("p", { className: "cost", textContent: "A model made anywhere else: .glb, .gltf, .obj, .fbx, .stl, .ply, .dae, .3mf, .usdz or .3ds. Pick its .mtl, .bin and texture files together with it, if it has any. Free." }),
+      el("p", { className: "cost", textContent: "Any .glb, .gltf, .obj, .fbx, .stl, .ply, .dae, .3mf, .usdz or .3ds, with its texture files. Free." }),
       modelIn,
       el("div", { className: "row" }, modelNameIn),
       el("div", { className: "row" }, el("label", { textContent: "Longest side" }), modelSizeIn, el("label", { textContent: "m" })),
@@ -595,7 +595,7 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
       el("div", { className: "row" }, nameIn),
       el("div", { className: "row" }, el("label", { textContent: "Longest side" }), newSizeIn, el("label", { textContent: "m" })),
       makeBtn,
-      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 (Hyper3D Rodin V2.5) and a few minutes. A photo you have already used loads for free." })),
+      el("p", { className: "cost", textContent: "One clear photo of one object. About $0.40 (Hyper3D Rodin V2.5), a few minutes." })),
     msg, style);
   const tabBox = document.getElementById("tab-product");
   if (tabBox) tabBox.insertBefore(panel, tabBox.querySelector("button.next"));

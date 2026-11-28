@@ -372,7 +372,7 @@ async function loadScene(name: string) {
   keep.set("scene", name);
   for (const k of ["tab", "nosave"]) if (q.has(k)) keep.set(k, q.get(k)!);
   history.replaceState(null, "", `?${keep}`);
-  document.title = `Coverage · ${name}`;
+  document.title = `ZeroShot · ${name}`;
   markSteps();
   await refreshList();
   document.body.dataset.ready = "1";

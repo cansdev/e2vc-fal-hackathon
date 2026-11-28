@@ -1,4 +1,4 @@
-# Coverage
+# ZeroShot
 
 One product photo + a written brief -> a multi-shot ad rendered from one metric 3D scene with exact camera paths.
 Rules and endpoint table: `CLAUDE.md`. Settled design: `docs/ARCHITECTURE.md`. Who does what: `docs/HANDOFF.md`.

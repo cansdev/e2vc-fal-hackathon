@@ -1,4 +1,4 @@
-# CLAUDE.md: Coverage (fal x e2vc hackathon, Istanbul, submit Sun 29 Nov 09:00)
+# CLAUDE.md: ZeroShot, formerly Coverage (fal x e2vc hackathon, Istanbul, submit Sun 29 Nov 09:00)
 
 One product photo + a written brief -> a multi-shot ad where every shot comes from ONE metric 3D scene
 with an exact camera path. Claims we must be able to show on stage: (1) exact camera control,

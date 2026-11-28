@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Coverage</title>
+    <title>ZeroShot</title>
     <style>
       :root { color-scheme: dark; --bg: #101216; --panel: #15181d; --field: #1b1f26; --line: #2b2f36; --dim: #8b93a1; --text: #e6e9ee; --accent: #6ea8ff; --ok: #5fd08a; --warn: #ffd479; --bad: #ff8a8a; }
       * { box-sizing: border-box; }
@@ -77,7 +77,7 @@
   <body>
     <aside>
       <div class="brand">
-        <h1>Coverage</h1>
+        <h1>ZeroShot</h1>
         <p id="where">Pick a room to start.</p>
       </div>
       <nav class="steps" aria-label="Steps">
@@ -96,11 +96,11 @@
           <summary>Make a new room from a description</summary>
           <textarea id="prompt" placeholder="A large, open Scandinavian living room. Light oak plank floor. White plaster walls, one wall of pale brick. A low grey sofa against the left wall, a wooden sideboard and plants against the back wall. Large windows on the right."></textarea>
           <div class="modes">
-            <label><input type="radio" name="mode" value="room360" checked /> <span><b>Room you stand in</b> · look anywhere, 360°. Softer. About $0.20, 1 to 2 minutes.</span></label>
-            <label><input type="radio" name="mode" value="stage" /> <span><b>Stage view</b> · sharper, but only what is in front of the camera (±30°). About $0.60, 3 to 4 minutes.</span></label>
+            <label><input type="radio" name="mode" value="room360" checked /> <span><b>Room you stand in</b> · 360°, softer. About $0.20, 1 to 2 min.</span></label>
+            <label><input type="radio" name="mode" value="stage" /> <span><b>Stage view</b> · sharper, front only (±30°). About $0.60, 3 to 4 min.</span></label>
           </div>
           <button id="go" class="primary" style="margin-top: 10px">Generate room</button>
-          <p class="cost">A description you have already built loads for free.</p>
+          <p class="cost">A room built before loads free.</p>
         </details>
         <div id="progress" hidden>
           <h2>Building</h2>
@@ -118,7 +118,7 @@
       </section>
 
       <section class="tab" id="tab-product" hidden>
-        <p class="lead">Choose the product and stand it in the room. Drag it to move it, drag the ring around it to turn it.</p>
+        <p class="lead">Pick the product and place it. Drag to move, drag the ring to turn.</p>
         <button class="next" data-next="shots">Next: plan the shots →</button>
       </section>
 
