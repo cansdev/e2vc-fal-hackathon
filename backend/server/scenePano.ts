@@ -122,6 +122,82 @@ export function fillEdges(g: Grid, tanHalf: number, reach = 24) {
   return filled;
 }
 
+/** What the centre cannot see: the wall or floor BEHIND each object. Walking sideways uncovers it, and with
+ *  nothing there the viewer shows a grey gap beside every piece of furniture. At each silhouette the farther
+ *  surface is continued as a plane behind the nearer one, up to `reach` pixels in, coloured with the average
+ *  of the surface next to the edge and slightly darkened (it reads as the shade behind an object, and is a
+ *  guess, not a picture). No model call. Returns a second grid, same layout and frame as `g`. */
+export function backing(g: Grid, tanHalf: number, reach = 80): Grid {
+  const { W, H } = g, n = W * H;
+  const out: Grid = { W, H, P: new Float32Array(n * 3), C: new Uint8Array(n * 3), ok: new Uint8Array(n) };
+  const z = (p: number) => -g.P[p * 3 + 2];
+  // Seeds: pixels of a far surface that touch a clearly nearer one. Each carries its surface as a plane in
+  // 1/depth (linear across the image for a flat surface) and an average colour.
+  const sx: number[] = [], sy: number[] = [], sIz: number[] = [], sGx: number[] = [], sGy: number[] = [], sCol: number[] = [];
+  const owner = new Int32Array(n).fill(-1), steps = new Uint16Array(n);
+  let queue: number[] = [];
+  const hiddenDepth = (s: number, x: number, y: number) => {
+    const iz = sIz[s] + sGx[s] * (x - sx[s]) + sGy[s] * (y - sy[s]);
+    return 1 / Math.min(sIz[s] * 1.6, Math.max(sIz[s] * 0.6, iz));
+  };
+  const claim = (p: number, s: number, d: number) => {
+    if (!g.ok[p] || owner[p] >= 0) return;
+    const x = p % W, y = (p - x) / W, hz = hiddenDepth(s, x, y);
+    if (hz < z(p) * 1.04) return; // must lie behind what is visible here
+    owner[p] = s; steps[p] = d;
+    out.P[p * 3] = ((x + 0.5) / W - 0.5) * 2 * tanHalf * hz;
+    out.P[p * 3 + 1] = -((y + 0.5) / H - 0.5) * 2 * tanHalf * hz;
+    out.P[p * 3 + 2] = -hz;
+    for (let c = 0; c < 3; c++) out.C[p * 3 + c] = sCol[s * 3 + c];
+    out.ok[p] = 1;
+    queue.push(p);
+  };
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const q = y * W + x;
+    if (!g.ok[q]) continue;
+    const zq = z(q), near = [x > 0 ? q - 1 : -1, x < W - 1 ? q + 1 : -1, y > 0 ? q - W : -1, y < H - 1 ? q + W : -1].filter((p) => p >= 0 && g.ok[p] && zq > z(p) * 1.1);
+    if (!near.length) continue;
+    // Plane fit iz = a + gx dx + gy dy over the same surface around the seed, and its mean colour.
+    let s1 = 0, sxx = 0, sxy = 0, syy = 0, sdx = 0, sdy = 0, sz = 0, sxz = 0, syz = 0;
+    const col = [0, 0, 0];
+    for (let dy = -6; dy <= 6; dy += 2) for (let dx = -6; dx <= 6; dx += 2) {
+      const X = x + dx, Y = y + dy;
+      if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+      const p = Y * W + X;
+      if (!g.ok[p]) continue;
+      const zp = z(p);
+      if (zp < zq * 0.87 || zp > zq * 1.15) continue;
+      const iz = 1 / zp;
+      s1++; sdx += dx; sdy += dy; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; sz += iz; sxz += dx * iz; syz += dy * iz;
+      for (let c = 0; c < 3; c++) col[c] += g.C[p * 3 + c];
+    }
+    let gx = 0, gy = 0;
+    if (s1 >= 8) {
+      // Centre the sums, then solve the 2x2 system for the slope.
+      const mx = sdx / s1, my = sdy / s1, mz = sz / s1;
+      const a = sxx - s1 * mx * mx, b = sxy - s1 * mx * my, c = syy - s1 * my * my, e = sxz - s1 * mx * mz, f = syz - s1 * my * mz, det = a * c - b * b;
+      if (det > 1e-6 * a * c && det > 0) { gx = (e * c - f * b) / det; gy = (a * f - b * e) / det; }
+    }
+    const s = sx.length;
+    sx.push(x); sy.push(y); sIz.push(1 / zq); sGx.push(gx); sGy.push(gy);
+    for (let c = 0; c < 3; c++) sCol.push(Math.round((s1 ? col[c] / s1 : g.C[q * 3 + c]) * 0.92));
+    for (const p of near) claim(p, s, 1);
+  }
+  // Grow inwards, nearest seed first (breadth first), behind the visible surface only.
+  while (queue.length) {
+    const next = queue; queue = [];
+    for (const p of next) {
+      if (steps[p] >= reach) continue;
+      const x = p % W, y = (p - x) / W, s = owner[p], d = steps[p] + 1;
+      if (x > 0) claim(p - 1, s, d);
+      if (x < W - 1) claim(p + 1, s, d);
+      if (y > 0) claim(p - W, s, d);
+      if (y < H - 1) claim(p + W, s, d);
+    }
+  }
+  return out;
+}
+
 /** Step 1 + 2 only: the panorama, its six views, and how well its left and right edges meet. */
 export async function panoGenerate(i: PanoInput) {
   const dir = join("scenes", i.name, "pano");
@@ -243,11 +319,114 @@ export async function scenePano(i: PanoInput) {
       done.push(v);
     }
 
+    // Beyond one scale: the views also disagree in SHAPE (a floor a few degrees off in one of them), which no
+    // scale can fix and which shows as a step at every view border once the camera leaves the centre. Give
+    // each view except the front a smooth correction to its distances (log scale on a 5x5 grid of nodes,
+    // bilinear in between) and solve all views together, so every shared direction gets one distance.
+    // The front view is left alone: the world frame and set.glb come from it.
+    const N = 5, nodes = N * N, U = (views.length - 1) * nodes;
+    const basis = (u: number, w: number): [number, number][] => { // the four nodes around (u, w), both -1..1
+      const tx = Math.max(0, Math.min(N - 1 - 1e-6, ((u + 1) / 2) * (N - 1))), ty = Math.max(0, Math.min(N - 1 - 1e-6, ((w + 1) / 2) * (N - 1)));
+      const a = Math.floor(tx), b = Math.floor(ty), fa = tx - a, fb = ty - b;
+      return [[b * N + a, (1 - fa) * (1 - fb)], [b * N + a + 1, fa * (1 - fb)], [(b + 1) * N + a, (1 - fa) * fb], [(b + 1) * N + a + 1, fa * fb]];
+    };
+    // One equation per shared direction: (correction of a) - (correction of v) = log(distance in v / distance in a).
+    const rIdx: number[] = [], rW: number[] = [], rB: number[] = [], rV: number[] = [];
+    views.forEach((v, vi) => {
+      for (let p = 0; p < F * F; p += 3) {
+        if (!v.ok[p]) continue;
+        const c: Vec3 = [v.P[p * 3], v.P[p * 3 + 1], v.P[p * 3 + 2]];
+        if (-c[2] <= 0) continue;
+        const zu = c[0] / -c[2], zw = c[1] / -c[2];
+        if (Math.max(Math.abs(zu), Math.abs(zw)) < 0.86) continue;
+        const world = mv(v.R, c), dv = Math.hypot(c[0], c[1], c[2]) * v.scale;
+        views.forEach((a, ai) => {
+          if (ai === vi) return;
+          const q = mv(tr(a.R), world);
+          if (-q[2] <= 0) return;
+          const ux = q[0] / -q[2] / tanHalf, uy = q[1] / -q[2] / tanHalf;
+          if (Math.abs(ux) > 0.97 || Math.abs(uy) > 0.97) return;
+          const ap = Math.min(F - 1, Math.floor((0.5 - uy / 2) * F)) * F + Math.min(F - 1, Math.floor((0.5 + ux / 2) * F));
+          if (!a.ok[ap]) return;
+          for (const [n, w] of basis(ux, uy)) { rIdx.push(ai === 0 ? -1 : (ai - 1) * nodes + n); rW.push(w); }
+          for (const [n, w] of basis(zu / tanHalf, zw / tanHalf)) { rIdx.push(vi === 0 ? -1 : (vi - 1) * nodes + n); rW.push(-w); }
+          rB.push(Math.log(dv / dist(a, ap))); rV.push(vi);
+        });
+      }
+    });
+    const field = new Float64Array(U);
+    const resid = (r: number) => { let s = -rB[r]; for (let k = 0; k < 8; k++) { const n = rIdx[r * 8 + k]; if (n >= 0) s += rW[r * 8 + k] * field[n]; } return s; };
+    const spread = (vi: number) => { // p90 / p10 of the distance ratio over this view's shared directions
+      const e: number[] = [];
+      for (let r = 0; r < rB.length; r++) if (rV[r] === vi) e.push(resid(r));
+      e.sort((x, y) => x - y);
+      return e.length < 200 ? 1 : Math.exp(e[Math.floor(e.length * 0.9)] - e[Math.floor(e.length * 0.1)]);
+    };
+    const spreadBefore = views.map((_, vi) => spread(vi));
+    for (let it = 0; it < 5; it++) {
+      const A = new Float64Array(U * U), b = new Float64Array(U);
+      for (let r = 0; r < rB.length; r++) {
+        const e = Math.abs(resid(r)), w = e < 0.03 ? 1 : 0.03 / e; // Huber: a silhouette a pixel off must not pull
+        for (let k = 0; k < 8; k++) {
+          const n = rIdx[r * 8 + k];
+          if (n < 0) continue;
+          b[n] += w * rW[r * 8 + k] * rB[r];
+          for (let l = 0; l < 8; l++) { const m = rIdx[r * 8 + l]; if (m >= 0) A[n * U + m] += w * rW[r * 8 + k] * rW[r * 8 + l]; }
+        }
+      }
+      // Prefer a plain scale: neighbouring nodes pulled together, every node pulled a little towards zero.
+      const SMOOTH = 100, RIDGE = 1;
+      for (let k = 0; k < views.length - 1; k++) for (let j = 0; j < N; j++) for (let i2 = 0; i2 < N; i2++) {
+        const n = k * nodes + j * N + i2;
+        A[n * U + n] += RIDGE;
+        for (const m of [i2 < N - 1 ? n + 1 : -1, j < N - 1 ? n + N : -1]) {
+          if (m < 0) continue;
+          A[n * U + n] += SMOOTH; A[m * U + m] += SMOOTH; A[n * U + m] -= SMOOTH; A[m * U + n] -= SMOOTH;
+        }
+      }
+      // Gaussian elimination with partial pivoting (125 unknowns).
+      for (let col = 0; col < U; col++) {
+        let piv = col;
+        for (let r = col + 1; r < U; r++) if (Math.abs(A[r * U + col]) > Math.abs(A[piv * U + col])) piv = r;
+        if (piv !== col) { for (let k = 0; k < U; k++) { const t = A[col * U + k]; A[col * U + k] = A[piv * U + k]; A[piv * U + k] = t; } const t = b[col]; b[col] = b[piv]; b[piv] = t; }
+        const d = A[col * U + col];
+        for (let r = col + 1; r < U; r++) {
+          const f = A[r * U + col] / d;
+          if (f === 0) continue;
+          for (let k = col; k < U; k++) A[r * U + k] -= f * A[col * U + k];
+          b[r] -= f * b[col];
+        }
+      }
+      for (let r = U - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < U; k++) s -= A[r * U + k] * field[k]; field[r] = s / A[r * U + r]; }
+    }
+    const spreadAfter = views.map((_, vi) => spread(vi));
+    /** Factor on the distances of view `vi` at (u, w) = (x, y) / -z / tanHalf. */
+    const correction = (vi: number, u: number, w: number) => {
+      if (vi === 0) return 1;
+      let s = 0;
+      for (const [n, wt] of basis(u, w)) s += wt * field[(vi - 1) * nodes + n];
+      return Math.exp(s);
+    };
+
     // World frame from the FRONT view alone, exactly as buildSet does for it, so splat and mesh line up.
     const front = views[0];
     const frontPts: number[] = [];
     for (let p = 0; p < F * F; p++) if (front.ok[p]) frontPts.push(front.P[p * 3], front.P[p * 3 + 1], front.P[p * 3 + 2]);
     const floor = fitFloor(Float32Array.from(frontPts));
+    const floorOf = (vi: number) => {
+      const v = views[vi];
+      if (vi === 0 || v.name === "up") return {};
+      const pts: number[] = [];
+      for (let p = 0; p < F * F; p++) {
+        if (!v.ok[p] || -v.P[p * 3 + 2] <= 0) continue;
+        const c: Vec3 = [v.P[p * 3], v.P[p * 3 + 1], v.P[p * 3 + 2]], k = v.scale * correction(vi, c[0] / -c[2] / tanHalf, c[1] / -c[2] / tanHalf);
+        pts.push(...mv(v.R, [c[0] * k, c[1] * k, c[2] * k]));
+      }
+      try {
+        const f = fitFloor(Float32Array.from(pts));
+        return { floorHeightVsFront: Number((f.d / floor.d).toFixed(3)), floorTiltDeg: Number((Math.acos(Math.min(1, f.n[0] * floor.n[0] + f.n[1] * floor.n[1] + f.n[2] * floor.n[2])) * 180 / Math.PI).toFixed(1)) };
+      } catch { return {}; }
+    };
     const spotUv: [number, number] = [0.5, 0.75];
     const world = worldFromCamera(floor, FACE_FOV, 1, spotUv);
     const toWorld = (c: Vec3): Vec3 => [
@@ -259,8 +438,8 @@ export async function scenePano(i: PanoInput) {
     // Each direction belongs to exactly one view: the 90-degree core of its cube face.
     const out: Surfels = { pos: [], col: [], scale: [], quat: [] };
     const perView: Record<string, number> = {};
-    let edgeFilled = 0;
-    for (const v of views) {
+    let edgeFilled = 0, hidden = 0;
+    for (const [vi, v] of views.entries()) {
       // Colour grid at K times the depth grid. A colour pixel takes its position from the four depth pixels around
       // it when they lie on one surface, else from the nearest one: detail in colour, no invented geometry.
       const G = F * K;
@@ -287,16 +466,19 @@ export async function scenePano(i: PanoInput) {
       }
       dropFlyers(g, 0.04);
       edgeFilled += fillEdges(g, tanHalf);
+      const behind = backing(g, tanHalf);
       // Into the panorama frame (= the front view's frame), keeping only this view's own cube face.
-      for (let p = 0; p < G * G; p++) {
-        if (!g.ok[p]) continue;
-        const c: Vec3 = [g.P[p * 3], g.P[p * 3 + 1], g.P[p * 3 + 2]];
-        if (Math.max(Math.abs(c[0]), Math.abs(c[1])) / -c[2] > 1.002) { g.ok[p] = 0; continue; }
-        const w = mv(v.R, [c[0] * v.scale, c[1] * v.scale, c[2] * v.scale]);
-        g.P[p * 3] = w[0]; g.P[p * 3 + 1] = w[1]; g.P[p * 3 + 2] = w[2];
+      for (const grid of [g, behind]) for (let p = 0; p < G * G; p++) {
+        if (!grid.ok[p]) continue;
+        const c: Vec3 = [grid.P[p * 3], grid.P[p * 3 + 1], grid.P[p * 3 + 2]];
+        if (Math.max(Math.abs(c[0]), Math.abs(c[1])) / -c[2] > 1.002) { grid.ok[p] = 0; continue; }
+        const k = v.scale * correction(vi, c[0] / -c[2] / tanHalf, c[1] / -c[2] / tanHalf);
+        const w = mv(v.R, [c[0] * k, c[1] * k, c[2] * k]);
+        grid.P[p * 3] = w[0]; grid.P[p * 3 + 1] = w[1]; grid.P[p * 3 + 2] = w[2];
       }
       // Plain walls and ceilings: one Gaussian per block of evenly coloured pixels instead of one per pixel.
       perView[v.name] = emit(g, () => true, toWorld, 0.003, out, 6);
+      hidden += emit(behind, () => true, toWorld, 0.003, out, 12);
     }
     const bytes = writeSplatPly(join(outDir, "scene.ply"), out);
 
@@ -312,8 +494,14 @@ export async function scenePano(i: PanoInput) {
     const round = (x: number, d = 3) => Number(x.toFixed(d));
     const result = {
       name: i.name, prompt: i.prompt, kind: "panorama",
-      splat: { file: join(outDir, "scene.ply"), gaussians: out.pos.length / 3, megabytes: round(bytes / 1e6, 1), perView, edgePixelsFilled: edgeFilled },
-      views: views.map((v) => ({ name: v.name, scale: round(v.scale), overlapAgreementP90overP10: round(v.agreement), overlapSamples: v.samples, requestId: v.requestId })),
+      splat: { file: join(outDir, "scene.ply"), gaussians: out.pos.length / 3, megabytes: round(bytes / 1e6, 1), perView, edgePixelsFilled: edgeFilled, behindObjects: hidden },
+      // overlapAgreement: p90 / p10 of the distance ratio over the directions a view shares with the others,
+      // with one scale per view (Before) and after the joint fit (After); 1 is perfect. floor*: the floor as
+      // this view alone sees it after the fit, against the front view's (height ratio, angle between normals).
+      views: views.map((v, vi) => ({
+        name: v.name, scale: round(v.scale), overlapAgreementBefore: round(spreadBefore[vi]), overlapAgreementAfter: round(spreadAfter[vi]),
+        overlapSamples: v.samples, ...floorOf(vi), requestId: v.requestId,
+      })),
       viewSizePx: F, cameraHeightM: round(floor.d, 2), panorama: panoReport, set: { triangles: set.output.triangles },
     };
     writeFileSync(join(outDir, "build.report.json"), JSON.stringify(result, null, 2));

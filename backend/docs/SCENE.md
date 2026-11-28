@@ -42,7 +42,7 @@ There is no training step. A trained splat would be more complete; this takes un
 
     npm run stage -- scenePano "@inputs/scene-pano-test.json"
 
-Also free from `cache-shared/` (it writes `scenes/pano-living/`, 1,501,446 Gaussians, 102 MB). A new prompt
+Also free from `cache-shared/` (it writes `scenes/pano-living/`, 1,592,181 Gaussians, 108 MB). A new prompt
 costs about $0.20 and takes 1 to 2 minutes. The viewer starts at the point the panorama was taken from and
 can look in every direction; the same `scene.json`, `set.glb` and world frame as the sweep mode.
 
@@ -52,20 +52,35 @@ can look in every direction; the same `scene.json`, `set.glb` and world frame as
 | 2. Close the left/right seam (24-column cross-fade, no model) | local | same |
 | 3. Upscale 2x, keeping the wrap-around | `fal-ai/seedvr/upscale/image/seamless` | same |
 | 4. Cut six 100-degree views (front, right, back, left, up, down); metric depth of each | `microsoft/moge-3`, six calls, `fov_x: 100` | same |
-| 5. One scale per view from the 10-degree bands neighbouring views share | local | same |
+| 5. Fit the six depth maps together over the 10-degree bands neighbouring views share | local | same |
 | 6. Gaussians from each view's own 90-degree cube face; `set.glb` from the front view | local | same, `buildSet` |
+
+Step 5 is a joint fit, not one scale per view. The six depth maps disagree in shape as well as scale (in a
+plain room one view's floor can sit 15 degrees off another's), so each view except the front gets a smooth
+correction to its distances (log scale on a 5x5 grid of nodes) and all views are solved together until every
+shared direction has one distance. The front view is not touched: the world frame and `set.glb` come from it.
+
+| p90 / p10 of the distance ratio in the shared bands | one scale per view | joint fit |
+|---|---|---|
+| `pano-living` (textured room) | 1.10 to 1.57 | 1.02 to 1.04 |
+| `calm-modern-gallery-space-360-72dc1c` (plain room) | 1.42 to 2.17 | 1.03 to 1.05 |
 
 Step 6 details that matter:
 - Colour comes from the upscaled panorama at twice the depth resolution (1152 px per face).
 - Evenly coloured 4x4 and 2x2 pixel blocks on one surface become one Gaussian, so plain walls stay cheap.
 - `fillEdges`: the empty band the depth map leaves around every silhouette is handed back to the surface on
   either side, chosen by colour. Without it every plant and lamp has a halo of background colour.
+- `backing`: at every silhouette the farther surface is continued as a plane behind the nearer object (up
+  to 80 px, about 7 degrees), in the average colour beside the edge, slightly darkened. From the centre it is
+  never seen. Walking sideways uncovers it instead of a grey gap. It is a guess, not a picture, costs no
+  model call, and adds about 6% Gaussians.
 
 Limits of this mode:
-- Exact only from the centre. Walking shows a gap behind each piece of furniture, as wide as the parallax.
-- The six depth maps are fitted with one scale each. In a room with little texture they disagree by more
-  than a scale (the gallery test: floors tilted up to 15 degrees between views), which shows as steps at the
-  view borders once you walk. `build.report.json` -> `views[].overlapAgreementP90overP10` is the measure.
+- Exact only from the centre. About a metre of walking holds up; farther, the plain continuation behind
+  objects runs out and thin things (lamp poles, chair legs) look rough from the side.
+- After the fit the other views' floors still sit 1 to 9 degrees off the front view's and 1 to 7% off its
+  height (`build.report.json` -> `views[].floorTiltDeg`, `floorHeightVsFront`). The product stands on the
+  front view's floor, which is exact; far from the product spot the floor is not exactly y = 0.
 - Softer than the sweep mode: 2048 px of panorama cover the whole sphere.
 
 ## World frame

@@ -4,8 +4,8 @@
   "kind": "panorama",
   "splat": {
     "file": "scenes\\pano-living\\scene.ply",
-    "gaussians": 1501446,
-    "megabytes": 102.1,
+    "gaussians": 1592181,
+    "megabytes": 108.3,
     "perView": {
       "front": 318436,
       "right": 260286,
@@ -14,49 +14,64 @@
       "up": 70410,
       "down": 323478
     },
-    "edgePixelsFilled": 117672
+    "edgePixelsFilled": 117672,
+    "behindObjects": 90735
   },
   "views": [
     {
       "name": "front",
       "scale": 1,
-      "overlapAgreementP90overP10": 1,
+      "overlapAgreementBefore": 1.146,
+      "overlapAgreementAfter": 1.03,
       "overlapSamples": 0,
       "requestId": "01a221bf-5da5-7a82-a9f9-6334f089c6e2"
     },
     {
       "name": "right",
       "scale": 0.864,
-      "overlapAgreementP90overP10": 1.137,
+      "overlapAgreementBefore": 1.14,
+      "overlapAgreementAfter": 1.037,
       "overlapSamples": 14729,
+      "floorHeightVsFront": 0.991,
+      "floorTiltDeg": 2.7,
       "requestId": "01a221bf-5e40-7fe0-864b-036b9c148095"
     },
     {
       "name": "back",
       "scale": 1.008,
-      "overlapAgreementP90overP10": 1.095,
+      "overlapAgreementBefore": 1.095,
+      "overlapAgreementAfter": 1.02,
       "overlapSamples": 57170,
+      "floorHeightVsFront": 0.967,
+      "floorTiltDeg": 1.2,
       "requestId": "01a221bf-5db5-7e41-8719-05c5a10f3709"
     },
     {
       "name": "left",
       "scale": 0.879,
-      "overlapAgreementP90overP10": 1.128,
+      "overlapAgreementBefore": 1.214,
+      "overlapAgreementAfter": 1.025,
       "overlapSamples": 14018,
+      "floorHeightVsFront": 0.953,
+      "floorTiltDeg": 1.6,
       "requestId": "01a221bf-5e46-7a63-9045-d9d4a640e480"
     },
     {
       "name": "up",
       "scale": 1.663,
-      "overlapAgreementP90overP10": 1.136,
+      "overlapAgreementBefore": 1.126,
+      "overlapAgreementAfter": 1.034,
       "overlapSamples": 43615,
       "requestId": "01a221bf-5d69-73e3-b04f-3bc14f534319"
     },
     {
       "name": "down",
       "scale": 0.964,
-      "overlapAgreementP90overP10": 1.717,
+      "overlapAgreementBefore": 1.569,
+      "overlapAgreementAfter": 1.024,
       "overlapSamples": 43228,
+      "floorHeightVsFront": 0.96,
+      "floorTiltDeg": 3.7,
       "requestId": "01a221bf-5d51-7521-858e-6f644d50a890"
     }
   ],
