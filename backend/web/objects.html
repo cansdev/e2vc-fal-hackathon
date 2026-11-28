@@ -22,7 +22,13 @@
       .row { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
       label { display: block; margin: 4px 0; color: #c5c8cf; }
       #status { margin-top: 10px; min-height: 2.9em; color: #c5c8cf; white-space: pre-line; }
-      #status.warn { color: #ffb86b; }
+      #status.warn, #saved.warn { color: #ffb86b; }
+      #saved { margin: 0 0 8px; min-height: 1.45em; }
+      #saved.ok { color: #7fc48a; }
+      button.primary { background: #2d6cdf; border-color: #2d6cdf; color: #fff; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      #back { color: #9ec1ff; align-self: center; text-decoration: none; }
+      #back:hover { text-decoration: underline; }
       #empty { position: absolute; inset: 0; display: grid; place-items: center; color: #9a9ea7; pointer-events: none; }
       [hidden] { display: none !important; }
     </style>
@@ -31,6 +37,11 @@
     <aside>
       <h1>Movable objects</h1>
       <p id="info">Loading…</p>
+      <div class="row">
+        <button id="save" disabled title="The room saves itself a moment after you let an object go; this saves it at once. The room, product, shots and video page then shows the room this way.">Save room</button>
+        <a id="back" href="/scene.html">← shots page</a>
+      </div>
+      <p id="saved"></p>
       <ul id="list"></ul>
       <div class="row">
         <button id="mode-move" class="active" title="W">Move</button>
