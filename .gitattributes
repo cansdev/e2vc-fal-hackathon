@@ -1,0 +1,2 @@
+# append-only logs: keep both sides' rows on merge instead of conflicting
+*.jsonl merge=union

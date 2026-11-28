@@ -2,3 +2,7 @@ node_modules/
 dist/
 .env
 .cache/
+# local fal docs mirror + fal Agent consults: shared by hand (zip), not pushed
+docs/fal/
+# per-shot finish intermediates (split clips, per-shot results); the joined outputs beside them are kept
+renders/**/finish/*_shots/

@@ -14,8 +14,18 @@ Everything lives in `backend/`; run all commands from there.
     # studio: shots, camera paths, export.  http://localhost:5173/studio.html?scene=loft&shots=test-orbit
     npm run export -- loft test-orbit                 # headless: renders/loft/test-orbit.mp4 + .json (exact cameras)
     npm run stage -- finishRender "@inputs/finish-test.json"   # upload the raw mp4, ONE finish call (paid)
+    npm run stage -- finishShots "@inputs/finish-shots-test.json"  # one finish call PER SHOT, joined frame-exact,
+                                                      # + sound + raw|finished proof (paid; ffmpeg via ffmpeg-static)
     npm run ask -- "@inputs/agent/01-open-questions.md"        # ask the fal Agent; log in agent.jsonl
     npm run typecheck
+    npm run fal-agent -- ask "question"               # ask fal Agent (free, generation blocked) -> docs/fal/consults/
+
+fal docs mirror (offline, start at `docs/fal/README.md`) and fal MCP for Claude Code:
+
+    claude mcp add --transport http --scope user fal https://mcp.fal.ai/mcp-relay   # then /mcp -> fal -> Authenticate
+
+`fal-agent` needs a key with the AGENT (or full) preset in `.env`. It uses the Agent SDK alpha, installed as the
+alias `fal-agent-sdk`, so `server/` keeps the stable `@fal-ai/client`.
 
 Shot templates live in `inputs/shots/*.json` (intents only, no coordinates). `shared/compile.ts` turns them
 into camera keyframes; the same function drives the preview, the path overlay and the export.

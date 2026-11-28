@@ -1,0 +1,80 @@
+{
+  "raw": "renders/loft/test-orbit-grey.mp4",
+  "final": "renders\\loft\\finish\\test-orbit-grey_480P_shots.mp4",
+  "proof": "renders\\loft\\finish\\test-orbit-grey_480P_shots_proof.mp4",
+  "cutSheet": "renders\\loft\\finish\\test-orbit-grey_480P_shots_cuts.png",
+  "work": "renders\\loft\\finish\\test-orbit-grey_480P_shots",
+  "fps": 24,
+  "frames": 120,
+  "seconds": 5,
+  "size": "832x480",
+  "resolution": "480P",
+  "shots": [
+    {
+      "id": "orbit",
+      "frames": [
+        0,
+        72
+      ],
+      "sentFrames": 72,
+      "padded": false,
+      "returned": {
+        "frames": 72,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22141-3b1d-70c0-9087-1ee746681877",
+      "seconds": 67.5,
+      "cached": true,
+      "url": "https://v3b.fal.media/files/b/0ab44197/N6ELHuZp5HwFjcRfgh0kL_3d-to-video.mp4",
+      "estCostUsd": 0.25
+    },
+    {
+      "id": "push",
+      "frames": [
+        72,
+        120
+      ],
+      "sentFrames": 48,
+      "padded": false,
+      "returned": {
+        "frames": 48,
+        "fps": 24,
+        "size": "832x480"
+      },
+      "requestId": "01a22140-1f8e-7da3-9190-8a90bdaf029e",
+      "seconds": 68.3,
+      "cached": true,
+      "url": "https://v3b.fal.media/files/b/0ab44190/GdrnUUm6APSHuC23gQ-QN_3d-to-video.mp4",
+      "estCostUsd": 0.25
+    }
+  ],
+  "sound": {
+    "requestId": "01a22142-5509-7fd3-b234-ea3ed7ee0cc2",
+    "seconds": 6.7,
+    "cached": true,
+    "url": "https://v3b.fal.media/files/b/0ab44198/igvLEu7pS3QGUKC29utT8_36bac20ba50942929f9a0efeaf54fd5a_var0.mp4",
+    "estCostUsd": 0.05
+  },
+  "cuts": [
+    {
+      "expectedFrame": 72,
+      "rawFrame": 72,
+      "finishedFrame": 72,
+      "offsetFrames": 0,
+      "rawStrength": {
+        "frame": 72,
+        "diff": 16.61,
+        "timesMedian": 25.3
+      },
+      "finishedStrength": {
+        "frame": 72,
+        "diff": 51.13,
+        "timesMedian": 11.3
+      }
+    }
+  ],
+  "cutsExact": true,
+  "estCostUsd": 0.55,
+  "notes": []
+}
