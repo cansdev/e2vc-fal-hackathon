@@ -25,7 +25,7 @@
       },
       "requestId": "01a225de-6e2a-7671-a6eb-1a6115f9af74",
       "seconds": 111.5,
-      "cached": false,
+      "cached": true,
       "url": "https://v3b.fal.media/files/b/0ab45fd8/gG2EAeguNspAoI0URp8-7_3d-to-video.mp4",
       "references": [
         "https://v3b.fal.media/files/b/0ab45fcd/fcf76YcSHy4pitYvosZ_Q_1795931658925.png",
@@ -37,7 +37,7 @@
   "sound": {
     "requestId": "01a225e0-465c-7780-9d27-2869e7835133",
     "seconds": 8.7,
-    "cached": false,
+    "cached": true,
     "url": "https://v3b.fal.media/files/b/0ab45fdb/5DHK8TsFbr8J59SqKQA4E_b607589e9c7d4edabcb3f9ef44acc4d5_var0.mp4",
     "estCostUsd": 0.11
   },

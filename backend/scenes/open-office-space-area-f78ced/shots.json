@@ -21,9 +21,9 @@
         "note": "Open by closing in on the sticker set against the board.",
         "place": {
           "position": [
-            -0.2434,
+            -0.2998,
             0.4811,
-            0.7566
+            0.6826
           ]
         }
       },
@@ -71,7 +71,7 @@
     "fps": 24,
     "width": 1280,
     "height": 720,
-    "totalS": 11,
+    "totalS": 11.458333333333334,
     "shots": [
       {
         "id": "c1",
@@ -81,30 +81,30 @@
           {
             "t": 0,
             "position": [
-              -0.2434,
+              -0.2998,
               0.4811,
-              0.7566
+              0.6826
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 8.3791
+            "fovY": 30.2377
           },
           {
             "t": 3,
             "position": [
-              -1.2612,
-              0.8789,
-              0.2586
+              -0.1832,
+              0.3329,
+              0.4171
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 8.3791
+            "fovY": 30.2377
           }
         ],
         "path": "linear",
@@ -129,16 +129,16 @@
           {
             "t": 0,
             "position": [
-              -1.2612,
-              0.8789,
-              0.2586
+              -0.1832,
+              0.3329,
+              0.4171
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 8.3791
+            "fovY": 30.2377
           },
           {
             "t": 1,
@@ -148,11 +148,11 @@
               1.8221
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 12.2597
+            "fovY": 18.9795
           }
         ],
         "path": "orbit",
@@ -181,25 +181,25 @@
               1.8221
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 12.2597
+            "fovY": 18.9795
           },
           {
             "t": 3,
             "position": [
-              -1.1941,
-              1.6505,
-              0.7556
+              0.1062,
+              1.0123,
+              0.9939
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 12.2597
+            "fovY": 18.9795
           }
         ],
         "path": "linear",
@@ -219,33 +219,33 @@
       {
         "id": "s5-in",
         "startS": 7,
-        "endS": 8,
+        "endS": 8.458333333333334,
         "keys": [
           {
             "t": 0,
             "position": [
-              -1.1941,
-              1.6505,
-              0.7556
+              0.1062,
+              1.0123,
+              0.9939
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
-            "fovY": 12.2597
+            "fovY": 18.9795
           },
           {
-            "t": 1,
+            "t": 1.4583,
             "position": [
-              -2.1063,
-              1.6838,
-              0.0737
+              -0.4789,
+              0.3036,
+              0.8295
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
             "fovY": 16.0714
           }
@@ -259,40 +259,40 @@
           "framing": "close",
           "anchor": "front",
           "move": "static",
-          "durationS": 1,
+          "durationS": 1.4583333333333333,
           "transitionIn": "move"
         }
       },
       {
         "id": "s5",
-        "startS": 8,
-        "endS": 11,
+        "startS": 8.458333333333334,
+        "endS": 11.458333333333334,
         "keys": [
           {
             "t": 0,
             "position": [
-              -2.1063,
-              1.6838,
-              0.0737
+              -0.4789,
+              0.3036,
+              0.8295
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
             "fovY": 16.0714
           },
           {
             "t": 3,
             "position": [
-              -2.408,
-              1.6119,
-              -0.1654
+              -0.2873,
+              0.2222,
+              0.4977
             ],
             "target": [
-              -2.8607,
-              1.504,
-              -0.5241
+              0,
+              0.1,
+              0
             ],
             "fovY": 16.0714
           }
@@ -317,16 +317,14 @@
     {
       "id": "c1",
       "changes": [],
-      "warnings": [
-        "This camera is outside the arc the room was captured from. The preview has grey gaps here, and the finish may invent this part of the room."
-      ],
+      "warnings": [],
       "lensMm": [
-        164,
-        164
+        44,
+        44
       ],
       "distanceM": [
-        3.0882,
-        1.8872
+        0.8373,
+        0.5117
       ],
       "fill": [
         0.55,
@@ -338,25 +336,27 @@
       ],
       "travel": null,
       "placed": true,
-      "outside": true,
+      "outside": false,
       "start": [
-        -0.2434,
+        -0.2998,
         0.4811,
-        0.7566
+        0.6826
       ],
       "inZone": true
     },
     {
       "id": "s4",
       "changes": [],
-      "warnings": [],
+      "warnings": [
+        "This camera is outside the arc the room was captured from. The preview has grey gaps here, and the finish may invent this part of the room."
+      ],
       "lensMm": [
-        112,
-        112
+        72,
+        72
       ],
       "distanceM": [
-        3.8616,
-        2.1063
+        2.481,
+        1.3533
       ],
       "fill": [
         0.3,
@@ -374,7 +374,7 @@
         "seconds": 1
       },
       "placed": true,
-      "outside": false,
+      "outside": true,
       "start": [
         0.1947,
         1.7726,
@@ -399,22 +399,22 @@
         1.5
       ],
       "frames": [
-        192,
-        264
+        203,
+        275
       ],
       "travel": {
         "frames": [
           168,
-          192
+          203
         ],
-        "seconds": 1
+        "seconds": 1.4583333333333333
       },
       "placed": false,
       "outside": false,
       "start": [
-        -2.1063,
-        1.6838,
-        0.0737
+        -0.4789,
+        0.3036,
+        0.8295
       ],
       "inZone": true
     }
@@ -428,9 +428,9 @@
       ],
       "frames": [
         0,
-        264
+        275
       ],
-      "seconds": 11
+      "seconds": 11.458333333333334
     }
   ]
 }

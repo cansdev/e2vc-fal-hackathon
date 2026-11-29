@@ -21,9 +21,9 @@
         "note": "Opening high top-down arc, starting the circular sweep around the cap.",
         "place": {
           "position": [
-            -1.2608,
+            -0.2874,
             0.9722,
-            2.6637
+            3.1768
           ]
         }
       },
@@ -43,9 +43,9 @@
         "note": "Continuing the circular glide from above, revealing crown embroidery.",
         "place": {
           "position": [
-            -0.7385,
+            0.0305,
             1.0565,
-            2.7261
+            3.2303
           ]
         }
       },
@@ -65,9 +65,9 @@
         "note": "Completing the full circular top-down pass to the rear of the cap.",
         "place": {
           "position": [
-            -0.0776,
+            0.5401,
             0.8901,
-            -0.0553
+            1.9796
           ]
         }
       }
@@ -83,35 +83,35 @@
       {
         "id": "s1",
         "startS": 0,
-        "endS": 3.7916666666666665,
+        "endS": 4,
         "keys": [
           {
             "t": 0,
             "position": [
-              -1.2608,
+              -0.2874,
               0.9722,
-              2.6637
+              3.1768
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 23.3337
+            "fovY": 18.3212
           },
           {
-            "t": 3.7917,
+            "t": 4,
             "position": [
-              -0.418,
+              0.6815,
               0.9722,
-              2.6228
+              2.5805
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 23.3337
+            "fovY": 18.3212
           }
         ],
         "path": "orbit",
@@ -123,43 +123,43 @@
           "framing": "wide",
           "anchor": "front",
           "move": "orbit",
-          "durationS": 3.7916666666666665,
+          "durationS": 4,
           "transitionIn": "cut",
           "note": "Opening high top-down arc, starting the circular sweep around the cap."
         }
       },
       {
         "id": "s2-in",
-        "startS": 3.7916666666666665,
-        "endS": 5.791666666666667,
+        "startS": 4,
+        "endS": 6,
         "keys": [
           {
             "t": 0,
             "position": [
-              -0.418,
+              0.6815,
               0.9722,
-              2.6228
+              2.5805
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 23.3337
+            "fovY": 18.3212
           },
           {
             "t": 2,
             "position": [
-              -0.7385,
+              0.0305,
               1.0565,
-              2.7261
+              3.2303
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 7.5832
+            "fovY": 6.8673
           }
         ],
         "path": "orbit",
@@ -177,50 +177,50 @@
       },
       {
         "id": "s2",
-        "startS": 5.791666666666667,
-        "endS": 9.583333333333334,
+        "startS": 6,
+        "endS": 10,
         "keys": [
           {
             "t": 0,
             "position": [
-              -0.7385,
+              0.0305,
               1.0565,
-              2.7261
+              3.2303
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 7.5832
+            "fovY": 6.8673
           },
           {
-            "t": 1.8958,
+            "t": 2,
             "position": [
-              -0.1184,
+              0.785,
               1.0565,
-              2.5323
+              2.7038
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 7.5832
+            "fovY": 6.8673
           },
           {
-            "t": 3.7917,
+            "t": 4,
             "position": [
-              0.3803,
+              1.2805,
               1.0565,
-              2.1159
+              1.9287
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 7.5832
+            "fovY": 6.8673
           }
         ],
         "path": "orbit",
@@ -232,43 +232,43 @@
           "framing": "close",
           "anchor": "front34R",
           "move": "orbit",
-          "durationS": 3.7916666666666665,
+          "durationS": 4,
           "transitionIn": "move",
           "note": "Continuing the circular glide from above, revealing crown embroidery."
         }
       },
       {
         "id": "s3-in",
-        "startS": 9.583333333333334,
-        "endS": 12.166666666666666,
+        "startS": 10,
+        "endS": 12,
         "keys": [
           {
             "t": 0,
             "position": [
-              0.3803,
+              1.2805,
               1.0565,
-              2.1159
+              1.9287
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 7.5832
+            "fovY": 6.8673
           },
           {
-            "t": 2.5833,
+            "t": 2,
             "position": [
-              -0.0776,
+              0.5401,
               0.8901,
-              -0.0553
+              1.9796
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 14.7408
+            "fovY": 12.5734
           }
         ],
         "path": "orbit",
@@ -280,42 +280,42 @@
           "framing": "medium",
           "anchor": "front",
           "move": "static",
-          "durationS": 2.5833333333333335,
+          "durationS": 2,
           "transitionIn": "move"
         }
       },
       {
         "id": "s3",
-        "startS": 12.166666666666666,
+        "startS": 12,
         "endS": 15,
         "keys": [
           {
             "t": 0,
             "position": [
-              -0.0776,
+              0.5401,
               0.8901,
-              -0.0553
+              1.9796
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 14.7408
+            "fovY": 12.5734
           },
           {
-            "t": 2.8333,
+            "t": 3,
             "position": [
-              -0.7528,
+              0.7996,
               0.8901,
-              -0.3235
+              1.1299
             ],
             "target": [
               -0.9156,
               0.1111,
               1.0706
             ],
-            "fovY": 14.7408
+            "fovY": 12.5734
           }
         ],
         "path": "orbit",
@@ -327,7 +327,7 @@
           "framing": "medium",
           "anchor": "side",
           "move": "orbit",
-          "durationS": 2.8333333333333335,
+          "durationS": 3,
           "transitionIn": "move",
           "note": "Completing the full circular top-down pass to the rear of the cap."
         }
@@ -337,22 +337,15 @@
   "report": [
     {
       "id": "s1",
-      "changes": [
-        {
-          "field": "duration",
-          "from": "4 s",
-          "to": "3.79 s",
-          "why": "shots run 2 to 6 s and the ad 15 s at most"
-        }
-      ],
+      "changes": [],
       "warnings": [],
       "lensMm": [
-        58,
-        58
+        74,
+        74
       ],
       "distanceM": [
-        1.8435,
-        1.8435
+        2.3606,
+        2.3606
       ],
       "fill": [
         0.3,
@@ -360,15 +353,15 @@
       ],
       "frames": [
         0,
-        91
+        96
       ],
       "travel": null,
       "placed": true,
       "outside": false,
       "start": [
-        -1.2608,
+        -0.2874,
         0.9722,
-        2.6637
+        3.1768
       ],
       "inZone": true
     },
@@ -376,85 +369,78 @@
       "id": "s2",
       "changes": [
         {
-          "field": "duration",
-          "from": "4 s",
-          "to": "3.79 s",
-          "why": "shots run 2 to 6 s and the ad 15 s at most"
+          "field": "framing",
+          "from": "close",
+          "to": "75% of the frame instead of 90%",
+          "why": "the lens stops at 200 mm"
         }
       ],
       "warnings": [],
       "lensMm": [
-        181,
-        181
+        200,
+        200
       ],
       "distanceM": [
-        1.9146,
-        1.9146
+        2.5403,
+        2.5403
       ],
       "fill": [
-        0.9,
-        0.9
+        0.7492,
+        0.7492
       ],
       "frames": [
-        139,
-        230
+        144,
+        240
       ],
       "travel": {
         "frames": [
-          91,
-          139
+          96,
+          144
         ],
         "seconds": 2
       },
       "placed": true,
       "outside": false,
       "start": [
-        -0.7385,
+        0.0305,
         1.0565,
-        2.7261
+        3.2303
       ],
       "inZone": true
     },
     {
       "id": "s3",
-      "changes": [
-        {
-          "field": "duration",
-          "from": "3 s",
-          "to": "2.83 s",
-          "why": "shots run 2 to 6 s and the ad 15 s at most"
-        }
-      ],
+      "changes": [],
       "warnings": [],
       "lensMm": [
-        93,
-        93
+        109,
+        109
       ],
       "distanceM": [
-        1.6052,
-        1.6052
+        1.8848,
+        1.8848
       ],
       "fill": [
         0.55,
         0.55
       ],
       "frames": [
-        292,
+        288,
         360
       ],
       "travel": {
         "frames": [
-          230,
-          292
+          240,
+          288
         ],
-        "seconds": 2.5833333333333335
+        "seconds": 2
       },
       "placed": true,
       "outside": false,
       "start": [
-        -0.0776,
+        0.5401,
         0.8901,
-        -0.0553
+        1.9796
       ],
       "inZone": true
     }

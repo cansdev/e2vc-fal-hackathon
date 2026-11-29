@@ -8,11 +8,11 @@
     "productId": "e2vc-sticker-sheet",
     "transform": {
       "position": [
-        -2.8607,
-        1.404,
-        -0.5241
+        0,
+        0,
+        0
       ],
-      "rotationY": 1.5116,
+      "rotationY": 0,
       "scale": 0.2,
       "tiltX": 0,
       "tiltZ": 0
