@@ -1,0 +1,55 @@
+{
+  "id": "e2vc-sticker-sheet",
+  "name": "e2vc sticker sheet",
+  "glb": "model.glb",
+  "proxy": "proxy.glb",
+  "source": "source.glb",
+  "flat": true,
+  "realSizeM": 0.2,
+  "photo": "photo-upright.jpg",
+  "flattened": "flattened.png",
+  "corners": [
+    [
+      151.1,
+      114.2
+    ],
+    [
+      1072.2,
+      137.7
+    ],
+    [
+      1374.4,
+      1354.1
+    ],
+    [
+      -1.5,
+      1405.2
+    ]
+  ],
+  "heightOverWidth": 1.3512,
+  "print": "print.jpeg",
+  "notes": "- teal square sticker: \"probably AI-generated.\" with pale blue four-point sparkles\n- green head silhouette sticker with two pink labels: \"GPU RICH,\" and \"SLEEP POOR.\"\n- graphics card sticker with a lime green outline (two fans)\n- lime green blob sticker: \"https://\"\n- blue halftone otter holding a laptop, with sparkles\n- large black logo \"e2VC\" (lowercase e, digit 2, capital V, capital C)\n- yellow and blue statue-eyes sticker with the banner \"HALLUCINATING RESPONSIBLY\" and a tiny \"e2VC\" in its top right corner\n- wide purple banner sticker: \"Not Filmed\" in yellow script with a small \"e2VC\" under it, and \"Generated\" in large blue halftone script, with lime green swirl lines",
+  "model": {
+    "trianglesIn": 12,
+    "triangles": 12,
+    "proxyTriangles": 12,
+    "unitSize": [
+      0.7402,
+      1,
+      0.006
+    ],
+    "turnDeg": 0,
+    "turnScores": [],
+    "megabytes": 0.45
+  },
+  "calls": [
+    {
+      "endpoint": "google/nano-banana-2.1/edit",
+      "requestId": "01a225d8-b311-7d20-8df2-3eee1de52953",
+      "seconds": 46.2,
+      "cached": false
+    }
+  ],
+  "reference": "refs/print.png",
+  "thumb": "refs/front.png"
+}

@@ -41,6 +41,7 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
 |---|---|---|---|
 | Subject | `fal-ai/sam-3/3d-objects` | image_url, prompt (DEFAULT "car", always set it), box_prompts/point_prompts, export_textured_glb, seed | $0.02 per unit |
 | Product mesh | `fal-ai/hyper3d/rodin/v2.5` | image_urls (framed cut-out on white), tier Gen-2.5-High, geometry_file_format glb, material PBR, quality_mesh_option 50K Triangle, texture_delight true (since 28 Nov night, not yet run with it) | $0.40 per generation (+$0.80 HighPack) |
+| Flat printed product | `google/nano-banana-2.1/edit` | prompt, image_urls (the flattened photo), resolution 4K, aspect_ratio nearest the sheet, thinking_level high, seed | token based |
 | Product mesh (old) | `meshy/v7.1/image-to-3d` | image_url (framed cut-out on white), topology triangle, target_polycount 60k, symmetry auto, should_texture, enable_pbr false | $0.80 per generation |
 | Subject (old, replaced by Meshy) | `fal-ai/hunyuan-3d/v3.1/pro/image-to-3d` | input_image_url (clean, single object, >50% of frame), optional back/left/right/top/bottom/45 deg views, face_count (default 500k) | $0.015 per unit (units per call not confirmed) |
 | Set plate (optional) | `google/nano-banana-2.1/edit` | image_urls, prompt | token based, 1K default |
@@ -119,6 +120,21 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   (old files kept in products/<id>/previous-<time>/). The stickers product now uses Meshy_AI_AI_Sticker_Sheet.
   `"cutoutOnly": true` stops before the paid mesh call.
 
+- Flat printed products (29 Nov, `npm run stage -- flatProduct "@products/<id>/input.json"`, server/flatProduct.ts): a sticker
+  sheet through image-to-3D (Hunyuan, then a Meshy GLB) came back with garbled text. Now: the sheet's corners are found
+  in the photo (Otsu + one fitted line per side; within 1 px of a hand fit on the e2vc sheet), the photo is warped
+  flat, its true height / width comes from the perspective (1.351), ONE `google/nano-banana-2.1/edit` call at 4K
+  makes a clean scan (46 s; every text on the sheet checked by eye, all exact), and the print goes on a thin upright
+  card (12 triangles, 2048 px texture). `notes` in the input lists what is printed; the quoted texts also go into the
+  finish prompt. The finish's product picture is the print itself, face on (`refs/print.png`, product.json
+  `reference`). Compared on the same flattened photo: nano-banana-pro and gpt-image-2.6 were also exact (gpt more
+  saturated), Topaz Text Refine kept the photo's grey paper and glare. products/e2vc-sticker-sheet/.
+- Placing by words is repeatable (29 Nov, web/productApi.ts, web/product.ts): every placement that worked is written to
+  `scenes/<name>/placements.json`. The same words then land on exactly the recorded pose when the live answer is on
+  the same object (within 1.5 m, same facing; the "deepest point" of a 2 m board moved 67 cm between two window
+  sizes). If the live search fails, takes over 25 s or finds nothing in the view, the recorded pose is used and the
+  page says so. `"locked": true` on a record pins it. A sheet or card asked "on" a wall or board goes flat against
+  it. Checked in the office room at three window sizes and looking away from the board: same pose every time.
 - Scene page = the whole product now (docs/SCENE.md, "The scene page: room, product, shots, video"): planner +
   user cameras, cut or move joins, free preview render in the browser, paid final video from the page
   (`finishShots` makes one call per TAKE: cuts split, camera moves do not). The page shows a cost estimate

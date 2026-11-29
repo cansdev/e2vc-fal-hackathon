@@ -117,29 +117,85 @@ export function productApi(ROOT: string): Plugin {
         json(res, 202, { id, existing: false });
       });
 
-      server.middlewares.use("/api/place", async (req, res) => {
+      // Where placing by words put the product before, per room: scenes/<name>/placements.json. The page records
+      // every placement that worked (POST /api/place-record). When the live search fails, times out or finds
+      // nothing in the view, /api/place answers with the recorded pose instead of an error, and says so.
+      // "locked": true (set by hand in the file) keeps a rehearsed placement: it is never overwritten, and the page always uses it.
+      type Recorded = { text: string; target: string; phrase: string; productId?: string; pose: { position: number[]; rotation: number[] }; at: string; locked?: boolean };
+      const norm = (s: unknown) => String(s ?? "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
+      const recordsFile = (scene: string) => join(ROOT, "scenes", scene, "placements.json");
+      const records = (scene: string) => ((read(recordsFile(scene))?.placements ?? []) as Recorded[]);
+      /** The same sentence, else the same object, else an object the sentence names. */
+      function recordedFor(scene: string, text: string, target?: string | null) {
+        const all = records(scene), t = norm(text), g = norm(target);
+        return all.find((r) => norm(r.text) === t) ?? (g ? all.find((r) => norm(r.target) === g) : undefined) ?? all.find((r) => norm(r.target) && ` ${t} `.includes(` ${norm(r.target)} `)) ?? null;
+      }
+      const LIVE_TIMEOUT_MS = Number(process.env.PLACE_TIMEOUT_MS ?? 25_000);
+
+      server.middlewares.use("/api/place-record", async (req, res) => {
         if (req.method !== "POST") return json(res, 405, { error: "POST only" });
         try {
+          const b = JSON.parse((await body(req, 100_000)).toString("utf8")) as Partial<Recorded> & { scene?: string };
+          const scene = b.scene ?? "";
+          if (!/^[\w-]+$/.test(scene) || !existsSync(join(ROOT, "scenes", scene, "scene.json"))) return json(res, 400, { error: "unknown scene" });
+          const ok3 = (a: unknown) => Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v));
+          if (!norm(b.text) || !norm(b.target) || !ok3(b.pose?.position) || !ok3(b.pose?.rotation)) return json(res, 400, { error: "text, target and pose are needed" });
+          const rec: Recorded = { text: String(b.text).slice(0, 500), target: String(b.target).slice(0, 80), phrase: String(b.phrase ?? "").slice(0, 200), productId: b.productId, pose: { position: b.pose!.position, rotation: b.pose!.rotation }, at: new Date().toISOString() };
+          if (records(scene).some((r) => r.locked && norm(r.text) === norm(rec.text))) return json(res, 200, { ok: true, kept: "locked" });
+          const rest = records(scene).filter((r) => norm(r.text) !== norm(rec.text));
+          writeFileSync(recordsFile(scene), JSON.stringify({ placements: [rec, ...rest].slice(0, 30) }, null, 2));
+          json(res, 200, { ok: true });
+        } catch (e) { json(res, 400, { error: String((e as Error).message ?? e) }); }
+      });
+
+      server.middlewares.use("/api/place", async (req, res) => {
+        if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+        let sceneName = "", text = "";
+        try {
           // image: the view the user is looking at (a JPEG data URL); point: where they clicked in it, in its pixels.
-          const b = JSON.parse((await body(req, 12 * 1024 * 1024)).toString("utf8")) as { scene?: string; text?: string; image?: string; point?: [number, number] | null };
-          const file = join(ROOT, "scenes", b.scene ?? "", "scene.json"), text = String(b.text ?? "").trim();
+          const b = JSON.parse((await body(req, 12 * 1024 * 1024)).toString("utf8")) as { scene?: string; text?: string; image?: string; point?: [number, number] | null; recordedOnly?: boolean };
+          const file = join(ROOT, "scenes", b.scene ?? "", "scene.json");
+          text = String(b.text ?? "").trim();
           if (!/^[\w-]+$/.test(b.scene ?? "") || !existsSync(file)) return json(res, 400, { error: "unknown scene" });
           if (text.length < 3 || text.length > 500) return json(res, 400, { error: "say where it goes in 3 to 500 characters" });
+          sceneName = b.scene!;
+          // recordedOnly: no model call, only where these words went before (the page asks when it could not use a live answer).
+          if (b.recordedOnly) return json(res, 200, { intent: null, found: null, recorded: recordedFor(sceneName, text) });
           const scene = read(file), pid = scene?.subject?.productId;
-          let picture = scene?.set?.plateUrl as string | undefined;
-          const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(b.image ?? "");
-          if (m) {
-            // Saved once by content, uploaded once by content: the same view and words are free the second time.
-            const bytes = Buffer.from(m[2], "base64"), f = join(ROOT, ".cache", "place", `${createHash("sha256").update(bytes).digest("hex").slice(0, 20)}.${m[1] === "png" ? "png" : "jpg"}`);
-            mkdirSync(join(ROOT, ".cache", "place"), { recursive: true });
-            if (!existsSync(f)) writeFileSync(f, bytes);
-            picture = await upload(f, `image/${m[1]}`);
+          const live = async () => {
+            let picture = scene?.set?.plateUrl as string | undefined;
+            const m = /^data:image\/(jpeg|png);base64,(.+)$/.exec(b.image ?? "");
+            if (m) {
+              // Saved once by content, uploaded once by content: the same view and words are free the second time.
+              const bytes = Buffer.from(m[2], "base64"), f = join(ROOT, ".cache", "place", `${createHash("sha256").update(bytes).digest("hex").slice(0, 20)}.${m[1] === "png" ? "png" : "jpg"}`);
+              mkdirSync(join(ROOT, ".cache", "place"), { recursive: true });
+              if (!existsSync(f)) writeFileSync(f, bytes);
+              picture = await upload(f, `image/${m[1]}`);
+            }
+            if (!picture) throw new Error("this room has no picture to look in");
+            const p = pid ? read(join(dir, pid, "product.json")) : null;
+            const product = `${p?.name ?? "the product"}, about ${Math.round((scene?.subject?.realSizeM ?? p?.realSizeM ?? 0.3) * 100)} cm across`;
+            return place({ text, room: scene.generated?.prompt ?? "an interior", product, plateUrl: picture, point: Array.isArray(b.point) ? b.point : null });
+          };
+          // With a recorded answer to fall back on, the live search gets a deadline; without one it runs as long as it needs.
+          const hasRecord = !!recordedFor(sceneName, text);
+          let timer: ReturnType<typeof setTimeout> | undefined;
+          const out = await Promise.race([
+            live(),
+            ...(hasRecord ? [new Promise<never>((_, fail) => { timer = setTimeout(() => fail(new Error(`the live search took over ${Math.round(LIVE_TIMEOUT_MS / 1000)} s`)), LIVE_TIMEOUT_MS); })] : []),
+          ]).finally(() => clearTimeout(timer));
+          if (!out.found) {
+            const recorded = recordedFor(sceneName, text, out.intent.target);
+            if (recorded) return json(res, 200, { ...out, recorded, why: `"${out.intent.target}" was not found in the view` });
           }
-          if (!picture) return json(res, 400, { error: "this room has no picture to look in" });
-          const p = pid ? read(join(dir, pid, "product.json")) : null;
-          const product = `${p?.name ?? "the product"}, about ${Math.round((scene?.subject?.realSizeM ?? p?.realSizeM ?? 0.3) * 100)} cm across`;
-          json(res, 200, await place({ text, room: scene.generated?.prompt ?? "an interior", product, plateUrl: picture, point: Array.isArray(b.point) ? b.point : null }));
-        } catch (e) { json(res, 500, { error: String((e as Error).message ?? e) }); }
+          // previous: where these words went before, so the page can put the product in exactly the same place.
+          json(res, 200, { ...out, previous: recordedFor(sceneName, text, out.intent.target) });
+        } catch (e) {
+          const why = String((e as Error).message ?? e);
+          const recorded = sceneName ? recordedFor(sceneName, text) : null;
+          if (recorded) return json(res, 200, { intent: null, found: null, recorded, why });
+          json(res, 500, { error: why });
+        }
       });
 
       server.middlewares.use("/api/product", async (req, res) => {

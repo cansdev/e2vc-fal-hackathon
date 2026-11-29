@@ -1,5 +1,9 @@
 # Architecture decisions (settled by the fal Agent, 28 Nov 2026)
 
+![The scene page: a generated office as a Gaussian splat, the sticker sheet placed on the bulletin board by words, and the three planned cameras with their paths](../../frontend/assets/architecture_visual.jpeg)
+
+One metric 3D room holds the product and every camera of the ad; each shot is rendered from it.
+
 ## 0. Shape of the product
 Live on stage (must fit 2 minutes): brief -> shot list -> frustums appear in the 3D scene -> user drags one ->
 realtime preview in the viewport -> raw mp4 export -> sound.

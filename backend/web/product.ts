@@ -381,7 +381,11 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     const toCam = cam.position.clone().sub(objMid).setY(0).normalize(), right = new THREE.Vector3(-toCam.z, 0, toCam.x).negate();
     const onFloorAt = (x: number, z: number) => { pivot.rotation.set(0, pivot.rotation.y, 0, "YXZ"); pivot.position.set(x, 0, z); };
     // A click alone: stand it on a flat top, put it against anything upright.
-    const rel = f.intent.relation === "auto" ? (upright ? "on" : "against") : f.intent.relation;
+    const asked = f.intent.relation === "auto" ? (upright ? "on" : "against") : f.intent.relation;
+    // A sheet, poster or card (one side far thinner than the others) cannot stand "on" a wall or a board: it goes
+    // flat against it, whatever word the sentence used.
+    const sheet = Math.max(size.x, size.y, size.z) / Math.min(size.x, size.y, size.z) > 8, wall = Math.abs(normal.y) < 0.35;
+    const rel = asked === "on" && sheet && wall ? "against" : asked;
     let said: string;
     if (rel === "against" && !upright) {
       // Flat against it: the product's thinnest side goes against the surface, its face out, its far edge up.
@@ -507,12 +511,52 @@ export function createProductLayer(o: { scene: THREE.Scene; camera: THREE.Perspe
     const res = await fetch("/api/place", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scene: sceneName, text, image: shot.image, point: uv ? [uv[0] * shot.width, uv[1] * shot.height] : null }) });
     const out = await res.json();
     if (!res.ok) throw new Error(out.error);
+    // The live search failed, timed out or found nothing in this view, and these words were placed in this room
+    // before: the server answers with where the product went then (scenes/<name>/placements.json).
+    const usePose = (rec: { target: string; phrase: string; pose: { position: number[]; rotation: number[] } }, why: string) => {
+      pivot.rotation.set(rec.pose.rotation[0], rec.pose.rotation[1], rec.pose.rotation[2], "YXZ");
+      pivot.position.set(rec.pose.position[0], rec.pose.position[1], rec.pose.position[2]);
+      placed!.subject = { ...placed!.subject, placement: rec.phrase || undefined };
+      changed();
+      lastFound = null;
+      showFound();
+      setPicked(null);
+      return `Put it at the ${rec.target}, where it went last time (${why}).`;
+    };
+    if (out.recorded && !out.found) return usePose(out.recorded, String(out.why ?? "the live search did not answer"));
     if (!out.found) throw new Error(`Could not find "${out.intent.target}" (or ${out.intent.synonyms.join(", ")}) in your view. Turn toward it, or click on it and try again.`);
     out.found.plateUrl = shot.image; // show what was found on the picture that was sent
     lastFound = out.found;
-    const said = placeAt(out.found, shot.cam);
+    let said: string;
+    try { said = placeAt(out.found, shot.cam); }
+    catch (e) {
+      // Found in the picture, but the room has no surface there to put it on: the recorded place, if there is one.
+      const rec = await fetch("/api/place", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ scene: sceneName, text, recordedOnly: true }) }).then((r) => r.json()).catch(() => null);
+      if (rec?.recorded) return usePose(rec.recorded, String((e as Error).message ?? e));
+      throw e;
+    }
     showFound();
     setPicked(null);
+    // The same words in the same room go to exactly the same place. The deepest point of a wide object (a board,
+    // a wall) moves by half a metre with the view, so an answer on the same object (within 1.5 m, facing the same
+    // way) takes the place recorded for these words; a preview or final made for that place then still matches.
+    // A record marked "locked" in placements.json always wins: a rehearsed placement cannot drift on stage.
+    const prev = out.previous as { target: string; locked?: boolean; productId?: string; pose: { position: number[]; rotation: number[] } } | null | undefined;
+    if (prev && prev.productId === placed!.subject.productId) {
+      const near = pivot.position.distanceTo(new THREE.Vector3(prev.pose.position[0], prev.pose.position[1], prev.pose.position[2])) < 1.5
+        && Math.abs(Math.atan2(Math.sin(pivot.rotation.y - prev.pose.rotation[1]), Math.cos(pivot.rotation.y - prev.pose.rotation[1]))) < 0.4;
+      if (near || prev.locked) {
+        pivot.rotation.set(prev.pose.rotation[0], prev.pose.rotation[1], prev.pose.rotation[2], "YXZ");
+        pivot.position.set(prev.pose.position[0], prev.pose.position[1], prev.pose.position[2]);
+        changed();
+        return near ? said : `Put it at the ${prev.target}, where it went last time (the live search pointed somewhere else).`;
+      }
+    }
+    // Remember where these words put the product in this room: the fallback when the live search cannot answer.
+    if (!DEBUG.has("nosave")) fetch("/api/place-record", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({
+      scene: sceneName, text, target: out.found.phrase || out.intent.target, phrase: out.intent.phrase, productId: placed!.subject.productId,
+      pose: { position: pivot.position.toArray(), rotation: [pivot.rotation.x, pivot.rotation.y, pivot.rotation.z] },
+    }) }).catch(() => {});
     return said;
   }
 

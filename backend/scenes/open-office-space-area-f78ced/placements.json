@@ -1,0 +1,24 @@
+{
+  "placements": [
+    {
+      "text": "place the sticker sheet on the bulletin board",
+      "target": "bulletin board",
+      "phrase": "pinned flat against the bulletin board among the other pins",
+      "productId": "e2vc-sticker-sheet",
+      "pose": {
+        "position": [
+          -2.860695575187382,
+          1.4040096154746793,
+          -0.5240962681811775
+        ],
+        "rotation": [
+          0,
+          1.5115948954122698,
+          0
+        ]
+      },
+      "at": "2026-11-29T05:43:25.963Z",
+      "locked": true
+    }
+  ]
+}

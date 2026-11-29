@@ -67,7 +67,7 @@ The user says where the product should go. Reply with one JSON object:
 - target: the object or surface the product goes relative to, 1 to 4 words, as a segmentation model would name it in a photo of the room (a concrete noun: "desk", "sofa", "floor", "window", "plant", "shelf", "rug"). When the user's word differs from the room description's, use the description's word.
 - synonyms: 2 or 3 other names for the same thing, best first.
 - qualifier: if the user picks one of several ("the left desk", "the big plant"): left, right, center, top, bottom, largest or smallest. Otherwise null.
-- relation: where the product goes relative to the target. on = on top of it (a table, a shelf, a seat, the floor). against = flat against it, hung or leaning (a wall, a board, a door, a window). beside = on the floor next to it. in_front = on the floor in front of it. under = on the floor beneath it. above = in the air just above it.
+- relation: where the product goes relative to the target. on = on top of it (a table, a shelf, a seat, the floor). against = flat against it, hung, pinned or leaning (a wall, a board, a door, a window). beside = on the floor next to it. in_front = on the floor in front of it. under = on the floor beneath it. above = in the air just above it. Something placed, put, pinned, stuck or hung "on" an upright surface (a wall, a bulletin board, a whiteboard, a door, a window, a fridge) is against, never on.
 - side: only for beside, left or right as the user said; otherwise null.
 - phrase: how the product sits there, for an image model, 6 to 14 words, no camera words (for example "standing on the wooden desk next to the monitor").`;
   const input = {

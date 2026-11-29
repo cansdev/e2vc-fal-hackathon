@@ -184,7 +184,10 @@ export function shotsApi(ROOT: string): Plugin {
         // Product reference: a clean render on white from the angle least like any shot (fal Agent), among the
         // views that show the product's front, where a label usually is.
         const PRODUCT_VIEWS = [{ file: "front34R.png", yaw: (35 * Math.PI) / 180 }, { file: "front34L.png", yaw: (-35 * Math.PI) / 180 }, { file: "front.png", yaw: 0 }].filter((v) => views.includes(v.file));
-        const productRef = PRODUCT_VIEWS.length ? farthest(PRODUCT_VIEWS, around).file : views[0];
+        // A flat printed product (scripts/flat-product.mts) names its own reference in product.json: the print
+        // itself, face on. A render of it from an angle only makes its small text harder to read.
+        const ownRef = typeof product.reference === "string" && /^refs\/[\w.-]+$/.test(product.reference) && existsSync(join(ROOT, "products", pid, product.reference)) ? product.reference.slice(5) : null;
+        const productRef = ownRef ?? (PRODUCT_VIEWS.length ? farthest(PRODUCT_VIEWS, around).file : views[0]);
 
         // Room references. A colour preview carries the room itself: three of its frames, taken well inside shots
         // (never a take's first frames, which could be copied as its start). A grey preview: one picture of the room
@@ -237,7 +240,9 @@ export function shotsApi(ROOT: string): Plugin {
         const where = subject.placement ? `${String(subject.placement).replace(/\.$/, "")}` : "standing on the floor with a soft contact shadow";
         const onFloor = subject.placement ? "" : " on the floor";
         const tail = (rw: string) => {
-          const keep = `${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${where}.`;
+          // A flat printed product (server/flatProduct.ts) lists what is printed on it: its texts go into the prompt, exact.
+          const printed = product.flat && typeof product.notes === "string" ? [...new Set([...product.notes.matchAll(/"([^"]{2,40})"/g)].map((m) => m[1]))].slice(0, 12) : [];
+          const keep = `${productName}, about ${cm} cm long. Keep exactly its shape, proportions, colours and label, ${where}.${printed.length ? ` It is a flat printed sheet: reproduce its print exactly as in the reference image, every element in its place, its text letter for letter (${printed.map((t) => `"${t}"`).join(", ")}).` : ""}`;
           const end = `${inventory ? ` ${inventory}` : ""} Add no new objects or people. Camera, timing and cuts come from the video.`;
           return clay
             ? `The video is a grey preview of a real room: ${rw} Every grey shape in it is part of that room, in the right place: the walls, floor, paintings and furniture. Keep them all where they are and give them their real colours${lightWords ? " and materials" : ", materials and light"}, photoreal and sharp. The preview comes from a rough 3D capture: blur, smears, streaks, holes, floating specks and wavy or broken edges are faults of the capture, not part of the room. Do not copy them: make walls flat and straight, edges clean, surfaces solid and floors continuous. The plain mid-grey object${onFloor} is the product shown in the reference image: ${keep}${lightWords ? ` ${lightWords}` : ""}${end}`

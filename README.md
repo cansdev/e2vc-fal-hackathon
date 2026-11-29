@@ -29,6 +29,10 @@ brief and runs the fal models. Every shot is rendered from that one room, which 
 📝 brief -> 🏠 room -> 📦 product -> 🎥 shots -> 👁 preview (free) -> ✨ final video + 🔊 sound
 ```
 
+<p align="center"><img src="frontend/assets/architecture_visual.jpeg" width="800" alt="The scene page: a generated office as a Gaussian splat, the sticker sheet placed on the bulletin board by words, and the three planned cameras with their paths"></p>
+
+<p align="center"><em>One 3D room holds everything: the product, placed by saying "place the sticker sheet on the bulletin board", and every camera of the ad.</em></p>
+
 ## Pipeline
 
 Every fal endpoint the app calls, in order, and why we picked it.
@@ -52,6 +56,7 @@ The stage view is sharper but only covers the front:
 
 - [`fal-ai/birefnet/v2`](https://fal.ai/models/fal-ai/birefnet/v2/api) cuts the product out of the photo, because image-to-3D wants one object on white. Takes about 1.5 s.
 - [`fal-ai/hyper3d/rodin/v2.5`](https://fal.ai/models/fal-ai/hyper3d/rodin/v2.5/api) turns the cut-out into a PBR mesh. `texture_delight` strips the photo's lighting, so our lights work on it. $0.40 a model.
+- [`google/nano-banana-2.1/edit`](https://fal.ai/models/google/nano-banana-2.1/edit/api) is used instead for a flat printed product, like the sticker sheet in the film. Image-to-3D repaints the print and garbles small text. So we find the sheet in the photo and flatten it ourselves, this model turns that into a clean, sharp 4K scan with every letter kept (one call, about 46 s), and the print goes on a flat card. The files are in [`backend/products/e2vc-sticker-sheet`](backend/products/e2vc-sticker-sheet).
 
 ### 3. Placing the product by words
 

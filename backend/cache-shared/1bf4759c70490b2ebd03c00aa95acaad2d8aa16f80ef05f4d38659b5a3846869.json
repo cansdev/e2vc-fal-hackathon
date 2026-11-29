@@ -1,0 +1,30 @@
+{
+  "endpoint": "google/nano-banana-2.1/edit",
+  "input": {
+    "prompt": "This is a phone photo of a printed e2vc sticker sheet, already straightened to a front-on view. Recreate it as a perfectly clean, flat, front-on, high-resolution scan of the same sheet: a pure, evenly lit paper background that fills the whole frame, with no shadows, no glare, no grey gradients and no table visible; razor-sharp print.\nKeep every printed element exactly where it is, at the same size, rotation, outline shape, colours and artwork. Keep all printed text exactly, letter for letter, in the same fonts.\nWhat is printed on it:\n- teal square sticker: \"probably AI-generated.\" with pale blue four-point sparkles\n- green head silhouette sticker with two pink labels: \"GPU RICH,\" and \"SLEEP POOR.\"\n- graphics card sticker with a lime green outline (two fans)\n- lime green blob sticker: \"https://\"\n- blue halftone otter holding a laptop, with sparkles\n- large black logo \"e2VC\" (lowercase e, digit 2, capital V, capital C)\n- yellow and blue statue-eyes sticker with the banner \"HALLUCINATING RESPONSIBLY\" and a tiny \"e2VC\" in its top right corner\n- wide purple banner sticker: \"Not Filmed\" in yellow script with a small \"e2VC\" under it, and \"Generated\" in large blue halftone script, with lime green swirl lines\nKeep the print's own texture (halftone dots, grain). Do not add, remove, move, redraw in another style or re-letter anything.",
+    "image_urls": [
+      "https://v3b.fal.media/files/b/0ab45fa8/mg-YQ2X7nNrxVKGmlezwo_1795931286193.png"
+    ],
+    "resolution": "4K",
+    "aspect_ratio": "3:4",
+    "output_format": "png",
+    "thinking_level": "high",
+    "num_images": 1,
+    "seed": 1
+  },
+  "requestId": "01a225d8-b311-7d20-8df2-3eee1de52953",
+  "seconds": 46.193,
+  "data": {
+    "images": [
+      {
+        "url": "https://v3b.fal.media/files/b/0ab45fa8/ZVI4QYBdrWY4J1RFOCfaL_stoevHL4.png",
+        "content_type": "image/png",
+        "file_name": "ZVI4QYBdrWY4J1RFOCfaL_stoevHL4.png",
+        "file_size": null,
+        "width": 3584,
+        "height": 4800
+      }
+    ],
+    "description": ""
+  }
+}

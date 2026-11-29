@@ -163,11 +163,13 @@ function normalise(doc: Document, turnDeg: number) {
 }
 
 /** Steps 4 and 5, from any GLB. Free and local, so it can be re-run (and tested) without fal. */
-export async function prepareModel(i: { glb: string; outDir: string; photoMask?: Uint8Array; previewTris?: number; proxyTris?: number }) {
+export async function prepareModel(i: { glb: string; outDir: string; photoMask?: Uint8Array; previewTris?: number; proxyTris?: number; textureSize?: number }) {
   const doc = await io().read(i.glb);
   const before = triangles(doc);
   await reduce(doc, i.previewTris ?? 40_000);
-  await doc.transform(textureCompress({ encoder: sharp, resize: [1024, 1024] }));
+  // Textures fit inside 1024 px unless the product asks for more (printed text on a flat sheet needs it).
+  const tex = Math.min(4096, Math.max(256, Math.round(i.textureSize ?? 1024)));
+  await doc.transform(textureCompress({ encoder: sharp, resize: [tex, tex] }));
   const g = geometry(doc), turn = i.photoMask ? bestTurn(g.pos, g.idx, i.photoMask) : { deg: 0, scores: [] };
   const unitSize = normalise(doc, turn.deg);
   await io().write(join(i.outDir, "model.glb"), doc);
@@ -222,7 +224,7 @@ export async function productGlb(i: { id: string; glb: string; name?: string; re
  *  one GLB, web/modelImport.ts). FREE and local: steps 4 to 6 of a photo-made product.
  *  Usage: npm run stage -- productModel "@products/<id>/input.json"   (the scene page writes that file)
  *         input: { "id": "chair", "name": "Oak chair", "glb": "products/chair/source.glb", "realSizeM": 0.9 } */
-export async function productModel(i: { id: string; name?: string; glb: string; realSizeM: number; sourceFile?: string; previewTris?: number; proxyTris?: number }) {
+export async function productModel(i: { id: string; name?: string; glb: string; realSizeM: number; sourceFile?: string; previewTris?: number; proxyTris?: number; textureSize?: number }) {
   if (!/^[\w-]+$/.test(i.id)) throw new Error("id: letters, digits, - and _ only");
   if (!(i.realSizeM >= 0.01 && i.realSizeM <= 10)) throw new Error("realSizeM: the longest side in metres, 0.01 to 10");
   const dir = join("products", i.id), name = i.name ?? i.id;
@@ -231,7 +233,7 @@ export async function productModel(i: { id: string; name?: string; glb: string; 
   try {
     const source = join(dir, "source.glb");
     if (join(i.glb) !== source) copyFileSync(i.glb, source);
-    const model = await prepareModel({ glb: source, outDir: dir, previewTris: i.previewTris, proxyTris: i.proxyTris });
+    const model = await prepareModel({ glb: source, outDir: dir, previewTris: i.previewTris, proxyTris: i.proxyTris, textureSize: i.textureSize });
     const info: Record<string, unknown> = { id: i.id, name, glb: "model.glb", proxy: "proxy.glb", source: "source.glb", sourceFile: i.sourceFile, uploaded: true, realSizeM: i.realSizeM, model };
     writeFileSync(join(dir, "product.json"), JSON.stringify(info, null, 2));
     status(i.id, { stage: "references", message: "Rendering the reference pictures" });

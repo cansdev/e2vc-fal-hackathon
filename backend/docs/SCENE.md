@@ -178,6 +178,15 @@ Free, no model call. Tested: a GLB (the cap), a textured OBJ+MTL, a Z-up STL.
   call. Alt+click marks an object at any time; with words, SAM-3 gets that point as a prompt and the match under
   it wins. Clicks and found points are raycast against the splat (what the user sees) and set.glb.
 - Limit: only what is in view; furniture tops seen exactly edge-on may be missing.
+- Repeatable: a placement that worked is recorded in `scenes/<name>/placements.json` (words, object, pose). The same
+  words land on exactly that pose again when the live answer is on the same object, and the record is the fallback
+  when the live search fails, is slow (25 s) or finds nothing in the view. `"locked": true` pins a record.
+
+### Product: a flat printed sheet
+`npm run stage -- flatProduct "@products/<id>/input.json"` (server/flatProduct.ts) makes a product from a photo of
+a sticker sheet, poster or card: corners found and photo flattened locally, one `google/nano-banana-2.1/edit` call
+for a clean 4K scan of the print, then a thin upright card with the print on its front. No image-to-3D model, so
+small text stays exact. `"print"` instead of `"photo"` takes a front-on picture and makes no model call.
 
 ### Shots: the user and the planner share one list
 - Moves also include **Move to next camera** (`to_next`): the camera glides from its position to where the next

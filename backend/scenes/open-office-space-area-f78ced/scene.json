@@ -1,22 +1,23 @@
 {
   "version": 1,
   "subject": {
-    "assetUrl": "/products/crate-cbcbba/model.glb",
-    "proxyGlbUrl": "/products/crate-cbcbba/proxy.glb",
-    "realSizeM": 0.6,
+    "assetUrl": "/products/e2vc-sticker-sheet/model.glb",
+    "proxyGlbUrl": "/products/e2vc-sticker-sheet/proxy.glb",
+    "realSizeM": 0.2,
     "sourcePhotoUrl": "",
-    "productId": "crate-cbcbba",
+    "productId": "e2vc-sticker-sheet",
     "transform": {
       "position": [
-        -0.7659,
-        0,
-        -0.8943
+        -2.8607,
+        1.404,
+        -0.5241
       ],
-      "rotationY": 0,
-      "scale": 0.6,
+      "rotationY": 1.5116,
+      "scale": 0.2,
       "tiltX": 0,
       "tiltZ": 0
-    }
+    },
+    "placement": "pinned flat against the bulletin board among the other pins"
   },
   "set": {
     "plateUrl": "https://v3b.fal.media/files/b/0ab44802/9VS7QwKG4lCQiYQiClCVw_oJ0Q8PZM.png",
