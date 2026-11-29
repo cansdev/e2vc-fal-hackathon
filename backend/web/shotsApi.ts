@@ -131,12 +131,32 @@ export function shotsApi(ROOT: string): Plugin {
           // The user's lights are part of the picture too (web/lighting.ts); a scene without any keeps its old name.
           // So is furniture the user moved (objects page, "Save room"): it is in the two previews drawn from the
           // splats. The grey box is drawn from the room mesh, which does not have the moves.
-          const name = `plan-${sha(JSON.stringify({ shotList: body.shotList, subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined, room: look === "grey" ? undefined : roomKey(ROOT, body.scene) })).slice(0, 10)}-${look}`;
+          const rest = { subject: scene?.subject ?? null, set: scene?.set?.glbUrl, stamp, look, v: 1, lights: sceneLights(ROOT, body.scene).key ?? undefined, room: look === "grey" ? undefined : roomKey(ROOT, body.scene) };
+          let name = `plan-${sha(JSON.stringify({ shotList: body.shotList, ...rest })).slice(0, 10)}-${look}`;
+          const state = sha(JSON.stringify(rest)).slice(0, 10); // everything but the cameras; kept beside each render
           const dir = join(ROOT, "renders", body.scene);
+          // The cameras are solved in the browser, and the same plan can come out a ten-thousandth of a degree apart
+          // on another machine (measured: fovY 12.2597 against 12.2598), which gave the same video a new name and hid
+          // its preview and final. So a render of the same state whose cameras are the same to within 2 mm and 0.01
+          // degrees IS this plan's render; one with a final video is preferred.
+          if (!existsSync(join(dir, `${name}.mp4`)) && existsSync(dir)) {
+            const close = (a: number[], b: number[]) => a.length === b.length && a.every((v, k) => Math.abs(v - b[k]) < 0.002);
+            const same = (a: ShotList, b: ShotList) => a.fps === b.fps && a.shots.length === b.shots.length && a.shots.every((x, i) => {
+              const y = b.shots[i];
+              return x.id === y.id && Math.abs(x.startS - y.startS) < 1e-6 && Math.abs(x.endS - y.endS) < 1e-6 && x.transitionIn === y.transitionIn && x.path === y.path && x.easing === y.easing && x.keys.length === y.keys.length
+                && x.keys.every((k, j) => Math.abs(k.t - y.keys[j].t) < 1e-6 && Math.abs(k.fovY - y.keys[j].fovY) < 0.01 && close(k.position, y.keys[j].position) && close(k.target, y.keys[j].target));
+            });
+            const twin = readdirSync(dir).filter((f) => new RegExp(`^plan-[0-9a-f]{10}-${look}\.mp4$`).test(f)).map((f) => f.replace(/.mp4$/, ""))
+              .filter((n) => { const inp = readJson(join(dir, `${n}.input.json`)); return inp?.state === state && inp.shotList && existsSync(join(dir, `${n}.json`)) && same(inp.shotList as ShotList, body.shotList); })
+              .map((n) => ({ n, final: existsSync(join(dir, "finish")) && readdirSync(join(dir, "finish")).some((f) => f.startsWith(`${n}_`) && f.endsWith("_shots.json")), t: statSync(join(dir, `${n}.mp4`)).mtimeMs }))
+              .sort((a, b) => Number(b.final) - Number(a.final) || b.t - a.t)[0];
+            if (twin) name = twin.n;
+          }
           // dry: only say where it would go (the page asks after every edit); otherwise write what the studio renders.
           if (!body.dry) {
             mkdirSync(dir, { recursive: true });
-            writeFileSync(join(dir, `${name}.input.json`), JSON.stringify({ shotList: body.shotList, brief: body.brief ?? {} }, null, 2));
+            // An existing render keeps its own cameras (the video was made from them); only a new one is written.
+            if (!existsSync(join(dir, `${name}.mp4`))) writeFileSync(join(dir, `${name}.input.json`), JSON.stringify({ shotList: body.shotList, brief: body.brief ?? {}, state }, null, 2));
           }
           // A grey preview also needs its true-colour stills (the room's objects are cut from them); one rendered
           // before they existed is rendered again.
@@ -151,7 +171,7 @@ export function shotsApi(ROOT: string): Plugin {
             if (old) { const n = old.f.replace(/\.mp4$/, ""); latest = { name: n, mp4: url(`renders/${body.scene}/${n}.mp4`), json: url(`renders/${body.scene}/${n}.json`) }; }
           }
           json(res, 200, {
-            name, exists: done, input: url(`renders/${body.scene}/${name}.input.json`),
+            name, state, exists: done, input: url(`renders/${body.scene}/${name}.input.json`),
             mp4: url(`renders/${body.scene}/${name}.mp4`), json: url(`renders/${body.scene}/${name}.json`),
             seconds: body.shotList.totalS, frames: Math.round(body.shotList.totalS * body.shotList.fps), latest,
           });

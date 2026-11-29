@@ -21,9 +21,9 @@
         "note": "Open by closing in on the sticker set against the board.",
         "place": {
           "position": [
-            -0.2998,
+            -0.2434,
             0.4811,
-            0.6826
+            0.7566
           ]
         }
       },
@@ -81,30 +81,30 @@
           {
             "t": 0,
             "position": [
-              -0.2998,
+              -0.2434,
               0.4811,
-              0.6826
+              0.7566
             ],
             "target": [
               -2.8607,
               1.504,
               -0.5241
             ],
-            "fovY": 8.5956
+            "fovY": 8.3791
           },
           {
             "t": 3,
             "position": [
-              -1.2957,
+              -1.2612,
               0.8789,
-              0.2133
+              0.2586
             ],
             "target": [
               -2.8607,
               1.504,
               -0.5241
             ],
-            "fovY": 8.5956
+            "fovY": 8.3791
           }
         ],
         "path": "linear",
@@ -129,16 +129,16 @@
           {
             "t": 0,
             "position": [
-              -1.2957,
+              -1.2612,
               0.8789,
-              0.2133
+              0.2586
             ],
             "target": [
               -2.8607,
               1.504,
               -0.5241
             ],
-            "fovY": 8.5956
+            "fovY": 8.3791
           },
           {
             "t": 1,
@@ -321,12 +321,12 @@
         "This camera is outside the arc the room was captured from. The preview has grey gaps here, and the finish may invent this part of the room."
       ],
       "lensMm": [
-        160,
-        160
+        164,
+        164
       ],
       "distanceM": [
-        3.0101,
-        1.8395
+        3.0882,
+        1.8872
       ],
       "fill": [
         0.55,
@@ -340,9 +340,9 @@
       "placed": true,
       "outside": true,
       "start": [
-        -0.2998,
+        -0.2434,
         0.4811,
-        0.6826
+        0.7566
       ],
       "inZone": true
     },

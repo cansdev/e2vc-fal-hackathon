@@ -133,6 +133,9 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   camera followed, and the sheet's texts are legible in the close-up ("probably AI-generated.", "GPU RICH, SLEEP POOR.",
   "https://", "e2VC", "HALLUCINATING RESPONSIBLY", "Not Filmed", "Generated"); with the image-to-3D model they were garbled.
   renders/open-office-space-area-f78ced/finish/plan-c5d5326f44-grey_768P_shots{,_proof}.mp4; it is the film in the README.
+- A preview is found again when its cameras match to within 2 mm and 0.01 degrees (29 Nov, web/shotsApi.ts): the same plan
+  solved in another browser came out with fovY 12.2598 instead of 12.2597, got a new name, and its preview and final were
+  hidden (a second paid final was made, plan-cc4bed4f2c). Each render's input.json now carries a hash of the rest of the state.
 - Placing by words is repeatable (29 Nov, web/productApi.ts, web/product.ts): every placement that worked is written to
   `scenes/<name>/placements.json`. The same words then land on exactly the recorded pose when the live answer is on
   the same object (within 1.5 m, same facing; the "deepest point" of a 2 m board moved 67 cm between two window

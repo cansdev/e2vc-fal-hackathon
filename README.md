@@ -101,7 +101,7 @@ Tried, then dropped:
 ## Numbers
 
 - A cut at frame 72 in our render lands on frame 72 in the final video.
-- 210 fal calls logged in [`calls.jsonl`](backend/calls.jsonl). Responses are cached by input hash, and `DEMO=1` replays the cache without spending.
+- 212 fal calls logged in [`calls.jsonl`](backend/calls.jsonl). Responses are cached by input hash, and `DEMO=1` replays the cache without spending.
 - One scene, room to final video, costs about $8 to $10.
 
 ## Run
