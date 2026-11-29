@@ -1,0 +1,49 @@
+................................................................................................................................................................................
+{
+  "raw": "renders/open-office-space-area-f78ced/plan-c5d5326f44-grey.mp4",
+  "final": "renders\\open-office-space-area-f78ced\\finish\\plan-c5d5326f44-grey_768P_shots.mp4",
+  "proof": "renders\\open-office-space-area-f78ced\\finish\\plan-c5d5326f44-grey_768P_shots_proof.mp4",
+  "work": "renders\\open-office-space-area-f78ced\\finish\\plan-c5d5326f44-grey_768P_shots",
+  "prompt": "The video is a grey-box layout of the room shown in the second reference image: An open office space area, with a bulletin board hung up on the wall. The bulletin board should have some pins inserted. Fit for a hackathon-themed area. The room should have some bean chairs, and a cozy area. The darker grey shapes are that room's walls, floor and furniture. The light grey object is the product shown in the first reference image: e2vc sticker sheet, about 20 cm long. Keep exactly its shape, proportions, colours and label, pinned flat against the bulletin board among the other pins. It is a flat printed sheet: reproduce its print exactly as in the reference image, every element in its place, its text letter for letter (\"probably AI-generated.\", \"GPU RICH,\", \"SLEEP POOR.\", \"https://\", \"e2VC\", \"HALLUCINATING RESPONSIBLY\", \"Not Filmed\", \"Generated\"). Match the room's light and materials from the reference. Add no new objects or people. Camera, timing and cuts come from the video.",
+  "fps": 24,
+  "frames": 264,
+  "seconds": 11,
+  "size": "1344x768",
+  "resolution": "768P",
+  "shots": [
+    {
+      "id": "c1+s4+s5",
+      "frames": [
+        0,
+        264
+      ],
+      "sentFrames": 264,
+      "padded": false,
+      "returned": {
+        "frames": 264,
+        "fps": 24,
+        "size": "1344x768"
+      },
+      "requestId": "01a225de-6e2a-7671-a6eb-1a6115f9af74",
+      "seconds": 111.5,
+      "cached": false,
+      "url": "https://v3b.fal.media/files/b/0ab45fd8/gG2EAeguNspAoI0URp8-7_3d-to-video.mp4",
+      "references": [
+        "https://v3b.fal.media/files/b/0ab45fcd/fcf76YcSHy4pitYvosZ_Q_1795931658925.png",
+        "https://v3b.fal.media/files/b/0ab44802/9VS7QwKG4lCQiYQiClCVw_oJ0Q8PZM.png"
+      ],
+      "estCostUsd": 0.88
+    }
+  ],
+  "sound": {
+    "requestId": "01a225e0-465c-7780-9d27-2869e7835133",
+    "seconds": 8.7,
+    "cached": false,
+    "url": "https://v3b.fal.media/files/b/0ab45fdb/5DHK8TsFbr8J59SqKQA4E_b607589e9c7d4edabcb3f9ef44acc4d5_var0.mp4",
+    "estCostUsd": 0.11
+  },
+  "cuts": [],
+  "cutsExact": true,
+  "estCostUsd": 0.99,
+  "notes": []
+}

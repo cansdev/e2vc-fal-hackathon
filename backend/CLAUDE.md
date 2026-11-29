@@ -129,6 +129,10 @@ shootouts still go through the fal Agent chat (docs/HANDOFF.md).
   finish prompt. The finish's product picture is the print itself, face on (`refs/print.png`, product.json
   `reference`). Compared on the same flattened photo: nano-banana-pro and gpt-image-2.6 were also exact (gpt more
   saturated), Topaz Text Refine kept the photo's grey paper and glare. products/e2vc-sticker-sheet/.
+- Finish with the flat sticker sheet (office room, grey box, 768P, one take of 11 s, request 01a225de, 111 s, sound 01a225e0):
+  camera followed, and the sheet's texts are legible in the close-up ("probably AI-generated.", "GPU RICH, SLEEP POOR.",
+  "https://", "e2VC", "HALLUCINATING RESPONSIBLY", "Not Filmed", "Generated"); with the image-to-3D model they were garbled.
+  renders/open-office-space-area-f78ced/finish/plan-c5d5326f44-grey_768P_shots{,_proof}.mp4; it is the film in the README.
 - Placing by words is repeatable (29 Nov, web/productApi.ts, web/product.ts): every placement that worked is written to
   `scenes/<name>/placements.json`. The same words then land on exactly the recorded pose when the live answer is on
   the same object (within 1.5 m, same facing; the "deepest point" of a 2 m board moved 67 cm between two window
